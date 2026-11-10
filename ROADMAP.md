@@ -7,8 +7,8 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 0 (Design)
-- **Last updated:** 2026-10-21
+- **Current phase:** 1 (Build setup)
+- **Last updated:** 2026-11-10
 
 ## Ground rules for agents
 
@@ -16,48 +16,88 @@ Tick items off as they land, so this file shows where the project stands.
 - **Git:** commit only when the user asks. Never push to `main`; use a feature branch and a PR once a remote exists.
 - **The book is copyrighted.** Read the chapters to get each model and its rules right, and write tests from
   them, but don't copy long passages into code, comments, docs or chat. Where to find it is in the agent memory
-  and the session note; ask the user if you can't find it.
+  and the session note; ask the user if you can't find it. Reading it in place triggers a macOS privacy prompt
+  on every access, so ask once, read the copy at `~/.cache/enterprise-archetypes/book/html/` (re-copy there once if missing; never into the repo).
 - Proposals below marked *(proposed)* are Claude's suggestions that the user has **not** confirmed yet.
   Confirm them during design.
+
+## Decisions so far
+
+Confirmed by the user (2026-10-21):
+
+- **Why:** a personal project to see the book's archetypes working in real code. No deadline, no production users.
+- **What:** a reusable library that follows the book's concepts and rules, plus a small runnable example
+  (e.g. a shop where Parties order Products priced in Money) that uses several patterns together.
+- **Reuse:** generic and framework-free, so the user's own projects (Spring or otherwise) can pull it in as a
+  dependency. Persistence stays out of the library.
+- **Style:** idiomatic modern Java over a class-for-class copy of the book's UML. The book defines what the
+  model means; Java decides how it's written.
+- **Java 25.** All nine patterns in the end.
+- **Core first:** each pattern starts with a tight core model; the book's optional extras
+  (e.g. preferences, capabilities, responsibilities) come later, one at a time.
+- **Library owns the types (confirmed 2026-10-22):** concrete records and sealed types that host apps use as
+  their domain model; persistence entities stay in the host app and map to and from them at the edge.
+- **Distribution:** `mavenLocal` for now; maybe GitHub later.
+
+Claude's calls (user delegated): Gradle with Kotlin DSL, JUnit 5, AssertJ, jqwik for property-based tests.
 
 ## Phase 0: Design
 
 - [x] Create repo and initial commit (`4c15d25`)
-- [ ] Finish the brainstorming conversation (superpowers:brainstorming). Open question to the user:
-      *learning the patterns by building them, or a real system they'll use them in?*
-      The answer decides generic library vs. domain-shaped (the book's "pleomorphism").
-- [ ] Settle: scope (all nine patterns, or a subset first), persistence (pure in-memory domain model vs. JPA etc.),
-      API style, test approach
-- [ ] Write the design doc: `docs/superpowers/specs/<date>-archetypes-design.md`, run the builder check, get user approval
-- [ ] Write the implementation plan (superpowers:writing-plans)
+- [x] Brainstorm purpose: learning/exploration, reusable library + runnable example (see *Decisions so far*)
+- [x] Settle tooling and Java version
+- [x] Map dependencies between chapters (read 2026-10-21; diagram-only details still to check per chapter)
+- [x] Confirm the build order below (confirmed 2026-10-21)
+- [x] Settle remaining design points: API style details, how the example app is shaped, how optional
+      book variants are handled
+- [x] Write the design doc (`docs/superpowers/specs/2026-10-26-archetypes-design.md`) and run the builder check
+- [x] User says yes before any code is written (approved 2026-11-10)
+- [x] Write the implementation plan for Phases 1–2 (`docs/superpowers/plans/2026-10-28-phase-1-2-build-and-parties.md`)
 
-## Phase 1: Build setup *(proposed)*
+## Phase 1: Build setup
 
-- [ ] Gradle 9.x wrapper (9.1 or later supports Java 25; installed Gradle 8.8 does not)
-- [ ] Java 25 toolchain, JUnit 5, AssertJ
-- [ ] Package layout: one package per archetype, e.g. `…archetypes.quantity`, `…archetypes.money`
+- [ ] Gradle 9.x wrapper with Kotlin DSL (9.1 or later supports Java 25; installed Gradle 8.8 does not)
+- [ ] Java 25 toolchain, JUnit 5, AssertJ, jqwik
+- [ ] Package layout: one package per archetype, e.g. `…archetypes.party`, `…archetypes.money` *(proposed)*
+- [ ] Maven coordinates and `publishToMavenLocal`
 - [ ] Build passes with an empty test
 
-## Phase 2: Foundation *(proposed order)*
+## Phase 2: Shared basics and Parties
+
+- [ ] Shared basics: dates (`java.time`), a common identifier base, a country/locale stand-in for addresses
+- [ ] Party (ch 4)
+- [ ] PartyRelationship (ch 5), core only
+- [ ] Terminal story v1: Acme registered, Alice hired
+
+## Phase 3: Rule
+
+- [ ] Rule (ch 12)
+- [ ] Extra: wire Rule into PartyRelationship (role and relationship requirements)
+
+## Phase 4: Quantity and Money
 
 - [ ] Quantity (ch 10)
-- [ ] Money (ch 11), builds on Quantity
-- [ ] Rule (ch 12)
+- [ ] Money (ch 11), builds on Quantity; replaces the country/locale stand-in
 
-## Phase 3: Parties
+## Phase 5: Customers, products and orders
 
-- [ ] Party (ch 4)
-- [ ] PartyRelationship (ch 5)
 - [ ] Customer relationship management (ch 6)
-
-## Phase 4: Products and orders
-
 - [ ] Product (ch 7)
-- [ ] Inventory (ch 8)
-- [ ] Order (ch 9)
+- [ ] Order (ch 9) and Inventory (ch 8): build their cores, then link them, since they refer to each other
 
-The proposed order puts Quantity, Money and Rule first because later patterns build on them.
-Check this against the chapters before committing to it.
+## Phase 6: Examples
+
+Both confirmed by the user (2026-10-26); both live outside the library so it stays framework-free.
+
+- [ ] Terminal story: a plain Java program that walks through a scenario (e.g. Acme hires Alice, Alice orders
+      three widgets) using Party, Product, Money and Order together *(proposed: can start earlier with Parties only)*
+- [ ] Spring app: a small Spring Boot app whose JPA entities map to and from the library's types, as the
+      user's own projects will
+
+Why this order: reading the chapters (2026-10-21) showed Party and PartyRelationship need nothing from later
+chapters except a country code, and the book makes PartyRelationship's Rule hooks optional. Rule is nearly
+self-contained. Money is a kind of Quantity, so those two go together. Product, Order and Inventory depend on
+almost everything else, so they come last.
 
 ## Java approach *(proposed)*
 
@@ -65,3 +105,4 @@ Check this against the chapters before committing to it.
 - Sealed interfaces for closed variants (e.g. Party → Person | Organization)
 - Interfaces/abstract classes where the book expects domain-specific adaptation
 - Unit tests derived from each chapter's model and rules
+- No framework annotations in the library; types must be easy to rebuild from stored fields
