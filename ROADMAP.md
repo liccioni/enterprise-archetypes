@@ -7,8 +7,8 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 1 (Build setup)
-- **Last updated:** 2026-11-10
+- **Current phase:** 3 (Rule)
+- **Last updated:** 2026-11-18
 
 ## Ground rules for agents
 
@@ -56,23 +56,26 @@ Claude's calls (user delegated): Gradle with Kotlin DSL, JUnit 5, AssertJ, jqwik
 
 ## Phase 1: Build setup
 
-- [ ] Gradle 9.x wrapper with Kotlin DSL (9.1 or later supports Java 25; installed Gradle 8.8 does not)
-- [ ] Java 25 toolchain, JUnit 5, AssertJ, jqwik
-- [ ] Package layout: one package per archetype, e.g. `…archetypes.party`, `…archetypes.money` *(proposed)*
-- [ ] Maven coordinates and `publishToMavenLocal`
-- [ ] Build passes with an empty test
+- [x] Gradle 9.9.0 wrapper with Kotlin DSL (9.1 or later supports Java 25; installed Gradle 8.8 does not)
+- [x] Java 25 toolchain, JUnit (6.1.3 BOM), AssertJ 3.27.7, jqwik 1.10.2
+- [x] Package layout: one package per archetype under `dev.archetypes`, e.g. `dev.archetypes.party`
+- [x] Maven coordinates (`dev.archetypes:archetypes:0.1.0-SNAPSHOT`) and `publishToMavenLocal`
+- [x] Build passes with a smoke test
 
 ## Phase 2: Shared basics and Parties
 
-- [ ] Shared basics: dates (`java.time`), a common identifier base, a country/locale stand-in for addresses
-- [ ] Party (ch 4)
-- [ ] PartyRelationship (ch 5), core only
-- [ ] Terminal story v1: Acme registered, Alice hired
+- [x] Shared basics: dates (`java.time`), a common identifier base, a country/locale stand-in for addresses
+- [x] Party (ch 4)
+- [x] PartyRelationship (ch 5), core only
+- [x] Terminal story v1: Acme registered, Alice hired (`./gradlew :example-terminal:run`)
 
 ## Phase 3: Rule
 
+Plan: `docs/superpowers/plans/2026-11-18-phase-3-rule.md` (written 2026-11-18, **awaiting the user's review**).
+
 - [ ] Rule (ch 12)
 - [ ] Extra: wire Rule into PartyRelationship (role and relationship requirements)
+- Extras identified, not scheduled: ActivityRule (§12.18), an infix-to-RPN preprocessor (§12.16)
 
 ## Phase 4: Quantity and Money
 

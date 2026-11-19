@@ -14,3 +14,6 @@ out/
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# jqwik
+.jqwik-database

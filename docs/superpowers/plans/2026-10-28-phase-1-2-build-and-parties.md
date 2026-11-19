@@ -48,7 +48,11 @@ Recorded here so reviewers can check them against the book:
 5. `PartyRoleConstraint` names a `PartyKind` (`PERSON`/`ORGANIZATION`), not a free string.
 6. `PartyRelationshipConstraint` compares **role type names**, client and supplier sides kept distinct.
 7. `PartyRelationship` has no identifier (the book gives it none); it is a value of (client role id, supplier role id,
-   type), so the same pair can't hold the same relationship type twice.
+   type), so the same pair can't hold the same relationship type twice. This is a library rule, not the book's, so
+   it is refused with `IllegalArgumentException`, not `RuleViolationException`. *(Revised 2026-11-18 after review.)*
+12. *(Added 2026-11-18 after review.)* A deleted party's identifier is retired and never reused, and the
+    relationship manager refuses a second role or relationship type that reuses a name in use with a different
+    definition, because constraints match types by name.
 8. `findPartyByPartyRoleIdentifier` moves from PartyManager to the relationship manager's role lookup, so the
    party package doesn't depend on the relationship package.
 9. Book `TimeDate` → `java.time.Instant` for validity and signatures; `LocalDate` for date of birth.
@@ -80,21 +84,21 @@ Recorded here so reviewers can check them against the book:
 **Interfaces:**
 - Produces: module `:archetypes` (Java library, `maven-publish`), test deps available to every later task.
 
-- [ ] **Step 1:** `git switch -c phase-1-2-parties`.
-- [ ] **Step 2:** Write `settings.gradle.kts` with only `rootProject.name = "enterprise-archetypes"`, then generate
+- [x] **Step 1:** `git switch -c phase-1-2-parties`.
+- [x] **Step 2:** Write `settings.gradle.kts` with only `rootProject.name = "enterprise-archetypes"`, then generate
   the wrapper with the local Gradle before any Java build script exists:
   `gradle wrapper --gradle-version <latest 9.x, ≥ 9.1> --distribution-type bin`. Expected: `./gradlew --version`
   prints that version. From here on use only `./gradlew`.
-- [ ] **Step 3:** Add `include("archetypes")` to `settings.gradle.kts`.
+- [x] **Step 3:** Add `include("archetypes")` to `settings.gradle.kts`.
   Root `build.gradle.kts`: `group = "dev.archetypes"`, `version = "0.1.0-SNAPSHOT"` for all projects.
   `archetypes/build.gradle.kts`: plugins `java-library`, `maven-publish`; Java toolchain 25; `mavenCentral()`;
   test deps JUnit Jupiter (via BOM) + `junit-platform-launcher` runtime, AssertJ, jqwik;
   `tasks.test { useJUnitPlatform() }`; a `MavenPublication` named `library` from `components["java"]` with
   `artifactId = "archetypes"`.
-- [ ] **Step 4:** Write `BuildSmokeTest` with one test asserting `Runtime.version().feature()` is `25`.
-- [ ] **Step 5:** Run `./gradlew build`. Expected: `BUILD SUCCESSFUL`, 1 test passed.
-- [ ] **Step 6:** Run `./gradlew :archetypes:publishToMavenLocal`. Expected: `~/.m2/repository/dev/archetypes/archetypes/0.1.0-SNAPSHOT/` contains the jar.
-- [ ] **Step 7:** Tick Phase 1 items in `ROADMAP.md`. **Checkpoint:** stop for review, no commit.
+- [x] **Step 4:** Write `BuildSmokeTest` with one test asserting `Runtime.version().feature()` is `25`.
+- [x] **Step 5:** Run `./gradlew build`. Expected: `BUILD SUCCESSFUL`, 1 test passed.
+- [x] **Step 6:** Run `./gradlew :archetypes:publishToMavenLocal`. Expected: `~/.m2/repository/dev/archetypes/archetypes/0.1.0-SNAPSHOT/` contains the jar.
+- [x] **Step 7:** Tick Phase 1 items in `ROADMAP.md`. **Checkpoint:** stop for review, no commit.
 
 ### Task 2: Shared basics (`dev.archetypes.common`)
 
@@ -112,7 +116,7 @@ Recorded here so reviewers can check them against the book:
   - `class RuleViolationException extends RuntimeException`, `RuleViolationException(String section, String message)`,
     `String section()`, message = `section + " " + message`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```java
 @Test @DisplayName("§4.7 validity can't end before it starts")
@@ -135,10 +139,10 @@ void rejectsReversedPeriod() {
 }
 ```
 
-- [ ] **Step 2:** `./gradlew :archetypes:test` → FAIL (classes don't exist).
-- [ ] **Step 3:** Implement the four types per the Interfaces block; validation in compact constructors.
-- [ ] **Step 4:** `./gradlew :archetypes:test` → PASS.
-- [ ] **Step 5: Checkpoint.**
+- [x] **Step 2:** `./gradlew :archetypes:test` → FAIL (classes don't exist).
+- [x] **Step 3:** Implement the four types per the Interfaces block; validation in compact constructors.
+- [x] **Step 4:** `./gradlew :archetypes:test` → PASS.
+- [x] **Step 5: Checkpoint.**
 
 ### Task 3: Identifiers and names (`dev.archetypes.party`)
 
@@ -157,16 +161,16 @@ void rejectsReversedPeriod() {
   - `record OrganizationName(String name, String use /*nullable*/, ValidityPeriod validity)`; `static OrganizationName of(String name)`
   - `enum IsoGender { MALE, FEMALE, NOT_KNOWN, NOT_SPECIFIED }` (§4.12)
 
-- [ ] **Step 1: Write the failing tests**, one per rule:
+- [x] **Step 1: Write the failing tests**, one per rule:
   - `"§4.6 a party identifier is never blank"`: `new PartyIdentifier(" ")` → `IllegalArgumentException`
   - `"§4.6 a party identifier is alphanumeric"`: `"acme#1"` → `IllegalArgumentException`; `PartyIdentifier.random()` is accepted
   - `"§4.7 a registered identifier needs an issuing authority"`: null `registrationAuthority` → `NullPointerException` with message `"registrationAuthority"`
   - `"§4.15 family name is the only mandatory part of a person's name"`: null `familyName` → NPE; `PersonName.of(null, "Smith")` succeeds with empty lists and `ValidityPeriod.ALWAYS`
-  - `"§4.18 an organization has a name"`: `OrganizationName.of(" ")` → `IllegalArgumentException`
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Implement per Interfaces; blank checks on mandatory strings, `List.copyOf` on lists.
-- [ ] **Step 4:** Run → PASS.
-- [ ] **Step 5: Checkpoint.**
+  - `"§4.16 an organization has a name"`: `OrganizationName.of(" ")` → `IllegalArgumentException`
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Implement per Interfaces; blank checks on mandatory strings, `List.copyOf` on lists.
+- [x] **Step 4:** Run → PASS.
+- [x] **Step 5: Checkpoint.**
 
 ### Task 4: Addresses
 
@@ -185,15 +189,15 @@ void rejectsReversedPeriod() {
   - Each record also has a constructor without `validity` that uses `ValidityPeriod.ALWAYS`.
   - `record AddressProperties(Address address, Set<String> uses)`: the book's association class on Party–Address (§4.10), holding its address here because Party holds a list of these.
 
-- [ ] **Step 1: Write the failing tests**:
+- [x] **Step 1: Write the failing tests**:
   - `"§4.10.1 a geographic address has at least one line and a country"`: empty `addressLines` → IAE; null country → NPE
   - `"§4.10.2 a telecom address needs a number"`: null `number` → NPE; all other fields null is accepted
   - `"§4.10.3 an email address is user@domain"`: `"alice.example.com"` and `"@example.com"` → IAE; `"alice@example.com"` accepted, `address()` returns it
   - `"§4.10.4 a web page address is an absolute URL"`: `"not a url"` → IAE; `"https://acme.example"` accepted
   - `"§4.10 every address is used for at least one purpose"`: `new AddressProperties(email, Set.of())` → IAE
   - `GeographicAddress.address()` joins lines, city, region, postcode and country name with `", "`, skipping nulls
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement (URL check via `java.net.URI`, absolute and with a host). **Step 4:** Run → PASS.
-- [ ] **Step 5: Checkpoint.**
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement (URL check via `java.net.URI`, absolute and with a host). **Step 4:** Run → PASS.
+- [x] **Step 5: Checkpoint.**
 
 ### Task 5: Party, Person, Organization, signatures
 
@@ -215,15 +219,15 @@ void rejectsReversedPeriod() {
   - `interface PartyAuthentication {}` (§4.9 placeholder; host apps implement)
   - `record PartySignature(PartyIdentifier partyIdentifier, Instant when, String reason /*nullable*/, PartyAuthentication authentication /*nullable*/)` (§4.8)
 
-- [ ] **Step 1: Write the failing tests**:
+- [x] **Step 1: Write the failing tests**:
   - `"§4.11 a person's name is their preferred name, else given and family name"`: `Person.of(id, PersonName.of("Alice", "Smith")).name()` is `"Alice Smith"`; with `preferredName` `"Ali"` it is `"Ali"`
   - `"§4.11 a person has exactly one gender value"`: null gender → NPE
   - `"§4.6 two versions of a party with the same identifier are the same party"`: two `Person`s with one id and different names are equal, have equal hash codes, and `new HashSet<>(List.of(a, b))` has size 1
   - `"§4.5 a party's lists can't be changed from outside"`: mutate the `ArrayList` passed as `addresses` after construction → `party.addresses()` unchanged; `party.addresses().add(...)` throws `UnsupportedOperationException`
   - `kind()` is `PERSON` / `ORGANIZATION`
   - `"§4.8 a signature names who signed and when"`: null `partyIdentifier` or `when` → NPE
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
-- [ ] **Step 5: Checkpoint.**
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
+- [x] **Step 5: Checkpoint.**
 
 ### Task 6: PartyManager
 
@@ -240,9 +244,9 @@ void rejectsReversedPeriod() {
   - `List<Party> findPartiesByName(String name)` (case-insensitive equality on `name()`)
   - `InMemoryPartyManager implements PartyManager`: insertion-ordered; not thread-safe (documented)
 
-- [ ] **Step 1: Write the failing tests**: add-then-find; delete returns true then false; `"§4.6 a party identifier is unique"` (adding a second version with the same id throws `RuleViolationException` whose `section()` is `"§4.6"`); `"§4.7 registered identifiers may be shared"` (two parties with the same VAT number are both found); find by name ignores case.
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
-- [ ] **Step 5: Checkpoint.**
+- [x] **Step 1: Write the failing tests**: add-then-find; delete returns true then false; `"§4.6 a party identifier is unique"` (adding a second version with the same id throws `RuleViolationException` whose `section()` is `"§4.6"`); `"§4.7 registered identifiers may be shared"` (two parties with the same VAT number are both found); find by name ignores case.
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
+- [x] **Step 5: Checkpoint.**
 
 ### Task 7: Role and relationship types (`dev.archetypes.partyrelationship`)
 
@@ -262,13 +266,13 @@ void rejectsReversedPeriod() {
   - `record PartyRelationshipType(String name, String description, Set<PartyRelationshipConstraint> constraints)`; non-empty;
     `boolean canFormRelationship(PartyRoleType client, PartyRoleType supplier)`
 
-- [ ] **Step 1: Write the failing tests** using role types `Employer` (ORGANIZATION) and `Employee` (PERSON), relationship type `Employment` (client `Employer`, supplier `Employee`):
+- [x] **Step 1: Write the failing tests** using role types `Employer` (ORGANIZATION) and `Employee` (PERSON), relationship type `Employment` (client `Employer`, supplier `Employee`):
   - `"§5.7 only allowed kinds of party can play a role"`: Employee allows a Person, refuses an Organization
   - `"§5.6 a role type allows at least one kind of party"`: empty constraints → IAE
   - `"§5.7 a relationship type allows only its listed role pairs"`: (Employer, Employee) allowed; (Employee, Employer) refused; (Employer, Employer) refused
   - `"§5.6 a relationship type lists at least one role pair"`: empty → IAE
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
-- [ ] **Step 5: Checkpoint.**
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
+- [x] **Step 5: Checkpoint.**
 
 ### Task 8: PartyRole, PartyRelationship, PartySummary
 
@@ -280,12 +284,12 @@ void rejectsReversedPeriod() {
 - Consumes: Task 7, `PartyIdentifier`
 - Produces:
   - `record PartyRole(PartyRoleIdentifier id, PartyIdentifier party, PartyRoleType type)`; `equals`/`hashCode` on `id` (§5.3)
-  - `record PartyRelationship(PartyRoleIdentifier client, PartyRoleIdentifier supplier, PartyRelationshipType type)`; client ≠ supplier (§5.4; binary, client/supplier sides)
+  - `record PartyRelationship(PartyRoleIdentifier client, PartyRoleIdentifier supplier, PartyRelationshipType type)`; client ≠ supplier (§5.3; binary, see §5.4)
   - `record PartySummary(PartyIdentifier identifier /*nullable*/, PartyRoleIdentifier roleIdentifier /*nullable*/, String name, String address, String telephoneNumber /*nullable*/, String emailAddress /*nullable*/)`; name and address mandatory (§5.11)
 
-- [ ] **Step 1: Write the failing tests**: null fields → NPE for each mandatory component; `"§5.4 a relationship joins two different roles"` (same role id both sides → IAE); two `PartyRole`s with one id and different types are equal; `"§5.11 a summary always has a name and an address"` (blank name → IAE; null identifier accepted).
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
-- [ ] **Step 5: Checkpoint.**
+- [x] **Step 1: Write the failing tests**: null fields → NPE for each mandatory component; `"§5.3 a relationship joins two different roles"` (same role id both sides → IAE); two `PartyRole`s with one id and different types are equal; `"§5.11 a summary always has a name and an address"` (blank name → IAE; null identifier accepted).
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
+- [x] **Step 5: Checkpoint.**
 
 ### Task 9: PartyRelationshipManager
 
@@ -297,15 +301,15 @@ void rejectsReversedPeriod() {
 - Consumes: `PartyManager` (Task 6), Tasks 7–8
 - Produces (`interface PartyRelationshipManager`, our addition; the book has none, see Decision 8):
   - `PartyRole assignRole(PartyIdentifier party, PartyRoleType type)`: unknown party → `NoSuchElementException`; `!type.canPlayRole(party)` → `RuleViolationException("§5.7", ...)`; else stores a role with a random id and returns it
-  - `PartyRelationship formRelationship(PartyRoleIdentifier client, PartyRoleIdentifier supplier, PartyRelationshipType type)`: unknown role → `NoSuchElementException`; `!type.canFormRelationship(clientRole.type(), supplierRole.type())` → `RuleViolationException("§5.7", ...)`; same relationship already recorded → `RuleViolationException("§5.4", ...)`
+  - `PartyRelationship formRelationship(PartyRoleIdentifier client, PartyRoleIdentifier supplier, PartyRelationshipType type)`: unknown role → `NoSuchElementException`; `!type.canFormRelationship(clientRole.type(), supplierRole.type())` → `RuleViolationException("§5.7", ...)`; same relationship already recorded → `IllegalArgumentException` (Decision 7)
   - `Optional<PartyRole> findRole(PartyRoleIdentifier id)`
   - `List<PartyRole> rolesOf(PartyIdentifier party)`
   - `List<PartyRelationship> relationshipsOf(PartyRoleIdentifier role)` (as client or supplier)
   - `InMemoryPartyRelationshipManager(PartyManager parties)`
 
-- [ ] **Step 1: Write the failing tests**: Acme hires Alice end to end (assign Employer to Acme, Employee to Alice, form Employment, `relationshipsOf` either role returns it); `"§5.7 an organization can't be an employee"` (throws, nothing stored, `rolesOf(acme)` unchanged); `"§5.7 roles must fit the relationship type"`; unknown party / unknown role → `NoSuchElementException`; a duplicate relationship → `RuleViolationException` with section `"§5.4"`.
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
-- [ ] **Step 5: Checkpoint.**
+- [x] **Step 1: Write the failing tests**: Acme hires Alice end to end (assign Employer to Acme, Employee to Alice, form Employment, `relationshipsOf` either role returns it); `"§5.7 an organization can't be an employee"` (throws, nothing stored, `rolesOf(acme)` unchanged); `"§5.7 roles must fit the relationship type"`; unknown party / unknown role → `NoSuchElementException`; a duplicate relationship → `IllegalArgumentException`.
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
+- [x] **Step 5: Checkpoint.**
 
 ### Task 10: Terminal story v1
 
@@ -318,12 +322,12 @@ void rejectsReversedPeriod() {
 - Consumes: the whole library's public API
 - Produces: `public final class Story { public static void main(String[] args); static void run(PrintStream out); }`
 
-- [ ] **Step 1:** `example-terminal/build.gradle.kts`: plugin `application`, `mainClass = "dev.archetypes.example.terminal.Story"`, `implementation(project(":archetypes"))`, same toolchain and test deps as the library.
-- [ ] **Step 2: Write the failing test**: run `Story.run` into a `ByteArrayOutputStream` and assert the output, in order, contains lines starting with:
+- [x] **Step 1:** `example-terminal/build.gradle.kts`: plugin `application`, `mainClass = "dev.archetypes.example.terminal.Story"`, `implementation(project(":archetypes"))`, same toolchain and test deps as the library.
+- [x] **Step 2: Write the failing test**: run `Story.run` into a `ByteArrayOutputStream` and assert the output, in order, contains lines starting with:
   `"1. Registered organization Acme Ltd"`, `"2. Registered person Alice Smith"`, `"3. Acme Ltd plays Employer"`,
   `"4. Alice Smith plays Employee"`, `"5. Employment formed: Acme Ltd (Employer) -> Alice Smith (Employee)"`,
   `"6. Refused: §5.7"` (trying to make Acme an Employee).
-- [ ] **Step 3:** Run `./gradlew :example-terminal:test` → FAIL.
-- [ ] **Step 4:** Implement `Story`: Acme with a GB geographic address and an email address; Alice with a telecom address; the role and relationship types from Task 7; one step per printed line, the refusal caught and printed as `"6. Refused: " + e.getMessage()`.
-- [ ] **Step 5:** `./gradlew build` → PASS; `./gradlew :example-terminal:run -q` prints the six lines.
-- [ ] **Step 6:** Tick Phase 2 in `ROADMAP.md` and set its current phase to 3. **Checkpoint:** report to the user; commit only if asked.
+- [x] **Step 3:** Run `./gradlew :example-terminal:test` → FAIL.
+- [x] **Step 4:** Implement `Story`: Acme with a GB geographic address and an email address; Alice with a telecom address; the role and relationship types from Task 7; one step per printed line, the refusal caught and printed as `"6. Refused: " + e.getMessage()`.
+- [x] **Step 5:** `./gradlew build` → PASS; `./gradlew :example-terminal:run -q` prints the six lines.
+- [x] **Step 6:** Tick Phase 2 in `ROADMAP.md` and set its current phase to 3. **Checkpoint:** report to the user; commit only if asked.
