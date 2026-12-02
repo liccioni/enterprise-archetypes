@@ -7,7 +7,9 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 5 (Customers, products and orders), split into 5a/5b/5c; 5a done and committed on `phase-5a-crm` (2026-12-02); 5b and 5c plans awaiting review
+- **Current phase:** 6 (Examples). Phase 5 done 2026-12-02: 5a committed on `phase-5a-crm`; 5b and 5c built on
+  `phase-5b-product`, uncommitted; Spring app started:
+  plan written and its Task 1 (the `example-spring` module, Spring Boot 4.2.0) built, uncommitted
 - **Last updated:** 2026-12-02
 
 ## Ground rules for agents
@@ -75,7 +77,8 @@ Plan: `docs/superpowers/plans/2026-11-18-phase-3-rule.md` (approved 2026-11-19; 
 
 - [x] Rule (ch 12): propositions, typed variables, RPN rules type-checked when built, contexts, rule sets, overrides
 - [x] Extra: wire Rule into PartyRelationship (role and relationship requirements)
-- Extras identified, not scheduled: ActivityRule (§12.18), an infix-to-RPN preprocessor (§12.16)
+- Extras identified, not scheduled: ActivityRule (§12.18), an infix-to-RPN preprocessor (§12.16); literal values in
+  rules, so a threshold like "10 or more" can live in the rule instead of every context (found building 5b prices)
 
 ## Phase 4: Quantity and Money
 
@@ -91,23 +94,37 @@ Plan: `docs/superpowers/plans/2026-12-02-phase-4-quantity-money.md` (approved 20
 Too big for one plan (four chapters, ~160 diagrams and tables), so it is three, each runnable on its own:
 5a `docs/superpowers/plans/2026-12-02-phase-5a-crm.md`, 5b `docs/superpowers/plans/2026-12-02-phase-5b-product.md`,
 5c `docs/superpowers/plans/2026-12-02-phase-5c-order-inventory-payment.md` (needs 5b). All written 2026-12-02;
-5a approved, built and committed 2026-12-02, 5b and 5c awaiting approval.
+5a approved, built and committed 2026-12-02; 5b and 5c approved and built 2026-12-02 (not yet committed).
 
 - [x] Customer relationship management (ch 6), plan 5a: CRM roles, communications and routings, threads, customer
       service cases, actions and outcomes, the communication manager; terminal story v3 (Bob's damaged widgets)
 - Extras identified, not scheduled: preferences on a customer (a ch 4 extra); customer roles within an order (§9.6, with 5c)
-- [ ] Product (ch 7)
-- [ ] Order (ch 9) and Inventory (ch 8): build their cores, then link them, since they refer to each other
-- [ ] Payment and PaymentMethod (ch 11 §11.9), moved here from Phase 4 to go with Order; lives in `money`, since the book gives Payment no party link
+- [x] Product (ch 7), plan 5b: product types and instances, identifiers, features, rule-based and arbitrary prices,
+      the product catalog; terminal story v4 (Acme lists a widget with a volume price)
+- Product extras identified, not scheduled, in this order: Batch (§7.9); ProductRelationship (§7.20); measured
+  products (§7.24); services and their delivery lifecycle (§7.25–7.26); packages, product sets, propositions of
+  inclusion and PricingStrategy (§7.14–7.19, §7.23); feature- and price-range catalog search. The pleomorph
+  variants (§7.27) are alternatives to this model and won't be built
+- [x] Order (ch 9) and Inventory (ch 8), plan 5c: purchase and sales orders with lines, charges and taxes; status
+      derived from an audit trail of lifecycle, amend, despatch, receipt, invoice and payment events; the order
+      manager; stock per product type and reservations with availability and cancellation policies and a waiting
+      list. Order and Inventory don't depend on each other: the caller links a reservation to an order
+- [x] Payment and PaymentMethod (ch 11 §11.9), plan 5c: in `money`, since the book gives Payment no party link;
+      terminal story v5 (Bob orders, is sent and pays for twelve widgets)
+- Order and inventory extras identified, not scheduled: discounts (§9.17); SalesTaxPolicy (§9.9); account snapshots
+  on OrderPayment; adding returned items to an event after the fact; inventory's outstanding purchase orders and
+  restock policy (§8.5); service inventory and the capacity manager (§8.6–8.7, need the services extra)
 
 ## Phase 6: Examples
 
 Both confirmed by the user (2026-10-26); both live outside the library so it stays framework-free.
 
-- [ ] Terminal story: a plain Java program that walks through a scenario (e.g. Acme hires Alice, Alice orders
-      three widgets) using Party, Product, Money and Order together *(proposed: can start earlier with Parties only)*
+- [x] Terminal story: a plain Java program that walks through a scenario using Party, Product, Money and Order
+      together; grown phase by phase (v1–v5), it ends with Bob ordering, receiving and paying for twelve widgets
 - [ ] Spring app: a small Spring Boot app whose JPA entities map to and from the library's types, as the
       user's own projects will
+      (plan `docs/superpowers/plans/2026-12-02-phase-6-spring-app.md`, written 2026-12-02; Task 1, the module, built;
+      Tasks 2–5 await the user's review of the plan)
 
 Why this order: reading the chapters (2026-10-21) showed Party and PartyRelationship need nothing from later
 chapters except a country code, and the book makes PartyRelationship's Rule hooks optional. Rule is nearly

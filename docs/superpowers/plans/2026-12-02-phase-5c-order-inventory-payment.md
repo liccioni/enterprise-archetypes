@@ -138,6 +138,20 @@ a one-line comment where the Java shape departs from the UML). In addition:
 20. **Counts:** available = in stock and unreserved; reserved = in stock and reserved. Goods arriving later don't count
     (that needs the outstanding-purchase-order extra).
 
+## As built (2026-12-02)
+
+Additions made during the build or after review, beyond the Decisions above:
+
+- Order: a new line may not take an identifier the trail already refers to (a deleted line's history must not pass
+  to a newcomer); a refund can't exceed the amount paid (§9.20); `rejectItems` needs at least one item; payment
+  events name order lines only, not charge lines; amounts on order payments must be positive.
+- Inventory: `cancelReservation` also withdraws a request still on the waiting list (no policy check), so an
+  oversized request can't block its product for good; reservation identifiers are never reused; cancelling can't
+  predate the reservation; `Reservation` and `ReservationRequest` compare by identifier. Re-adding an entry
+  replaces its policies and keeps its stock; an entry with waiting requests can't be removed.
+- Known limits, left as they are: arrival instants are not used to filter stock (calls are assumed to arrive in
+  time order); a waiting request is checked against the availability policy only when it arrives.
+
 ## Review Focus
 
 1. **Events in the wrong status or on the wrong kind** (despatch on a purchase order, amend while INITIALIZING, a

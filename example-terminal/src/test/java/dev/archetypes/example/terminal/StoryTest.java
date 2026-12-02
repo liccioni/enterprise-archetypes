@@ -29,6 +29,14 @@ class StoryTest {
                                 + " service representative): case \"Widgets arrived damaged\" opened"),
                         line -> assertThat(line).isEqualTo(
                                 "9. Action \"Send replacement widgets\": Pending -> Replacement sent"),
-                        line -> assertThat(line).isEqualTo("10. Case \"Widgets arrived damaged\" closed"));
+                        line -> assertThat(line).isEqualTo("10. Case \"Widgets arrived damaged\" closed"),
+                        line -> assertThat(line).isEqualTo(
+                                "11. Acme Ltd lists Widget (WIDGET-1): £2.50 each, or £2.25 each for 10 or more"),
+                        line -> assertThat(line).isEqualTo("12. Acme Ltd stocks 20 widgets and reserves 12 for Bob Jones"),
+                        line -> assertThat(line).isEqualTo(
+                                "13. Sales order for Bob Jones opened: 12 x Widget at £2.25 + VAT 17.5% = £31.73"),
+                        line -> assertThat(line).isEqualTo(
+                                "14. Despatched 12 widgets; Bob Jones paid £31.73 by card; balance £0.00"),
+                        line -> assertThat(line).isEqualTo("15. Order closed"));
     }
 }
