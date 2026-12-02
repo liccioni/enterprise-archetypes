@@ -7,7 +7,7 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 5 (Customers, products and orders), plan not yet written
+- **Current phase:** 5 (Customers, products and orders), split into 5a/5b/5c; 5a done and committed on `phase-5a-crm` (2026-12-02); 5b and 5c plans awaiting review
 - **Last updated:** 2026-12-02
 
 ## Ground rules for agents
@@ -88,10 +88,17 @@ Plan: `docs/superpowers/plans/2026-12-02-phase-4-quantity-money.md` (approved 20
 
 ## Phase 5: Customers, products and orders
 
-- [ ] Customer relationship management (ch 6)
+Too big for one plan (four chapters, ~160 diagrams and tables), so it is three, each runnable on its own:
+5a `docs/superpowers/plans/2026-12-02-phase-5a-crm.md`, 5b `docs/superpowers/plans/2026-12-02-phase-5b-product.md`,
+5c `docs/superpowers/plans/2026-12-02-phase-5c-order-inventory-payment.md` (needs 5b). All written 2026-12-02;
+5a approved, built and committed 2026-12-02, 5b and 5c awaiting approval.
+
+- [x] Customer relationship management (ch 6), plan 5a: CRM roles, communications and routings, threads, customer
+      service cases, actions and outcomes, the communication manager; terminal story v3 (Bob's damaged widgets)
+- Extras identified, not scheduled: preferences on a customer (a ch 4 extra); customer roles within an order (§9.6, with 5c)
 - [ ] Product (ch 7)
 - [ ] Order (ch 9) and Inventory (ch 8): build their cores, then link them, since they refer to each other
-- [ ] Payment and PaymentMethod (ch 11 §11.9), moved here from Phase 4: a payment is between parties and goes with Order
+- [ ] Payment and PaymentMethod (ch 11 §11.9), moved here from Phase 4 to go with Order; lives in `money`, since the book gives Payment no party link
 
 ## Phase 6: Examples
 
