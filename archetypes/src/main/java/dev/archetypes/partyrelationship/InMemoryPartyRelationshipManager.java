@@ -4,6 +4,8 @@ import dev.archetypes.common.RuleViolationException;
 import dev.archetypes.party.Party;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartyManager;
+import dev.archetypes.rule.RuleContext;
+import dev.archetypes.rule.RuleSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -33,9 +35,10 @@ public final class InMemoryPartyRelationshipManager implements PartyRelationship
     }
 
     @Override
-    public PartyRole assignRole(PartyIdentifier partyId, PartyRoleType type) {
+    public PartyRole assignRole(PartyIdentifier partyId, PartyRoleType type, RuleContext facts) {
         Objects.requireNonNull(partyId, "party");
         Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(facts, "facts");
         requireSameDefinition(roleTypes, type.name(), type, "role");
         Party party = parties.findPartyByPartyIdentifier(partyId)
                 .orElseThrow(() -> new NoSuchElementException("no party " + partyId.identifier()));
@@ -43,6 +46,7 @@ public final class InMemoryPartyRelationshipManager implements PartyRelationship
             throw new RuleViolationException("§5.7", party.name() + " is " + article(party) + " and can't play "
                     + type.name());
         }
+        requireMet(type.requirementsForRole(), facts, type.name());
         PartyRole role = new PartyRole(PartyRoleIdentifier.random(), partyId, type);
         roleTypes.putIfAbsent(type.name(), type);
         roles.put(role.id(), role);
@@ -51,8 +55,12 @@ public final class InMemoryPartyRelationshipManager implements PartyRelationship
 
     @Override
     public PartyRelationship formRelationship(
-            PartyRoleIdentifier client, PartyRoleIdentifier supplier, PartyRelationshipType type) {
+            PartyRoleIdentifier client,
+            PartyRoleIdentifier supplier,
+            PartyRelationshipType type,
+            RuleContext facts) {
         Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(facts, "facts");
         requireSameDefinition(relationshipTypes, type.name(), type, "relationship");
         PartyRole clientRole = requireRole(client, "client");
         PartyRole supplierRole = requireRole(supplier, "supplier");
@@ -62,6 +70,7 @@ public final class InMemoryPartyRelationshipManager implements PartyRelationship
             throw new RuleViolationException("§5.7", type.name() + " doesn't allow " + clientRole.type().name()
                     + " as client and " + supplierRole.type().name() + " as supplier");
         }
+        requireMet(type.requirementsForRelationship(), facts, type.name());
         PartyRelationship relationship = new PartyRelationship(client, supplier, type);
         // Not a book rule: the book gives relationships no identity, so recording one twice would be meaningless.
         if (relationships.contains(relationship)) {
@@ -104,6 +113,12 @@ public final class InMemoryPartyRelationshipManager implements PartyRelationship
         if (parties.findPartyByPartyIdentifier(role.party()).isEmpty()) {
             throw new NoSuchElementException("the " + side + " role's party " + role.party().identifier()
                     + " no longer exists");
+        }
+    }
+
+    private static void requireMet(RuleSet requirements, RuleContext facts, String typeName) {
+        if (requirements != null && !requirements.evaluate(facts).value()) {
+            throw new RuleViolationException("§5.7", typeName + " requirements not met: " + requirements.name());
         }
     }
 

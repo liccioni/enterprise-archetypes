@@ -7,8 +7,8 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 3 (Rule)
-- **Last updated:** 2026-11-18
+- **Current phase:** 4 (Quantity and Money), plan not yet written
+- **Last updated:** 2026-11-19
 
 ## Ground rules for agents
 
@@ -71,10 +71,10 @@ Claude's calls (user delegated): Gradle with Kotlin DSL, JUnit 5, AssertJ, jqwik
 
 ## Phase 3: Rule
 
-Plan: `docs/superpowers/plans/2026-11-18-phase-3-rule.md` (written 2026-11-18, **awaiting the user's review**).
+Plan: `docs/superpowers/plans/2026-11-18-phase-3-rule.md` (approved 2026-11-19; done 2026-11-19, on branch `phase-3-rule`).
 
-- [ ] Rule (ch 12)
-- [ ] Extra: wire Rule into PartyRelationship (role and relationship requirements)
+- [x] Rule (ch 12): propositions, typed variables, RPN rules type-checked when built, contexts, rule sets, overrides
+- [x] Extra: wire Rule into PartyRelationship (role and relationship requirements)
 - Extras identified, not scheduled: ActivityRule (§12.18), an infix-to-RPN preprocessor (§12.16)
 
 ## Phase 4: Quantity and Money

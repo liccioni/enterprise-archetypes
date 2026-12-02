@@ -2,6 +2,7 @@ package dev.archetypes.partyrelationship;
 
 import dev.archetypes.common.Preconditions;
 import dev.archetypes.party.Party;
+import dev.archetypes.rule.RuleSet;
 import java.util.Objects;
 import java.util.Set;
 
@@ -14,8 +15,11 @@ import java.util.Set;
  * @param name e.g. {@code "Employee"}
  * @param description nullable
  * @param constraints which kinds of party may play the role; at least one (§5.7)
+ * @param requirementsForRole rules a party must also meet to play the role, e.g. being an adult (§5.7); null means
+ *     none
  */
-public record PartyRoleType(String name, String description, Set<PartyRoleConstraint> constraints) {
+public record PartyRoleType(
+        String name, String description, Set<PartyRoleConstraint> constraints, RuleSet requirementsForRole) {
 
     public PartyRoleType {
         Preconditions.requireNonBlank(name, "name");
@@ -25,6 +29,11 @@ public record PartyRoleType(String name, String description, Set<PartyRoleConstr
         if (constraints.isEmpty()) {
             throw new IllegalArgumentException("constraints must allow at least one kind of party");
         }
+    }
+
+    /** A role type with no requirements beyond its constraints. */
+    public PartyRoleType(String name, String description, Set<PartyRoleConstraint> constraints) {
+        this(name, description, constraints, null);
     }
 
     /** Whether any of this type's constraints allows {@code party} to play the role (§5.7). */
