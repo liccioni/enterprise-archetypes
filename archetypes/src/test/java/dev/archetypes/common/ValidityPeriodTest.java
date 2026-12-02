@@ -46,4 +46,16 @@ class ValidityPeriodTest {
     void containsRejectsNull() {
         assertThatThrownBy(() -> ValidityPeriod.ALWAYS.contains(null)).isInstanceOf(NullPointerException.class);
     }
+
+    @Test
+    void overlapsTreatsTheEndAsExclusiveAndOpenEndsAsForever() {
+        Instant t3 = Instant.parse("2026-12-01T00:00:00Z");
+        assertThat(ValidityPeriod.between(T1, T2).overlaps(ValidityPeriod.between(T2, t3))).isFalse();
+        assertThat(ValidityPeriod.between(T2, t3).overlaps(ValidityPeriod.between(T1, T2))).isFalse();
+        assertThat(ValidityPeriod.ALWAYS.overlaps(ValidityPeriod.between(T1, T2))).isTrue();
+        assertThat(ValidityPeriod.from(T2).overlaps(ValidityPeriod.between(T1, t3))).isTrue();
+        assertThat(ValidityPeriod.from(t3).overlaps(ValidityPeriod.between(T1, T2))).isFalse();
+        assertThat(new ValidityPeriod(null, T2).overlaps(ValidityPeriod.from(T1))).isTrue();
+        assertThatThrownBy(() -> ValidityPeriod.ALWAYS.overlaps(null)).isInstanceOf(NullPointerException.class);
+    }
 }

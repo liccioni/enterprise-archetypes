@@ -1,7 +1,9 @@
 package dev.archetypes.example.terminal;
 
-import dev.archetypes.common.Country;
+import dev.archetypes.common.IsoCountryCode;
 import dev.archetypes.common.RuleViolationException;
+import dev.archetypes.money.Currency;
+import dev.archetypes.money.Money;
 import dev.archetypes.party.AddressProperties;
 import dev.archetypes.party.EmailAddress;
 import dev.archetypes.party.GeographicAddress;
@@ -25,11 +27,15 @@ import dev.archetypes.partyrelationship.PartyRole;
 import dev.archetypes.partyrelationship.PartyRoleConstraint;
 import dev.archetypes.partyrelationship.PartyRoleIdentifier;
 import dev.archetypes.partyrelationship.PartyRoleType;
+import dev.archetypes.quantity.Quantity;
+import dev.archetypes.quantity.RoundingPolicy;
+import dev.archetypes.quantity.Units;
 import java.io.PrintStream;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 
-/** Walks through registering Acme, hiring Alice, and a role the rules refuse. */
+/** Walks through registering Acme, hiring Alice, a role the rules refuse, and costing Alice's first day. */
 public final class Story {
 
     private Story() {}
@@ -52,7 +58,7 @@ public final class Story {
         Organization acme = new Organization(PartyIdentifier.random(), OrganizationName.of("Acme Ltd"), List.of(),
                 "makes widgets", List.of(), List.of(
                         new AddressProperties(new GeographicAddress(List.of("1 Factory Lane"), "Sheffield", null,
-                                "S1 2AB", new Country("GB", "United Kingdom")), Set.of("head office")),
+                                "S1 2AB", IsoCountryCode.of("GB")), Set.of("head office")),
                         new AddressProperties(new EmailAddress("hello@acme.example"), Set.of("enquiries"))));
         parties.addParty(acme);
         out.println("1. Registered organization " + acme.name() + ", " + acme.addresses().getFirst().address().address());
@@ -79,6 +85,15 @@ public final class Story {
         } catch (RuleViolationException e) {
             out.println("6. Refused: " + e.getMessage());
         }
+
+        Currency gbp = Currency.iso("GBP", "£", "p", List.of(IsoCountryCode.of("GB")));
+        Quantity hours = new Quantity(new BigDecimal("7.5"), Units.MAN_HOUR);
+        Money hourlyRate = new Money(new BigDecimal("18.37"), gbp);
+        Money pay = hourlyRate.multiply(hours.amount());
+        Money payRounded = pay.round(RoundingPolicy.round(2, 5));
+        out.println("7. " + alice.name() + " logs " + hours.amount().toPlainString() + " " + hours.metric().name()
+                + "s at " + gbp.symbol() + hourlyRate.amount().toPlainString() + " an hour: " + gbp.symbol()
+                + payRounded.amount().toPlainString() + " (" + pay.amount().toPlainString() + " before rounding)");
     }
 
     private static String describe(PartyRelationshipManager relationships, PartyRoleIdentifier roleId) {

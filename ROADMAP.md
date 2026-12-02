@@ -7,8 +7,8 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 4 (Quantity and Money), plan not yet written
-- **Last updated:** 2026-11-19
+- **Current phase:** 5 (Customers, products and orders), plan not yet written. Phase 4 built on branch `phase-4-quantity-money`, uncommitted, awaiting review
+- **Last updated:** 2026-12-02
 
 ## Ground rules for agents
 
@@ -71,7 +71,7 @@ Claude's calls (user delegated): Gradle with Kotlin DSL, JUnit 5, AssertJ, jqwik
 
 ## Phase 3: Rule
 
-Plan: `docs/superpowers/plans/2026-11-18-phase-3-rule.md` (approved 2026-11-19; done 2026-11-19, on branch `phase-3-rule`).
+Plan: `docs/superpowers/plans/2026-11-18-phase-3-rule.md` (approved 2026-11-19; done 2026-11-19; committed `de4a8b9` and merged into `main` 2026-12-02).
 
 - [x] Rule (ch 12): propositions, typed variables, RPN rules type-checked when built, contexts, rule sets, overrides
 - [x] Extra: wire Rule into PartyRelationship (role and relationship requirements)
@@ -79,14 +79,20 @@ Plan: `docs/superpowers/plans/2026-11-18-phase-3-rule.md` (approved 2026-11-19; 
 
 ## Phase 4: Quantity and Money
 
-- [ ] Quantity (ch 10)
-- [ ] Money (ch 11), builds on Quantity; replaces the country/locale stand-in
+Plan: `docs/superpowers/plans/2026-12-02-phase-4-quantity-money.md` (approved 2026-12-02; built 2026-12-02 on branch `phase-4-quantity-money`).
+
+
+- [x] Quantity (ch 10): units (SI, man-hour, derived), arithmetic, comparison, the seven rounding strategies, unit conversion
+- [x] Money (ch 11): currencies, money, exchange rates and the currency converter; Locale and ISOCountryCode replace the country stand-in
+- [x] Terminal story v2: Alice's first day costed in pounds
+- Extras identified, not scheduled: ExchangeRateType and its applicability rules (§11.8.1); money ÷ quantity for a cost per unit (revisit with Product pricing); fuller ISO currency/country catalogues
 
 ## Phase 5: Customers, products and orders
 
 - [ ] Customer relationship management (ch 6)
 - [ ] Product (ch 7)
 - [ ] Order (ch 9) and Inventory (ch 8): build their cores, then link them, since they refer to each other
+- [ ] Payment and PaymentMethod (ch 11 §11.9), moved here from Phase 4: a payment is between parties and goes with Order
 
 ## Phase 6: Examples
 

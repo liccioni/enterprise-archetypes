@@ -1,6 +1,6 @@
 package dev.archetypes.party;
 
-import dev.archetypes.common.Country;
+import dev.archetypes.common.IsoCountryCode;
 import dev.archetypes.common.Preconditions;
 import dev.archetypes.common.ValidityPeriod;
 import java.util.ArrayList;
@@ -9,8 +9,6 @@ import java.util.Objects;
 
 /**
  * A physical location (§4.10.1).
- *
- * <p>The book's ISOCountryCode is stood in for by {@link Country} until the Money archetype exists.
  *
  * @param addressLines at least one, in order
  * @param city nullable
@@ -24,7 +22,7 @@ public record GeographicAddress(
         String city,
         String regionOrState,
         String zipOrPostCode,
-        Country country,
+        IsoCountryCode country,
         ValidityPeriod validity)
         implements Address {
 
@@ -44,7 +42,7 @@ public record GeographicAddress(
 
     /** An address valid always. */
     public GeographicAddress(
-            List<String> addressLines, String city, String regionOrState, String zipOrPostCode, Country country) {
+            List<String> addressLines, String city, String regionOrState, String zipOrPostCode, IsoCountryCode country) {
         this(addressLines, city, regionOrState, zipOrPostCode, country, ValidityPeriod.ALWAYS);
     }
 

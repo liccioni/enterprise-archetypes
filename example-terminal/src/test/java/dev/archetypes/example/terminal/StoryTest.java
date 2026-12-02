@@ -22,6 +22,8 @@ class StoryTest {
                         line -> assertThat(line).startsWith("4. Alice Smith plays Employee"),
                         line -> assertThat(line).startsWith(
                                 "5. Employment formed: Acme Ltd (Employer) -> Alice Smith (Employee)"),
-                        line -> assertThat(line).startsWith("6. Refused: §5.7"));
+                        line -> assertThat(line).startsWith("6. Refused: §5.7"),
+                        line -> assertThat(line).isEqualTo(
+                                "7. Alice Smith logs 7.5 man-hours at £18.37 an hour: £137.78 (137.775 before rounding)"));
     }
 }

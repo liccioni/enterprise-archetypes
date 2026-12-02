@@ -39,4 +39,11 @@ public record ValidityPeriod(Instant validFrom, Instant validTo) {
         return (validFrom == null || !instant.isBefore(validFrom))
                 && (validTo == null || instant.isBefore(validTo));
     }
+
+    /** Whether some instant lies in both periods. An open end extends forever; the end is exclusive. */
+    public boolean overlaps(ValidityPeriod other) {
+        Objects.requireNonNull(other, "other");
+        return (validFrom == null || other.validTo == null || validFrom.isBefore(other.validTo))
+                && (other.validFrom == null || validTo == null || other.validFrom.isBefore(validTo));
+    }
 }

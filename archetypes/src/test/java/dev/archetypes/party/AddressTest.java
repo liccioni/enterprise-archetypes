@@ -3,7 +3,7 @@ package dev.archetypes.party;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.archetypes.common.Country;
+import dev.archetypes.common.IsoCountryCode;
 import dev.archetypes.common.ValidityPeriod;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 class AddressTest {
 
-    private static final Country GB = new Country("GB", "United Kingdom");
+    private static final IsoCountryCode GB = IsoCountryCode.of("GB");
 
     @Test
     @DisplayName("§4.10.1 a geographic address has at least one line and a country")
