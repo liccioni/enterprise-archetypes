@@ -1,0 +1,56 @@
+package dev.archetypes.product;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * The product types a business offers, filed in catalog entries (§7.11, Tables 7.5–7.6).
+ *
+ * <p>Finders return results in insertion order: of types for the name finder, of entries (then of types within each)
+ * for the category finder. The book's ordering by quality of match needs a fuzzy search this library doesn't have.
+ */
+public interface ProductCatalog {
+
+    /**
+     * Adds {@code type} in an entry of its own, keyed by its product identifier (§7.12). If a type with that identifier
+     * is already in the catalog, the new version replaces it and its entries are unchanged.
+     *
+     * @return the entry holding the type
+     * @throws IllegalArgumentException if the type is new and another entry already has that catalog identifier
+     */
+    CatalogEntry addProductType(ProductType type);
+
+    /**
+     * Adds a new entry holding {@code first}, and records it as the type's current version.
+     *
+     * @throws IllegalArgumentException if an entry with {@code catalogIdentifier} exists
+     */
+    CatalogEntry addEntry(String catalogIdentifier, String description, Set<String> categories, ProductType first);
+
+    /**
+     * Adds {@code type} to the existing entry {@code catalogIdentifier}, and records it as the type's current version.
+     *
+     * @throws java.util.NoSuchElementException if there is no such entry
+     */
+    CatalogEntry addProductType(String catalogIdentifier, ProductType type);
+
+    /**
+     * Removes the type from the catalog and from every entry, removing any entry it leaves empty.
+     *
+     * @throws java.util.NoSuchElementException if the catalog has no such type
+     */
+    void removeProductType(ProductIdentifier id);
+
+    List<ProductType> findProductTypeByCatalogIdentifier(String catalogIdentifier);
+
+    Optional<ProductType> findProductTypeByProductIdentifier(ProductIdentifier id);
+
+    /** Types whose name matches {@code name}, ignoring case. */
+    List<ProductType> findProductTypeByName(String name);
+
+    /** Types in any entry filed under {@code category}. */
+    List<ProductType> findProductTypeByCategory(String category);
+
+    Optional<CatalogEntry> findEntry(String catalogIdentifier);
+}
