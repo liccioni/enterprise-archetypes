@@ -7,7 +7,7 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 5 (Customers, products and orders), plan not yet written. Phase 4 built on branch `phase-4-quantity-money`, uncommitted, awaiting review
+- **Current phase:** 5 (Customers, products and orders), plan not yet written
 - **Last updated:** 2026-12-02
 
 ## Ground rules for agents
@@ -79,8 +79,7 @@ Plan: `docs/superpowers/plans/2026-11-18-phase-3-rule.md` (approved 2026-11-19; 
 
 ## Phase 4: Quantity and Money
 
-Plan: `docs/superpowers/plans/2026-12-02-phase-4-quantity-money.md` (approved 2026-12-02; built 2026-12-02 on branch `phase-4-quantity-money`).
-
+Plan: `docs/superpowers/plans/2026-12-02-phase-4-quantity-money.md` (approved 2026-12-02; done 2026-12-02; committed `098a6f7` and merged into `main` 2026-12-02).
 
 - [x] Quantity (ch 10): units (SI, man-hour, derived), arithmetic, comparison, the seven rounding strategies, unit conversion
 - [x] Money (ch 11): currencies, money, exchange rates and the currency converter; Locale and ISOCountryCode replace the country stand-in
