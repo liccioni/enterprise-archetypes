@@ -17,9 +17,13 @@ repositories {
 dependencies {
     implementation(project(":archetypes"))
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+    // Jackson 3 (tools.jackson.*) for the hand-written JSON columns; Boot 4 no longer pulls it in with JPA.
+    implementation("org.springframework.boot:spring-boot-starter-jackson")
     runtimeOnly("com.h2database:h2")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    // Boot 4 ships each test slice in its own module; this one has @DataJpaTest.
+    testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -30,4 +34,9 @@ tasks.test {
 // Boot's executable jar is the artifact; the plain jar would only duplicate it.
 tasks.named<Jar>("jar") {
     enabled = false
+}
+
+// bootRun tells the widget sale on startup; tests and other runs leave the runner off.
+tasks.bootRun {
+    systemProperty("archetypes.widget-sale.enabled", "true")
 }

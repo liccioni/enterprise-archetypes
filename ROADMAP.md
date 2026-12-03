@@ -7,9 +7,8 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 6 (Examples). Phase 5 done 2026-12-02: 5a committed on `phase-5a-crm`; 5b and 5c built on
-  `phase-5b-product`, uncommitted; Spring app started:
-  plan written and its Task 1 (the `example-spring` module, Spring Boot 4.2.0) built, uncommitted
+- **Current phase:** 6 (Examples). Phase 5 done and committed 2026-12-02 (`fb214b8`, `d7048d5`; `main` fast-forwarded
+  to 5a). Spring app built and reviewed on `phase-6-spring-app` (uncommitted, 2026-12-02). Phase 6 done
 - **Last updated:** 2026-12-02
 
 ## Ground rules for agents
@@ -121,10 +120,12 @@ Both confirmed by the user (2026-10-26); both live outside the library so it sta
 
 - [x] Terminal story: a plain Java program that walks through a scenario using Party, Product, Money and Order
       together; grown phase by phase (v1–v5), it ends with Bob ordering, receiving and paying for twelve widgets
-- [ ] Spring app: a small Spring Boot app whose JPA entities map to and from the library's types, as the
-      user's own projects will
-      (plan `docs/superpowers/plans/2026-12-02-phase-6-spring-app.md`, written 2026-12-02; Task 1, the module, built;
-      Tasks 2–5 await the user's review of the plan)
+- [x] Spring app: a small Spring Boot app whose JPA entities map to and from the library's types, as the
+      user's own projects will (plan `docs/superpowers/plans/2026-12-02-phase-6-spring-app.md`, approved and built
+      2026-12-02): JPA-backed PartyManager, ProductCatalog and OrderManager on H2, and a startup runner that replays
+      the widget sale and reads it back (`./gradlew :example-spring:bootRun`)
+- Spring app extras identified, not scheduled: PartyRelationship, CRM and Inventory on JPA; web endpoints and the H2
+  console; schema migrations (Flyway); storing signatures that carry a host-specific PartyAuthentication
 
 Why this order: reading the chapters (2026-10-21) showed Party and PartyRelationship need nothing from later
 chapters except a country code, and the book makes PartyRelationship's Rule hooks optional. Rule is nearly

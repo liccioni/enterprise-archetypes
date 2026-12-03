@@ -66,6 +66,20 @@ Hibernate, H2), the Spring dependency-management plugin 1.1.7, Jackson as Boot p
    test class runs the cases of the matching in-memory manager's test that apply, rewritten against the JPA
    implementation (the library's tests aren't published as fixtures, and doing so would change the library).
 
+## As built (2026-12-02)
+
+- Extra classes JPA needed: name, registered-identifier, feature, party-summary and delivery-receiver embeddables; a
+  JSON string-list converter (JPA can't nest a collection inside an element collection); taxes stored as JSON.
+- A `retired_party_identifier` table keeps the in-memory rule that a deleted party's identifier is never reused; a
+  stored lower-case name list lets the party name finder run in SQL; a `seq` column keeps insertion order.
+- Column amounts are `DECIMAL(38,16)` and read back with trailing zeros stripped (equal by value); amounts in JSON
+  keep their scale. A signature carrying a host-specific `PartyAuthentication` is refused on save.
+- `saveDraft` replaces the draft's kind and creation date too (found in review).
+- Each application context gets its own H2 database (`${random.uuid}` in the URL); sharing one made a test wait
+  12 minutes on another context's locks.
+- Known gaps, documented on the managers: SQL name matching can differ from `equalsIgnoreCase` for a few Unicode
+  names; the `seq` counter assumes one writer, as the in-memory managers do.
+
 ## Review Focus
 
 1. **Lossless round trips:** every field of every type in scope survives save → clear → load, including nullable
@@ -100,12 +114,12 @@ Hibernate, H2), the Spring dependency-management plugin 1.1.7, Jackson as Boot p
 - Create: `example-spring/src/main/java/dev/archetypes/example/spring/party/{PartyEntity,AddressEmbeddable,PartyMapper,PartyRepository,JpaPartyManager}.java`
 - Test: `…/party/{PartyMapperTest,JpaPartyManagerTest}.java`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `PartyMapperTest`: Person and Organization, each with every address kind, a registered identifier and nullable
     fields both set and unset → entity → back equals the original field by field
   - `JpaPartyManagerTest` (`@DataJpaTest` + `@Import(JpaPartyManager.class)`): add, clear, find by identifier; the
     same identifier twice and unknown lookups behave as `InMemoryPartyManager` does; the finders by name
-- [ ] **Step 2:** FAIL. **Step 3:** Implement (Decisions 3–4, 6). **Step 4:** PASS. **Step 5: Checkpoint.**
+- [x] **Step 2:** FAIL. **Step 3:** Implement (Decisions 3–4, 6). **Step 4:** PASS. **Step 5: Checkpoint.**
 
 ### Task 3: Currencies, prices and the product catalog
 
@@ -114,7 +128,7 @@ Hibernate, H2), the Spring dependency-management plugin 1.1.7, Jackson as Boot p
   `…/product/{ProductTypeEntity,PriceEmbeddable,CatalogEntryEntity,ProductMapper,ProductTypeRepository,CatalogEntryRepository,JpaProductCatalog}.java`
 - Test: `…/money/CurrencyRegistryTest.java`, `…/rule/RuleSetJsonTest.java`, `…/product/{ProductMapperTest,JpaProductCatalogTest}.java`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `CurrencyRegistryTest`: GBP resolves to the same `Currency` the story builds; an unknown code → `NoSuchElementException`
   - `RuleSetJsonTest`: the volume-discount rule set (variables, operators, a rule override with signatures) → JSON →
     back is `equals`, and still evaluates the same against a context
@@ -122,7 +136,7 @@ Hibernate, H2), the Spring dependency-management plugin 1.1.7, Jackson as Boot p
     validity) round-trips
   - `JpaProductCatalogTest`: the `ProductCatalogTest` cases from 5b against the JPA catalog (entry per type, shared
     entry, unique catalog identifiers, removal deletes an emptied entry, finders, re-add replaces the version)
-- [ ] **Step 2:** FAIL. **Step 3:** Implement (Decisions 2–4, 6). **Step 4:** PASS. **Step 5: Checkpoint.**
+- [x] **Step 2:** FAIL. **Step 3:** Implement (Decisions 2–4, 6). **Step 4:** PASS. **Step 5: Checkpoint.**
 
 ### Task 4: Orders
 
@@ -130,7 +144,7 @@ Hibernate, H2), the Spring dependency-management plugin 1.1.7, Jackson as Boot p
 - Create: `…/order/{OrderEntity,OrderLineEntity,ChargeLineEmbeddable,OrderEventsJson,OrderMapper,OrderRepository,JpaOrderManager}.java`
 - Test: `…/order/{OrderEventsJsonTest,OrderMapperTest,JpaOrderManagerTest}.java`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `OrderEventsJsonTest`: one of every `OrderEvent` subtype, with authorizations, returned and rejected items and
     a card payment, → JSON → back is `equals`
   - `OrderMapperTest`: a sales order taken through open, a line amendment, despatch with a rejection, invoice,
@@ -138,7 +152,7 @@ Hibernate, H2), the Spring dependency-management plugin 1.1.7, Jackson as Boot p
   - `JpaOrderManagerTest`: the `OrderManagerTest` cases from 5c against the JPA manager — finders by identifier,
     party role (receivers included) and creation date in SQL; `process` stores the new version and a refused event
     leaves the stored one unchanged; only a draft can be removed or saved as a draft
-- [ ] **Step 2:** FAIL. **Step 3:** Implement (Decisions 3–6). **Step 4:** PASS. **Step 5: Checkpoint.**
+- [x] **Step 2:** FAIL. **Step 3:** Implement (Decisions 3–6). **Step 4:** PASS. **Step 5: Checkpoint.**
 
 ### Task 5: The startup runner and roadmap
 
@@ -146,15 +160,15 @@ Hibernate, H2), the Spring dependency-management plugin 1.1.7, Jackson as Boot p
 - Create: `…/WidgetSaleRunner.java`; Test: `…/WidgetSaleRunnerTest.java`
 - Modify: `ROADMAP.md`
 
-- [ ] **Step 1:** A `@SpringBootTest` with output capture expecting, in order:
+- [x] **Step 1:** A `@SpringBootTest` with output capture expecting, in order:
   `"1. Saved Acme Ltd and Bob Jones"`, `"2. Catalog lists Widget (WIDGET-1): £2.50 each, or £2.25 each for 10 or more"`,
   `"3. Sales order for Bob Jones opened: 12 x Widget at £2.25 + VAT 17.5% = £31.73"`,
   `"4. Reloaded order: closed, 0 outstanding, balance £0.00"`.
-- [ ] **Step 2:** FAIL.
-- [ ] **Step 3:** The runner saves the parties and widget type through the JPA managers, builds and processes the
+- [x] **Step 2:** FAIL.
+- [x] **Step 3:** The runner saves the parties and widget type through the JPA managers, builds and processes the
   order through `JpaOrderManager` (open, despatch, card payment, close), then reads it back with
   `findOrder` and prints the reloaded state. Conditional on a property so tests other than this one don't run it.
-- [ ] **Step 4:** `./gradlew build` → PASS; `./gradlew :example-spring:bootRun` prints the lines.
-- [ ] **Step 5:** `ROADMAP.md`: tick the Spring app with this plan's path; list the out-of-scope items as extras;
+- [x] **Step 4:** `./gradlew build` → PASS; `./gradlew :example-spring:bootRun` prints the lines.
+- [x] **Step 5:** `ROADMAP.md`: tick the Spring app with this plan's path; list the out-of-scope items as extras;
   set *Last updated*.
-- [ ] **Step 6: Checkpoint.**
+- [x] **Step 6: Checkpoint.**
