@@ -7,9 +7,10 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 6 (Examples). Phase 5 done and committed 2026-12-02 (`fb214b8`, `d7048d5`; `main` fast-forwarded
-  to 5a). Spring app built and reviewed on `phase-6-spring-app` (uncommitted, 2026-12-02). Phase 6 done
-- **Last updated:** 2026-12-02
+- **Current phase:** 6 (Examples). Phase 5 done and committed 2026-12-02 (`fb214b8`, `d7048d5`). Phase 6
+  done: Spring app built, reviewed and committed (`273e901`) on `phase-6-spring-app`; `main` fast-forwarded to it
+  2026-12-21, so all six phases are on `main`. Next: Phase 7 (extras), plan in progress
+- **Last updated:** 2026-12-21
 
 ## Ground rules for agents
 
@@ -93,7 +94,8 @@ Plan: `docs/superpowers/plans/2026-12-02-phase-4-quantity-money.md` (approved 20
 Too big for one plan (four chapters, ~160 diagrams and tables), so it is three, each runnable on its own:
 5a `docs/superpowers/plans/2026-12-02-phase-5a-crm.md`, 5b `docs/superpowers/plans/2026-12-02-phase-5b-product.md`,
 5c `docs/superpowers/plans/2026-12-02-phase-5c-order-inventory-payment.md` (needs 5b). All written 2026-12-02;
-5a approved, built and committed 2026-12-02; 5b and 5c approved and built 2026-12-02 (not yet committed).
+5a approved, built and committed 2026-12-02; 5b and 5c approved, built and committed 2026-12-02
+(`fb214b8`, `d7048d5`).
 
 - [x] Customer relationship management (ch 6), plan 5a: CRM roles, communications and routings, threads, customer
       service cases, actions and outcomes, the communication manager; terminal story v3 (Bob's damaged widgets)
