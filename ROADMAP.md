@@ -146,8 +146,29 @@ first. Each is labelled where it goes beyond the book.
       (built, reviewed and committed 2026-12-21). `Batch` and `BatchIdentifier`; a product instance may name its batch
 - [ ] 7d: discounts (§9.17), not yet planned. Picked 2026-12-21 over more of the Spring app on JPA because it adds
       the book's own model to the library, where the JPA work only grows the example
-- Later candidates: PartyRelationship, CRM and Inventory on JPA in the Spring app; the remaining Product extras in
-  their order above
+- Order of the remaining extras (agreed 2026-12-21; 7d above is #1). Orders first, since they build on what
+  just landed; Product in its agreed order; the example-only Spring work last:
+  1. Discounts (§9.17), as 7d
+  2. SalesTaxPolicy (§9.9), beside discounts on order lines
+  3. Customer roles within an order (§9.6)
+  4. ProductRelationship (§7.20)
+  5. Measured products (§7.24), using 7b's cost per unit
+  6. Services and their delivery lifecycle (§7.25–7.26)
+  7. Service inventory and the capacity manager (§8.6–8.7); needs #6
+  8. Packages, product sets, propositions of inclusion and PricingStrategy (§7.14–7.19, §7.23)
+  9. Feature- and price-range catalog search
+  10. Inventory's outstanding purchase orders and restock policy (§8.5)
+  11. Adding returned items to an event after the fact
+  12. Account snapshots on OrderPayment
+  13. ExchangeRateType and its applicability rules (§11.8.1)
+  14. Preferences on a customer (a ch 4 extra)
+  15. ActivityRule (§12.18)
+  16. An infix-to-RPN preprocessor (§12.16)
+  17. Fuller ISO currency and country catalogues
+  18. Schema migrations (Flyway), before the Spring app gains more tables
+  19. PartyRelationship, CRM and Inventory on JPA in the Spring app
+  20. Storing signatures that carry a host-specific PartyAuthentication
+  21. Web endpoints and the H2 console
 
 Why this order: reading the chapters (2026-10-21) showed Party and PartyRelationship need nothing from later
 chapters except a country code, and the book makes PartyRelationship's Rule hooks optional. Rule is nearly
