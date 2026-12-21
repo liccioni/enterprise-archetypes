@@ -97,4 +97,41 @@ class ProductInstanceTest {
         assertThat(one).isNotEqualTo(unnumbered);
         assertThat(one.hashCode()).isEqualTo(one.soldAt(LIST).hashCode());
     }
+
+    @Test
+    @DisplayName("§7.9 an instance may say which batch of its type it came from")
+    void batch() {
+        Batch sofas = Batch.of(new BatchIdentifier("B-7"), SOFA.id(), 40);
+        ProductInstance sofa = new ProductInstance(null, SOFA, blackAluminum(), null, sofas);
+
+        assertThat(sofa.batch()).isEqualTo(sofas);
+        assertThat(sofa.soldAt(LIST).batch()).isEqualTo(sofas);
+        assertThat(new ProductInstance(null, SOFA, blackAluminum(), null).batch()).isNull();
+    }
+
+    @Test
+    @DisplayName("§7.9 an instance can't come from a batch of another product type")
+    void batchOfAnotherType() {
+        Batch widgets = Batch.of(new BatchIdentifier("B-7"), new ProductIdentifier("WIDGET-1"), 40);
+
+        assertThatThrownBy(() -> new ProductInstance(null, SOFA, blackAluminum(), null, widgets))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("§7.9")
+                .hasMessageContaining("WIDGET-1")
+                .hasMessageContaining("KARLANDA");
+    }
+
+    @Test
+    @DisplayName("§7.9 unnumbered instances from different batches aren't equal")
+    void batchInValueEquality() {
+        Batch first = Batch.of(new BatchIdentifier("B-7"), SOFA.id(), 40);
+        Batch second = Batch.of(new BatchIdentifier("B-8"), SOFA.id(), 40);
+
+        assertThat(new ProductInstance(null, SOFA, blackAluminum(), null, first))
+                .isEqualTo(new ProductInstance(null, SOFA, blackAluminum(), null, first))
+                .isNotEqualTo(new ProductInstance(null, SOFA, blackAluminum(), null, second))
+                .isNotEqualTo(new ProductInstance(null, SOFA, blackAluminum(), null));
+        assertThat(new ProductInstance(new SerialNumber("SN-1"), SOFA, blackAluminum(), null, first))
+                .isEqualTo(new ProductInstance(new SerialNumber("SN-1"), SOFA, blackAluminum(), null, second));
+    }
 }

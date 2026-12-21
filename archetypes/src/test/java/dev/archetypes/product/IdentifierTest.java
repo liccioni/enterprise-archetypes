@@ -29,4 +29,14 @@ class IdentifierTest {
         assertThatThrownBy(() -> new SerialNumber(null)).isInstanceOf(NullPointerException.class);
         assertThat(SerialNumber.random()).isNotEqualTo(SerialNumber.random());
     }
+
+    @Test
+    @DisplayName("§7.9 a batch identifier identifies one batch")
+    void batchIdentifier() {
+        assertThat(new BatchIdentifier("B-2026-12-04")).isEqualTo(new BatchIdentifier("B-2026-12-04"));
+        assertThatThrownBy(() -> new BatchIdentifier(" ")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new BatchIdentifier("B 1")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new BatchIdentifier(null)).isInstanceOf(NullPointerException.class);
+        assertThat(BatchIdentifier.random()).isNotEqualTo(BatchIdentifier.random());
+    }
 }

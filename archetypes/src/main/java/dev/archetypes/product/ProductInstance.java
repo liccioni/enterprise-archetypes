@@ -17,12 +17,18 @@ import java.util.Set;
  * @param features one value for each mandatory feature of the type and at most one for each optional one (§7.10);
  *     null means none
  * @param salePrice what it was sold at; nullable until sold (§7.22)
+ * @param batch the batch it came from; nullable, and of this instance's type when present (§7.9)
  */
 public record ProductInstance(
-        SerialNumber serialNumber, ProductType type, List<ProductFeatureInstance> features, SalePrice salePrice) {
+        SerialNumber serialNumber, ProductType type, List<ProductFeatureInstance> features, SalePrice salePrice,
+        Batch batch) {
 
     public ProductInstance {
         Objects.requireNonNull(type, "type");
+        if (batch != null && !batch.batchOf().equals(type.id())) {
+            throw new IllegalArgumentException("§7.9 batch " + batch.batchIdentifier().identifier() + " is of "
+                    + batch.batchOf().identifier() + ", not " + type.id().identifier());
+        }
         features = features == null ? List.of() : List.copyOf(features);
         requireFeaturesFit(type, features);
         if (salePrice != null) {
@@ -30,10 +36,16 @@ public record ProductInstance(
         }
     }
 
+    /** An instance that isn't from a tracked batch. */
+    public ProductInstance(
+            SerialNumber serialNumber, ProductType type, List<ProductFeatureInstance> features, SalePrice salePrice) {
+        this(serialNumber, type, features, salePrice, null);
+    }
+
     /** A copy of this instance sold at {@code price}. */
     public ProductInstance soldAt(SalePrice price) {
         Objects.requireNonNull(price, "price");
-        return new ProductInstance(serialNumber, type, features, price);
+        return new ProductInstance(serialNumber, type, features, price, batch);
     }
 
     private static void requireFeaturesFit(ProductType type, List<ProductFeatureInstance> features) {
@@ -73,11 +85,12 @@ public record ProductInstance(
         if (serialNumber != null || that.serialNumber != null) {
             return Objects.equals(serialNumber, that.serialNumber);
         }
-        return type.equals(that.type) && features.equals(that.features) && Objects.equals(salePrice, that.salePrice);
+        return type.equals(that.type) && features.equals(that.features) && Objects.equals(salePrice, that.salePrice)
+                && Objects.equals(batch, that.batch);
     }
 
     @Override
     public int hashCode() {
-        return serialNumber != null ? serialNumber.hashCode() : Objects.hash(type, features, salePrice);
+        return serialNumber != null ? serialNumber.hashCode() : Objects.hash(type, features, salePrice, batch);
     }
 }

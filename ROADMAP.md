@@ -7,10 +7,9 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 6 (Examples). Phase 5 done and committed 2026-12-02 (`fb214b8`, `d7048d5`). Phase 6
-  done: Spring app built, reviewed and committed (`273e901`) on `phase-6-spring-app`; `main` fast-forwarded to it
-  2026-12-21, so all six phases are on `main`. Next: Phase 7 (extras); 7a committed and on `main` 2026-12-21; 7b committed and on
-  `main` 2026-12-21; 7c (Batch) next
+- **Current phase:** 7 (Extras). Phases 0–6 done and on `main`. 7a (rule literals) and 7b (cost per unit)
+  committed and on `main` 2026-12-21 (`f339f7b`, `eb4bdce`); 7c (Batch) committed and on `main` 2026-12-21;
+  7d is discounts (§9.17), not yet planned
 - **Last updated:** 2026-12-21
 
 ## Ground rules for agents
@@ -104,7 +103,7 @@ Too big for one plan (four chapters, ~160 diagrams and tables), so it is three, 
 - Extras identified, not scheduled: preferences on a customer (a ch 4 extra); customer roles within an order (§9.6, with 5c)
 - [x] Product (ch 7), plan 5b: product types and instances, identifiers, features, rule-based and arbitrary prices,
       the product catalog; terminal story v4 (Acme lists a widget with a volume price)
-- Product extras identified, not scheduled, in this order: Batch (§7.9); ProductRelationship (§7.20); measured
+- Product extras identified, not scheduled, in this order: Batch (§7.9, done in Phase 7c); ProductRelationship (§7.20); measured
   products (§7.24); services and their delivery lifecycle (§7.25–7.26); packages, product sets, propositions of
   inclusion and PricingStrategy (§7.14–7.19, §7.23); feature- and price-range catalog search. The pleomorph
   variants (§7.27) are alternatives to this model and won't be built
@@ -114,7 +113,7 @@ Too big for one plan (four chapters, ~160 diagrams and tables), so it is three, 
       list. Order and Inventory don't depend on each other: the caller links a reservation to an order
 - [x] Payment and PaymentMethod (ch 11 §11.9), plan 5c: in `money`, since the book gives Payment no party link;
       terminal story v5 (Bob orders, is sent and pays for twelve widgets)
-- Order and inventory extras identified, not scheduled: discounts (§9.17); SalesTaxPolicy (§9.9); account snapshots
+- Order and inventory extras identified, not scheduled: discounts (§9.17, next as Phase 7d); SalesTaxPolicy (§9.9); account snapshots
   on OrderPayment; adding returned items to an event after the fact; inventory's outstanding purchase orders and
   restock policy (§8.5); service inventory and the capacity manager (§8.6–8.7, need the services extra)
 
@@ -143,8 +142,12 @@ first. Each is labelled where it goes beyond the book.
 - [x] 7b: money ÷ quantity for a cost per unit (Table 11.5, book core left out of Phase 4), plan
       `docs/superpowers/plans/2026-12-21-phase-7b-cost-per-unit.md` (built, reviewed and committed 2026-12-21).
       `CostPerUnit` with `Money.divide(Quantity)` and `costOf(Quantity)`; the story's hourly rate uses it
-- Candidates for 7c onwards, not yet ordered: Batch (§7.9); discounts (§9.17);
-  PartyRelationship, CRM and Inventory on JPA in the Spring app
+- [x] 7c: Batch (§7.9, Figure 7.8, Table 7.4), plan `docs/superpowers/plans/2026-12-21-phase-7c-batch.md`
+      (built, reviewed and committed 2026-12-21). `Batch` and `BatchIdentifier`; a product instance may name its batch
+- [ ] 7d: discounts (§9.17), not yet planned. Picked 2026-12-21 over more of the Spring app on JPA because it adds
+      the book's own model to the library, where the JPA work only grows the example
+- Later candidates: PartyRelationship, CRM and Inventory on JPA in the Spring app; the remaining Product extras in
+  their order above
 
 Why this order: reading the chapters (2026-10-21) showed Party and PartyRelationship need nothing from later
 chapters except a country code, and the book makes PartyRelationship's Rule hooks optional. Rule is nearly
