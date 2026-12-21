@@ -151,7 +151,7 @@ public final class Story {
 
     private static ProductCatalog listWidget(PrintStream out, Organization acme, Currency gbp) {
         RuleSet tenOrMore = RuleSet.of("volume discount", Rule.builder("tenOrMore")
-                .variable("quantityOrdered").variable("volumeThreshold")
+                .variable("quantityOrdered").number(10)
                 .operator(Operator.GREATER_THAN_OR_EQUAL_TO).build());
         Price list = new Price(new Money(new BigDecimal("2.50"), gbp));
         Price volume = new Price(new Money(new BigDecimal("2.25"), gbp), ValidityPeriod.ALWAYS, tenOrMore);
@@ -193,8 +193,7 @@ public final class Story {
 
         int quantity = reservation.instances().size();
         RuleContext ordering = RuleContext.named("Bob's order")
-                .withVariable("quantityOrdered", BigDecimal.valueOf(quantity))
-                .withVariable("volumeThreshold", BigDecimal.TEN);
+                .withVariable("quantityOrdered", BigDecimal.valueOf(quantity));
         Price price = widget.pricesFor(ordering, ordered).getFirst();
         TaxOnLine vat = new TaxOnLine("VAT", new BigDecimal("17.5"), null);
         OrderLine line = new OrderLine(OrderLineIdentifier.of(1), widget.id(), null, widget.name(), null, quantity,
@@ -235,8 +234,7 @@ public final class Story {
 
     private static Price cheapest(ProductType type, int quantity, Instant at) {
         RuleContext ordering = RuleContext.named("ordering " + quantity)
-                .withVariable("quantityOrdered", BigDecimal.valueOf(quantity))
-                .withVariable("volumeThreshold", BigDecimal.TEN);
+                .withVariable("quantityOrdered", BigDecimal.valueOf(quantity));
         return type.pricesFor(ordering, at).getFirst();
     }
 

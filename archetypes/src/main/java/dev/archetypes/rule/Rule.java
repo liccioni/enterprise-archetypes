@@ -1,6 +1,8 @@
 package dev.archetypes.rule;
 
 import dev.archetypes.common.Preconditions;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -12,8 +14,8 @@ import java.util.Objects;
  * A named condition written in Reverse Polish Notation, evaluated against a {@link RuleContext} (§12.16–12.17).
  *
  * <p>The book's rule holds propositions and variables with empty values; here it holds only their names, so the
- * values always come from the context. The terms are type-checked when the rule is built, so a malformed rule can't
- * exist.
+ * values always come from the context. As an extension, a rule may also hold fixed {@link Literal} values, such as a
+ * threshold. The terms are type-checked when the rule is built, so a malformed rule can't exist.
  *
  * @param name what the rule is called; its result is named after it
  * @param terms the steps, in Reverse Polish Notation
@@ -21,6 +23,9 @@ import java.util.Objects;
 public record Rule(String name, List<RuleTerm> terms) {
 
     private enum Kind { PROPOSITION, VARIABLE }
+
+    /** What the type checker knows about a stack entry: its kind, and the literal if it is one. */
+    private record Operand(Kind kind, Literal literal) {}
 
     public Rule {
         Preconditions.requireNonBlank(name, "name");
@@ -47,6 +52,7 @@ public record Rule(String name, List<RuleTerm> terms) {
             switch (term) {
                 case PropositionName(String factName) -> stack.push(fact(context, factName, Proposition.class));
                 case VariableName(String factName) -> stack.push(fact(context, factName, Variable.class));
+                case Literal literal -> stack.push(literal.asVariable());
                 case Operator operator when operator == Operator.NOT -> stack.push(((Proposition) stack.pop()).not());
                 case Operator operator -> {
                     RuleElement rhs = stack.pop();
@@ -89,32 +95,42 @@ public record Rule(String name, List<RuleTerm> terms) {
         if (terms.isEmpty()) {
             throw new IllegalArgumentException("a rule needs at least one term");
         }
-        Deque<Kind> stack = new ArrayDeque<>();
+        Deque<Operand> stack = new ArrayDeque<>();
         for (int i = 0; i < terms.size(); i++) {
             int position = i + 1;
             switch (terms.get(i)) {
-                case PropositionName ignored -> stack.push(Kind.PROPOSITION);
-                case VariableName ignored -> stack.push(Kind.VARIABLE);
+                case PropositionName ignored -> stack.push(new Operand(Kind.PROPOSITION, null));
+                case VariableName ignored -> stack.push(new Operand(Kind.VARIABLE, null));
+                case Literal literal -> stack.push(new Operand(Kind.VARIABLE, literal));
                 case Operator operator -> {
                     Kind operandKind = operator.isQuantifier() ? Kind.VARIABLE : Kind.PROPOSITION;
                     if (stack.size() < operator.arity()) {
                         throw new IllegalArgumentException(operator + " at position " + position + " needs "
                                 + operator.arity() + " operand(s) but has " + stack.size());
                     }
+                    List<Literal> literals = new ArrayList<>();
                     for (int n = 0; n < operator.arity(); n++) {
-                        if (stack.pop() != operandKind) {
+                        Operand operand = stack.pop();
+                        if (operand.kind() != operandKind) {
                             throw new IllegalArgumentException(operator + " at position " + position
                                     + " needs " + operandKind.name().toLowerCase() + " operands");
                         }
+                        if (operand.literal() != null) {
+                            literals.add(operand.literal());
+                        }
                     }
-                    stack.push(Kind.PROPOSITION);
+                    if (literals.size() == 2 && literals.get(0).getClass() != literals.get(1).getClass()) {
+                        throw new IllegalArgumentException(operator + " at position " + position
+                                + " compares literals of different kinds");
+                    }
+                    stack.push(new Operand(Kind.PROPOSITION, null));
                 }
             }
         }
-        if (stack.size() != 1 || stack.peek() != Kind.PROPOSITION) {
+        if (stack.size() != 1 || stack.peek().kind() != Kind.PROPOSITION) {
             throw new IllegalArgumentException(
                     "a rule must leave exactly one proposition, but leaves " + stack.size() + " value(s) ending in a "
-                            + stack.peek().name().toLowerCase());
+                            + stack.peek().kind().name().toLowerCase());
         }
     }
 
@@ -136,6 +152,23 @@ public record Rule(String name, List<RuleTerm> terms) {
         /** Adds a variable; whether it is a number or a date comes from the context. */
         public Builder variable(String name) {
             terms.add(new VariableName(name));
+            return this;
+        }
+
+        /** Adds a fixed number (an extension: the book's rules have no literals). */
+        public Builder number(BigDecimal value) {
+            terms.add(new NumberLiteral(value));
+            return this;
+        }
+
+        /** Adds a fixed whole number (an extension: the book's rules have no literals). */
+        public Builder number(long value) {
+            return number(BigDecimal.valueOf(value));
+        }
+
+        /** Adds a fixed point in time (an extension: the book's rules have no literals). */
+        public Builder date(Instant value) {
+            terms.add(new DateLiteral(value));
             return this;
         }
 

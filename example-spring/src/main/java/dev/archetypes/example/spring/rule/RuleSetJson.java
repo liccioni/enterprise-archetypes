@@ -2,6 +2,8 @@ package dev.archetypes.example.spring.rule;
 
 import dev.archetypes.example.spring.persistence.Json;
 import dev.archetypes.example.spring.persistence.LibraryJson;
+import dev.archetypes.rule.DateLiteral;
+import dev.archetypes.rule.NumberLiteral;
 import dev.archetypes.rule.Operator;
 import dev.archetypes.rule.PropositionName;
 import dev.archetypes.rule.Rule;
@@ -9,6 +11,8 @@ import dev.archetypes.rule.RuleOverride;
 import dev.archetypes.rule.RuleSet;
 import dev.archetypes.rule.RuleTerm;
 import dev.archetypes.rule.VariableName;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import tools.jackson.databind.JsonNode;
@@ -16,7 +20,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * A {@link RuleSet} as JSON and back, written by hand (Decision 3): rules in order, each a list of terms tagged by
- * {@code "type"} ({@code proposition}, {@code variable} or {@code operator}), then the rule overrides with their
+ * {@code "type"} ({@code proposition}, {@code variable}, {@code operator}, or a {@code number} or {@code date}
+ * literal whose {@code "value"} is a string, so a number keeps its scale), then the rule overrides with their
  * signatures.
  */
 public final class RuleSetJson {
@@ -56,6 +61,14 @@ public final class RuleSetJson {
             case PropositionName(String name) -> node.put("type", "proposition").put("name", name);
             case VariableName(String name) -> node.put("type", "variable").put("name", name);
             case Operator operator -> node.put("type", "operator").put("operator", operator.name());
+            case NumberLiteral(BigDecimal value) -> {
+                node.put("type", "number");
+                Json.putDecimal(node, "value", value);
+            }
+            case DateLiteral(Instant value) -> {
+                node.put("type", "date");
+                Json.putInstant(node, "value", value);
+            }
         }
         return node;
     }
@@ -66,6 +79,8 @@ public final class RuleSetJson {
             case "proposition" -> new PropositionName(Json.requiredString(node, "name"));
             case "variable" -> new VariableName(Json.requiredString(node, "name"));
             case "operator" -> Operator.valueOf(Json.requiredString(node, "operator"));
+            case "number" -> new NumberLiteral(new BigDecimal(Json.requiredString(node, "value")));
+            case "date" -> new DateLiteral(Instant.parse(Json.requiredString(node, "value")));
             default -> throw new IllegalArgumentException("unknown rule term type " + type);
         };
     }

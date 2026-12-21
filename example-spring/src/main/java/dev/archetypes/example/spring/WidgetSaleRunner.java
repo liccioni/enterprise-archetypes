@@ -99,7 +99,7 @@ public class WidgetSaleRunner implements CommandLineRunner {
         System.out.println("1. Saved " + acmeName + " and " + bobName);
 
         RuleSet tenOrMore = RuleSet.of("volume discount", Rule.builder("tenOrMore")
-                .variable("quantityOrdered").variable("volumeThreshold")
+                .variable("quantityOrdered").number(10)
                 .operator(Operator.GREATER_THAN_OR_EQUAL_TO).build());
         Price list = new Price(new Money(new BigDecimal("2.50"), gbp));
         Price volume = new Price(new Money(new BigDecimal("2.25"), gbp), ValidityPeriod.ALWAYS, tenOrMore);
@@ -151,8 +151,7 @@ public class WidgetSaleRunner implements CommandLineRunner {
 
     private static Price cheapest(ProductType type, int quantity, Instant at) {
         RuleContext ordering = RuleContext.named("ordering " + quantity)
-                .withVariable("quantityOrdered", BigDecimal.valueOf(quantity))
-                .withVariable("volumeThreshold", BigDecimal.TEN);
+                .withVariable("quantityOrdered", BigDecimal.valueOf(quantity));
         return type.pricesFor(ordering, at).getFirst();
     }
 

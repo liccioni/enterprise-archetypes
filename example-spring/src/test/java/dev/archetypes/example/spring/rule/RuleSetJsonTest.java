@@ -68,6 +68,34 @@ class RuleSetJsonTest {
     }
 
     @Test
+    void roundTripsLiteralsKeepingScaleAndInstant() {
+        Instant cutOff = Instant.parse("2026-12-31T00:00:00.5Z");
+        RuleSet rules = RuleSet.of("literals", Rule.builder("tenOrMoreBeforeCutOff")
+                .variable("quantityOrdered").number(new BigDecimal("10.00"))
+                .operator(Operator.GREATER_THAN_OR_EQUAL_TO)
+                .variable("orderedAt").date(cutOff).operator(Operator.LESS_THAN)
+                .operator(Operator.AND).build());
+
+        String json = RuleSetJson.toJson(rules);
+        RuleSet back = RuleSetJson.fromJson(json);
+
+        assertThat(json).contains("\"type\":\"number\",\"value\":\"10.00\"")
+                .contains("\"type\":\"date\",\"value\":\"2026-12-31T00:00:00.500Z\"");
+        assertThat(back).isEqualTo(rules);
+        assertThat(back.rules()).containsExactlyElementsOf(rules.rules());
+    }
+
+    @Test
+    void refusesAnUnknownTermType() {
+        String json = "{\"name\":\"r\",\"rules\":[{\"name\":\"p\",\"terms\":[{\"type\":\"string\","
+                + "\"value\":\"x\"}]}],\"ruleOverrides\":[]}";
+
+        assertThatThrownBy(() -> RuleSetJson.fromJson(json))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unknown rule term type string");
+    }
+
+    @Test
     void refusesASignatureWhoseAuthenticationItCannotStore() {
         PartyAuthentication password = new PartyAuthentication() {};
         RuleSet rules = RuleSet.of("r", Rule.builder("p").proposition("p").build())

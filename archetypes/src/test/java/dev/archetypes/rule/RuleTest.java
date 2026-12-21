@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.NoSuchElementException;
 import org.junit.jupiter.api.DisplayName;
@@ -133,5 +134,66 @@ class RuleTest {
 
         assertThat(rule.evaluate(RuleContext.named("c").withProposition("a", true)).value()).isFalse();
         assertThat(rule.evaluate(RuleContext.named("c").withProposition("a", false)).value()).isTrue();
+    }
+
+    private static final Rule TEN_OR_MORE = Rule.builder("tenOrMore")
+            .variable("quantityOrdered").number(10).operator(Operator.GREATER_THAN_OR_EQUAL_TO).build();
+
+    private static RuleContext ordered(String quantity) {
+        return RuleContext.named("order").withVariable("quantityOrdered", new BigDecimal(quantity));
+    }
+
+    @Test
+    @DisplayName("extension: a number literal holds the threshold, so the context doesn't")
+    void numberLiteral() {
+        assertThat(TEN_OR_MORE.evaluate(ordered("12"))).isEqualTo(new Proposition("tenOrMore", true));
+        assertThat(TEN_OR_MORE.evaluate(ordered("10.00")).value()).isTrue();
+        assertThat(TEN_OR_MORE.evaluate(ordered("9")).value()).isFalse();
+        assertThat(TEN_OR_MORE.terms()).containsExactly(
+                v("quantityOrdered"), new NumberLiteral(BigDecimal.TEN), Operator.GREATER_THAN_OR_EQUAL_TO);
+    }
+
+    @Test
+    @DisplayName("extension: a date literal compared with a date variable")
+    void dateLiteral() {
+        Instant cutOff = Instant.parse("2026-12-31T00:00:00Z");
+        Rule beforeCutOff = Rule.builder("beforeCutOff")
+                .variable("orderedAt").date(cutOff).operator(Operator.LESS_THAN).build();
+
+        assertThat(beforeCutOff.evaluate(RuleContext.named("c")
+                .withDateVariable("orderedAt", Instant.parse("2026-12-04T11:00:00Z"))).value()).isTrue();
+        assertThat(beforeCutOff.evaluate(RuleContext.named("c").withDateVariable("orderedAt", cutOff)).value())
+                .isFalse();
+    }
+
+    @Test
+    @DisplayName("extension: a literal is never a proposition")
+    void literalIsNotAProposition() {
+        NumberLiteral ten = new NumberLiteral(BigDecimal.TEN);
+        assertThatThrownBy(() -> new Rule("r", List.of(p("a"), ten, Operator.AND)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("AND at position 3");
+        assertThatThrownBy(() -> new Rule("r", List.of(ten, Operator.NOT)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("NOT at position 2");
+        assertThatThrownBy(() -> new Rule("r", List.of(ten)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("exactly one proposition");
+    }
+
+    @Test
+    @DisplayName("extension: two literals of different kinds are refused when the rule is built")
+    void mixedLiteralsRefused() {
+        assertThatThrownBy(() -> Rule.builder("r").number(10).date(Instant.EPOCH).operator(Operator.EQUAL_TO).build())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("EQUAL_TO at position 3")
+                .hasMessageContaining("different kinds");
+        assertThat(Rule.builder("r").number(10).number(9).operator(Operator.GREATER_THAN).build()
+                .evaluate(RuleContext.named("c")).value()).isTrue();
+    }
+
+    @Test
+    @DisplayName("extension: a number literal against a date variable fails at evaluation")
+    void literalAgainstWrongKindOfVariable() {
+        RuleContext dated = RuleContext.named("c").withDateVariable("quantityOrdered", Instant.EPOCH);
+        assertThatThrownBy(() -> TEN_OR_MORE.evaluate(dated))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("different kinds");
     }
 }

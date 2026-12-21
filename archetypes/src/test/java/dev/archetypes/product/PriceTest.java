@@ -29,8 +29,7 @@ class PriceTest {
     static final PartySignature MANAGER = new PartySignature(new PartyIdentifier("manager"), NOW, null, null);
 
     static final RuleSet VOLUME = RuleSet.of("volume", Rule.builder("tenOrMore")
-            .variable("quantityOrdered").variable("volumeThreshold")
-            .operator(Operator.GREATER_THAN_OR_EQUAL_TO).build());
+            .variable("quantityOrdered").number(10).operator(Operator.GREATER_THAN_OR_EQUAL_TO).build());
 
     static Money gbp(String amount) {
         return new Money(new BigDecimal(amount), GBP);
@@ -38,8 +37,7 @@ class PriceTest {
 
     static RuleContext ordering(int quantity) {
         return RuleContext.named("order")
-                .withVariable("quantityOrdered", BigDecimal.valueOf(quantity))
-                .withVariable("volumeThreshold", BigDecimal.TEN);
+                .withVariable("quantityOrdered", BigDecimal.valueOf(quantity));
     }
 
     @Test
@@ -91,7 +89,7 @@ class PriceTest {
     @DisplayName("§7.22 a missing fact is an error")
     void missingFactIsAnError() {
         Price volume = new Price(gbp("2.25"), ValidityPeriod.ALWAYS, VOLUME);
-        RuleContext noQuantity = RuleContext.named("order").withVariable("volumeThreshold", BigDecimal.TEN);
+        RuleContext noQuantity = RuleContext.named("order");
         assertThatThrownBy(() -> volume.isValid(noQuantity, NOW))
                 .isInstanceOf(NoSuchElementException.class)
                 .hasMessageContaining("quantityOrdered");

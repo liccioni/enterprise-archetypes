@@ -9,7 +9,7 @@ Tick items off as they land, so this file shows where the project stands.
 
 - **Current phase:** 6 (Examples). Phase 5 done and committed 2026-12-02 (`fb214b8`, `d7048d5`). Phase 6
   done: Spring app built, reviewed and committed (`273e901`) on `phase-6-spring-app`; `main` fast-forwarded to it
-  2026-12-21, so all six phases are on `main`. Next: Phase 7 (extras), plan in progress
+  2026-12-21, so all six phases are on `main`. Next: Phase 7 (extras); 7a committed and on `main` 2026-12-21; 7b next
 - **Last updated:** 2026-12-21
 
 ## Ground rules for agents
@@ -78,7 +78,8 @@ Plan: `docs/superpowers/plans/2026-11-18-phase-3-rule.md` (approved 2026-11-19; 
 - [x] Rule (ch 12): propositions, typed variables, RPN rules type-checked when built, contexts, rule sets, overrides
 - [x] Extra: wire Rule into PartyRelationship (role and relationship requirements)
 - Extras identified, not scheduled: ActivityRule (§12.18), an infix-to-RPN preprocessor (§12.16); literal values in
-  rules, so a threshold like "10 or more" can live in the rule instead of every context (found building 5b prices)
+  rules, so a threshold like "10 or more" can live in the rule instead of every context (found building 5b prices;
+  scheduled as Phase 7a)
 
 ## Phase 4: Quantity and Money
 
@@ -128,6 +129,18 @@ Both confirmed by the user (2026-10-26); both live outside the library so it sta
       the widget sale and reads it back (`./gradlew :example-spring:bootRun`)
 - Spring app extras identified, not scheduled: PartyRelationship, CRM and Inventory on JPA; web endpoints and the H2
   console; schema migrations (Flyway); storing signatures that carry a host-specific PartyAuthentication
+
+## Phase 7: Extras
+
+The book's core is done; Phase 7 picks extras off the lists above one plan at a time, smallest and most-felt
+first. Each is labelled where it goes beyond the book.
+
+- [x] 7a: literal values in rules (an extension: the book has none), plan
+      `docs/superpowers/plans/2026-12-21-phase-7a-rule-literals.md` (approved, built, reviewed and committed 2026-12-21).
+      Number and date literals as rule terms; the widget volume price drops `volumeThreshold` from its contexts;
+      the Spring app's rule JSON learns the new terms
+- Candidates for 7b onwards, not yet ordered: Batch (§7.9); money ÷ quantity for a cost per unit; discounts (§9.17);
+  PartyRelationship, CRM and Inventory on JPA in the Spring app
 
 Why this order: reading the chapters (2026-10-21) showed Party and PartyRelationship need nothing from later
 chapters except a country code, and the book makes PartyRelationship's Rule hooks optional. Rule is nearly

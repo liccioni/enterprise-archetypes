@@ -26,7 +26,7 @@ final class ProductFixtures {
     static final ProductFeatureType CUSHIONS = new ProductFeatureType("cushions", "extra cushions", Set.of("2", "4"));
 
     static final RuleSet VOLUME = RuleSet.of("volume discount", Rule.builder("tenOrMore")
-            .variable("quantityOrdered").variable("volumeThreshold")
+            .variable("quantityOrdered").number(10)
             .operator(Operator.GREATER_THAN_OR_EQUAL_TO).build());
 
     private ProductFixtures() {}
