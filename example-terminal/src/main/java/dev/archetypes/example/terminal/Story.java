@@ -17,6 +17,7 @@ import dev.archetypes.inventory.Reservation;
 import dev.archetypes.inventory.ReservationIdentifier;
 import dev.archetypes.inventory.ReservationOutcome;
 import dev.archetypes.inventory.ReservationRequest;
+import dev.archetypes.money.CostPerUnit;
 import dev.archetypes.money.Currency;
 import dev.archetypes.money.Money;
 import dev.archetypes.money.Payment;
@@ -137,11 +138,11 @@ public final class Story {
 
         Currency gbp = Currency.iso("GBP", "£", "p", List.of(IsoCountryCode.of("GB")));
         Quantity hours = new Quantity(new BigDecimal("7.5"), Units.MAN_HOUR);
-        Money hourlyRate = new Money(new BigDecimal("18.37"), gbp);
-        Money pay = hourlyRate.multiply(hours.amount());
+        CostPerUnit hourlyRate = new CostPerUnit(new Money(new BigDecimal("18.37"), gbp), Units.MAN_HOUR);
+        Money pay = hourlyRate.costOf(hours);
         Money payRounded = pay.round(RoundingPolicy.round(2, 5));
         out.println("7. " + alice.name() + " logs " + hours.amount().toPlainString() + " " + hours.metric().name()
-                + "s at " + gbp.symbol() + hourlyRate.amount().toPlainString() + " an hour: " + gbp.symbol()
+                + "s at " + gbp.symbol() + hourlyRate.cost().amount().toPlainString() + " an hour: " + gbp.symbol()
                 + payRounded.amount().toPlainString() + " (" + pay.amount().toPlainString() + " before rounding)");
 
         Person bob = handleComplaint(out, parties, relationships, alice);

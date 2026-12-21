@@ -9,7 +9,8 @@ Tick items off as they land, so this file shows where the project stands.
 
 - **Current phase:** 6 (Examples). Phase 5 done and committed 2026-12-02 (`fb214b8`, `d7048d5`). Phase 6
   done: Spring app built, reviewed and committed (`273e901`) on `phase-6-spring-app`; `main` fast-forwarded to it
-  2026-12-21, so all six phases are on `main`. Next: Phase 7 (extras); 7a committed and on `main` 2026-12-21; 7b next
+  2026-12-21, so all six phases are on `main`. Next: Phase 7 (extras); 7a committed and on `main` 2026-12-21; 7b committed and on
+  `main` 2026-12-21; 7c (Batch) next
 - **Last updated:** 2026-12-21
 
 ## Ground rules for agents
@@ -88,7 +89,7 @@ Plan: `docs/superpowers/plans/2026-12-02-phase-4-quantity-money.md` (approved 20
 - [x] Quantity (ch 10): units (SI, man-hour, derived), arithmetic, comparison, the seven rounding strategies, unit conversion
 - [x] Money (ch 11): currencies, money, exchange rates and the currency converter; Locale and ISOCountryCode replace the country stand-in
 - [x] Terminal story v2: Alice's first day costed in pounds
-- Extras identified, not scheduled: ExchangeRateType and its applicability rules (§11.8.1); money ÷ quantity for a cost per unit (revisit with Product pricing); fuller ISO currency/country catalogues
+- Extras identified, not scheduled: ExchangeRateType and its applicability rules (§11.8.1); money ÷ quantity for a cost per unit (done in Phase 7b); fuller ISO currency/country catalogues
 
 ## Phase 5: Customers, products and orders
 
@@ -139,7 +140,10 @@ first. Each is labelled where it goes beyond the book.
       `docs/superpowers/plans/2026-12-21-phase-7a-rule-literals.md` (approved, built, reviewed and committed 2026-12-21).
       Number and date literals as rule terms; the widget volume price drops `volumeThreshold` from its contexts;
       the Spring app's rule JSON learns the new terms
-- Candidates for 7b onwards, not yet ordered: Batch (§7.9); money ÷ quantity for a cost per unit; discounts (§9.17);
+- [x] 7b: money ÷ quantity for a cost per unit (Table 11.5, book core left out of Phase 4), plan
+      `docs/superpowers/plans/2026-12-21-phase-7b-cost-per-unit.md` (built, reviewed and committed 2026-12-21).
+      `CostPerUnit` with `Money.divide(Quantity)` and `costOf(Quantity)`; the story's hourly rate uses it
+- Candidates for 7c onwards, not yet ordered: Batch (§7.9); discounts (§9.17);
   PartyRelationship, CRM and Inventory on JPA in the Spring app
 
 Why this order: reading the chapters (2026-10-21) showed Party and PartyRelationship need nothing from later

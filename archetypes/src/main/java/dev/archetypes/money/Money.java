@@ -1,5 +1,6 @@
 package dev.archetypes.money;
 
+import dev.archetypes.quantity.Quantity;
 import dev.archetypes.quantity.RoundingPolicy;
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -11,7 +12,7 @@ import java.util.Objects;
  * <p>In the book Money is a kind of Quantity. Java records can't extend one another, and money allows only some of
  * Quantity's operations (Table 11.5), so it is its own record with the same operation names. Multiplying money by a
  * quantity and dividing money by money aren't meaningful and don't exist; dividing money by a non-monetary quantity
- * (a cost per unit) is left for later. Operations never change their operands; division keeps 34 significant digits.
+ * gives a {@link CostPerUnit}. Operations never change their operands; division keeps 34 significant digits.
  * Two amounts are {@code equals} when their values (not their scales) and currencies are equal.
  *
  * @param amount the number of major units, e.g. 2.50 for £2.50
@@ -43,6 +44,16 @@ public record Money(BigDecimal amount, Currency currency) {
     /** @throws ArithmeticException if {@code divisor} is zero */
     public Money divide(BigDecimal divisor) {
         return new Money(amount.divide(Objects.requireNonNull(divisor, "divisor"), MathContext.DECIMAL128), currency);
+    }
+
+    /**
+     * The cost of one of {@code quantity}'s units, e.g. £10 for 4 kg is £2.50 per kg (Table 11.5).
+     *
+     * @throws ArithmeticException if {@code quantity}'s amount is zero
+     */
+    public CostPerUnit divide(Quantity quantity) {
+        Objects.requireNonNull(quantity, "quantity");
+        return new CostPerUnit(divide(quantity.amount()), quantity.metric());
     }
 
     /** Rounds as for any quantity (§11.7.3). */
