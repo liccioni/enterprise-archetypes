@@ -57,8 +57,12 @@ class InMemoryPartyRelationshipManagerTest {
     @DisplayName("§5.7 an organization can't be an employee")
     void refusesARoleTheKindOfPartyCantPlay() {
         assertThatThrownBy(() -> relationships.assignRole(acme.id(), EMPLOYEE))
-                .isInstanceOfSatisfying(RuleViolationException.class, e -> assertThat(e.section()).isEqualTo("§5.7"));
+                .isInstanceOfSatisfying(RuleViolationException.class, e -> assertThat(e.section()).isEqualTo("§5.7"))
+                .hasMessageContaining("Acme Ltd is an organization and can't play Employee");
         assertThat(relationships.rolesOf(acme.id())).isEmpty();
+        assertThatThrownBy(() -> relationships.assignRole(alice.id(), EMPLOYER))
+                .isInstanceOf(RuleViolationException.class)
+                .hasMessageContaining("Alice Smith is a person and can't play Employer");
     }
 
     @Test

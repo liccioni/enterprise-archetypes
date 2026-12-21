@@ -2,9 +2,19 @@ package dev.archetypes.example.spring.order;
 
 import static dev.archetypes.example.spring.FieldByField.assertSameFields;
 import static dev.archetypes.example.spring.order.OrderFixtures.CURRENCIES;
+import static dev.archetypes.example.spring.order.OrderFixtures.card;
+import static dev.archetypes.example.spring.order.OrderFixtures.gbp;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.archetypes.money.Cash;
+import dev.archetypes.money.Payment;
+import dev.archetypes.order.AcceptPaymentEvent;
+import dev.archetypes.order.Authorization;
+import dev.archetypes.order.MakePaymentEvent;
+import dev.archetypes.order.OpenEvent;
 import dev.archetypes.order.OrderEvent;
+import dev.archetypes.order.OrderPayment;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -33,5 +43,51 @@ class OrderEventsJsonTest {
     void anEmptyTrailIsAnEmptyArray() {
         assertThat(OrderEventsJson.toJson(List.of(), CURRENCIES)).isEqualTo("[]");
         assertThat(OrderEventsJson.fromJson("[]", CURRENCIES)).isEmpty();
+    }
+
+    @Test
+    void anUnknownEventTypeIsRefused() {
+        String json = OrderEventsJson.toJson(List.of(new OpenEvent(Authorization.NONE)), CURRENCIES)
+                .replace("\"OpenEvent\"", "\"ReopenEvent\"");
+
+        assertThatThrownBy(() -> OrderEventsJson.fromJson(json, CURRENCIES))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("unknown order event type ReopenEvent");
+    }
+
+    @Test
+    void anUnknownPaymentMethodIsRefused() {
+        String json = OrderEventsJson.toJson(List.of(new MakePaymentEvent(Authorization.NONE, null, null,
+                        new OrderPayment(new Payment(gbp("1"), null, null, null, null, new Cash())))), CURRENCIES)
+                .replace("\"Cash\"", "\"Barter\"");
+
+        assertThatThrownBy(() -> OrderEventsJson.fromJson(json, CURRENCIES))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("unknown payment method type Barter");
+    }
+
+    @Test
+    void anUnknownCardAccountIsRefused() {
+        String json = OrderEventsJson.toJson(List.of(new AcceptPaymentEvent(Authorization.NONE, null, null,
+                        new OrderPayment(new Payment(gbp("1"), null, null, null, null, card())))), CURRENCIES)
+                .replace("\"CreditAccount\"", "\"StoreAccount\"");
+
+        assertThatThrownBy(() -> OrderEventsJson.fromJson(json, CURRENCIES))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("unknown card account type StoreAccount");
+    }
+
+    @Test
+    void aPaymentWithNoMethodFieldHasNoMethod() {
+        Payment payment = new Payment(gbp("1"), null, null, null, null, null);
+        String json = OrderEventsJson.toJson(List.of(new MakePaymentEvent(Authorization.NONE, null, null,
+                new OrderPayment(payment))), CURRENCIES);
+        String withoutMethod = json.replace(",\"method\":null", "");
+        assertThat(withoutMethod).isNotEqualTo(json);
+
+        List<OrderEvent> back = OrderEventsJson.fromJson(withoutMethod, CURRENCIES);
+
+        assertThat(((MakePaymentEvent) back.getFirst()).payment().payment()).isEqualTo(payment);
+        assertThat(((MakePaymentEvent) back.getFirst()).payment().payment().method()).isNull();
     }
 }

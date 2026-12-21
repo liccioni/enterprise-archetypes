@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.archetypes.quantity.Quantity;
 import dev.archetypes.quantity.RoundingPolicy;
 import dev.archetypes.quantity.Unit;
+import dev.archetypes.quantity.Units;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,10 @@ class CostPerUnitTest {
         assertThatThrownBy(() -> perKilo.costOf(q("3", METER)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Table 11.5 a cost per kg can't price a quantity in m");
+        CostPerUnit perManHour = new CostPerUnit(gbp("18.37"), Units.MAN_HOUR);
+        assertThatThrownBy(() -> perManHour.costOf(q("3", KILOGRAM)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Table 11.5 a cost per man-hour can't price a quantity in kg");
     }
 
     @Test

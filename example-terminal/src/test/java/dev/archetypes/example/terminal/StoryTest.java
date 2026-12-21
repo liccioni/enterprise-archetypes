@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class StoryTest {
@@ -38,5 +39,21 @@ class StoryTest {
                         line -> assertThat(line).isEqualTo(
                                 "14. Despatched 12 widgets; Bob Jones paid £31.73 by card; balance £0.00"),
                         line -> assertThat(line).isEqualTo("15. Order closed"));
+    }
+
+    @Test
+    void mainTellsTheStoryOnStandardOut() {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        PrintStream standardOut = System.out;
+        System.setOut(new PrintStream(bytes, true, StandardCharsets.UTF_8));
+        try {
+            Story.main(new String[0]);
+        } finally {
+            System.setOut(standardOut);
+        }
+
+        List<String> lines = bytes.toString(StandardCharsets.UTF_8).lines().toList();
+        assertThat(lines).hasSize(15).endsWith("15. Order closed");
+        assertThat(lines.getFirst()).startsWith("1. Registered organization Acme Ltd");
     }
 }

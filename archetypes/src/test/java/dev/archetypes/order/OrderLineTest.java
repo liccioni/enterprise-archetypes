@@ -107,4 +107,13 @@ class OrderLineTest {
         assertThatThrownBy(() -> new OrderLineIdentifier("a b")).isInstanceOf(IllegalArgumentException.class);
         assertThat(OrderIdentifier.random()).isNotEqualTo(OrderIdentifier.random());
     }
+
+    @Test
+    @DisplayName("§9.3 order identifiers are letters, digits and hyphens")
+    void orderIdentifiers() {
+        assertThat(new OrderIdentifier("SO-2026-1").identifier()).isEqualTo("SO-2026-1");
+        assertThatThrownBy(() -> new OrderIdentifier("so/1"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("identifier must be letters, digits and hyphens: so/1");
+    }
 }

@@ -99,6 +99,24 @@ class ProductInstanceTest {
     }
 
     @Test
+    @DisplayName("§7.9 an unnumbered instance is a value: equal by type, features, sale price and batch")
+    void unnumberedValueEquality() {
+        ProductInstance sofa = new ProductInstance(null, SOFA, blackAluminum(), null);
+        ProductType otherSofa = new ProductType(new ProductIdentifier("KARLANDA-2"), "Karlanda", null,
+                List.of(UPHOLSTERY, LEGS), List.of(), List.of(LIST));
+
+        assertThat(sofa).hasSameHashCodeAs(new ProductInstance(null, SOFA, blackAluminum(), null));
+        assertThat(sofa)
+                .isNotEqualTo(new ProductInstance(null, otherSofa, blackAluminum(), null))
+                .isNotEqualTo(new ProductInstance(null, SOFA, List.of(new ProductFeatureInstance(UPHOLSTERY, "red"),
+                        new ProductFeatureInstance(LEGS, "aluminum")), null))
+                .isNotEqualTo(sofa.soldAt(LIST))
+                .isNotEqualTo(new ProductInstance(new SerialNumber("SN-1"), SOFA, blackAluminum(), null))
+                .isNotEqualTo(SOFA);
+        assertThat(sofa.soldAt(LIST)).isEqualTo(new ProductInstance(null, SOFA, blackAluminum(), LIST));
+    }
+
+    @Test
     @DisplayName("§7.9 an instance may say which batch of its type it came from")
     void batch() {
         Batch sofas = Batch.of(new BatchIdentifier("B-7"), SOFA.id(), 40);
@@ -133,5 +151,16 @@ class ProductInstanceTest {
                 .isNotEqualTo(new ProductInstance(null, SOFA, blackAluminum(), null));
         assertThat(new ProductInstance(new SerialNumber("SN-1"), SOFA, blackAluminum(), null, first))
                 .isEqualTo(new ProductInstance(new SerialNumber("SN-1"), SOFA, blackAluminum(), null, second));
+    }
+
+    @Test
+    @DisplayName("§7.10 unnumbered instances with the same feature values are equal whatever order they're listed in")
+    void featureOrderDoesNotMatter() {
+        List<ProductFeatureInstance> reversed = blackAluminum().reversed();
+        ProductInstance listed = new ProductInstance(null, SOFA, blackAluminum(), null);
+        ProductInstance reordered = new ProductInstance(null, SOFA, reversed, null);
+
+        assertThat(listed).isEqualTo(reordered).hasSameHashCodeAs(reordered);
+        assertThat(reordered.features()).isEqualTo(reversed);
     }
 }

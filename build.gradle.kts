@@ -2,3 +2,56 @@ allprojects {
     group = "dev.archetypes"
     version = "0.1.0-SNAPSHOT"
 }
+
+// Test coverage for every Java module: `./gradlew test` writes an HTML and XML report to
+// build/reports/jacoco/test/, and `./gradlew check` (so `build`) fails if a module's coverage drops below its floor.
+// Floors sit just under what the suite reaches today, so a change that adds untested code fails the build.
+val coverageFloors = mapOf(
+    // module to (line, branch) minimums, as fractions
+    "archetypes" to (0.99 to 0.99),
+    "example-spring" to (0.99 to 0.98),
+    "example-terminal" to (0.95 to 0.60),
+)
+
+subprojects {
+    plugins.withType<JavaPlugin> {
+        apply(plugin = "jacoco")
+
+        extensions.configure<JacocoPluginExtension> {
+            toolVersion = "0.8.14"
+        }
+
+        tasks.named<Test>("test") {
+            finalizedBy("jacocoTestReport")
+        }
+
+        tasks.named<JacocoReport>("jacocoTestReport") {
+            dependsOn("test")
+            reports {
+                xml.required = true
+                html.required = true
+            }
+        }
+
+        val (lineFloor, branchFloor) = coverageFloors.getValue(project.name)
+        tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+            dependsOn("test")
+            violationRules {
+                rule {
+                    limit {
+                        counter = "LINE"
+                        minimum = lineFloor.toBigDecimal()
+                    }
+                    limit {
+                        counter = "BRANCH"
+                        minimum = branchFloor.toBigDecimal()
+                    }
+                }
+            }
+        }
+
+        tasks.named("check") {
+            dependsOn("jacocoTestCoverageVerification")
+        }
+    }
+}

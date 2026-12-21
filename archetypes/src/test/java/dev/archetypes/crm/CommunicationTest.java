@@ -139,6 +139,7 @@ class CommunicationTest {
 
         assertThat(changed).isEqualTo(original).hasSameHashCodeAs(original);
         assertThat(copied).isNotEqualTo(original);
+        assertThat(original).isNotEqualTo(original.id());
         assertThat(copied.participants()).containsExactly(DAN);
         assertThat(CommunicationIdentifier.random()).isNotEqualTo(CommunicationIdentifier.random());
         assertThatThrownBy(() -> new CommunicationIdentifier("not ok")).isInstanceOf(IllegalArgumentException.class);

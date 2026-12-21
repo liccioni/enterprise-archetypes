@@ -106,6 +106,9 @@ class OrderManagerTest {
         assertThatThrownBy(() -> manager.saveDraft(beforeOpening))
                 .isInstanceOf(RuleViolationException.class).hasMessageStartingWith("§9.13");
         assertThatThrownBy(() -> manager.saveDraft(order("o-9", T1))).isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> manager.saveDraft(order("o-1", T1).accept(OPEN)))
+                .isInstanceOf(RuleViolationException.class).hasMessageStartingWith("§9.13");
+        assertThat(manager.findOrder(draft).orElseThrow().status()).isEqualTo(OrderStatus.INITIALIZING);
         assertThatThrownBy(() -> manager.removeOrder(opened))
                 .isInstanceOf(RuleViolationException.class).hasMessageStartingWith("§9.12");
         assertThat(manager.findOrder(opened)).isPresent();

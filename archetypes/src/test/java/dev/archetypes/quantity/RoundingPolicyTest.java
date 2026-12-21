@@ -60,6 +60,8 @@ class RoundingPolicyTest {
         assertThat(RoundingPolicy.roundDownByStep(quarter).apply(POSITIVE)).isEqualByComparingTo("4.25");
         assertThat(RoundingPolicy.roundDownByStep(quarter).apply(NEGATIVE)).isEqualByComparingTo("-4.25");
         assertRounds(RoundingPolicy.roundUpByStep(new BigDecimal("0.05")), "3.1412", "3.15");
+        assertThat(RoundingPolicy.roundUpByStep(quarter).apply(new BigDecimal("4.25"))).isEqualByComparingTo("4.25");
+        assertThat(RoundingPolicy.roundUpByStep(quarter).apply(new BigDecimal("-4.25"))).isEqualByComparingTo("-4.25");
     }
 
     @Test

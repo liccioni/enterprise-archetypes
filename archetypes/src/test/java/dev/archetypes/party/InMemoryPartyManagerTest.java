@@ -87,6 +87,17 @@ class InMemoryPartyManagerTest {
     }
 
     @Test
+    @DisplayName("§4.15 a person with no given name is found by their family name as well as their preferred name")
+    void findByFamilyNameAlone() {
+        Person prince = Person.of(new PartyIdentifier("prince"), new PersonName(List.of(), null, List.of(), "Nelson",
+                "Prince", List.of(), List.of(), ValidityPeriod.ALWAYS));
+        parties.addParty(prince);
+
+        assertThat(prince.name()).isEqualTo("Prince");
+        assertThat(parties.findPartiesByName("nelson")).containsExactly(prince);
+    }
+
+    @Test
     @DisplayName("§4.7 registered identifiers may be shared")
     void findsEveryPartyWithARegisteredIdentifier() {
         Organization acmeUk = new Organization(new PartyIdentifier("acme-uk"), OrganizationName.of("Acme UK"),
@@ -100,6 +111,7 @@ class InMemoryPartyManagerTest {
         assertThat(parties.findPartiesByRegisteredIdentifier("GB123456789", "HMRC"))
                 .containsExactly(acmeUk, acmeGroup);
         assertThat(parties.findPartiesByRegisteredIdentifier("GB123456789", "IRS")).isEmpty();
+        assertThat(parties.findPartiesByRegisteredIdentifier("GB987654321", "HMRC")).isEmpty();
     }
 
     @Test

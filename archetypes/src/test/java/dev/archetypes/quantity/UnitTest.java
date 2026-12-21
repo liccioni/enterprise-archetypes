@@ -68,6 +68,8 @@ class UnitTest {
         assertThat(METER.times(ONE)).isEqualTo(METER);
         assertThat(DerivedUnit.of(List.of(new DerivedUnitTerm(METER, 2))))
                 .isEqualTo(new DerivedUnit(List.of(new DerivedUnitTerm(METER, 2))));
+        assertThat(DerivedUnit.of(List.of(new DerivedUnitTerm(ONE, 3), new DerivedUnitTerm(METER, 1))))
+                .isEqualTo(METER);
     }
 
     @Test
@@ -105,5 +107,18 @@ class UnitTest {
         assertThat(new Quantity(java.math.BigDecimal.ONE, shortTon.times(metricTon))
                         .add(new Quantity(java.math.BigDecimal.ONE, metricTon.times(shortTon))).amount())
                 .isEqualByComparingTo("2");
+    }
+
+    @Test
+    @DisplayName("§10.8 terms order the same way when units differ only in their system of units")
+    void sameNamedUnitsInDifferentSystems() {
+        BaseUnit imperialGallon = new BaseUnit("gallon", "gal", null, new SystemOfUnits("Imperial", "UK"));
+        BaseUnit usGallon = new BaseUnit("gallon", "gal", null, new SystemOfUnits("US customary", "NIST"));
+        BaseUnit plainGallon = new BaseUnit("gallon", "gal", null, null);
+
+        assertThat(imperialGallon.times(usGallon)).isEqualTo(usGallon.times(imperialGallon));
+        assertThat(new DerivedUnit(List.of(new DerivedUnitTerm(usGallon, 1), new DerivedUnitTerm(plainGallon, 1),
+                new DerivedUnitTerm(imperialGallon, 1))).terms())
+                .extracting(DerivedUnitTerm::unit).containsExactly(plainGallon, imperialGallon, usGallon);
     }
 }

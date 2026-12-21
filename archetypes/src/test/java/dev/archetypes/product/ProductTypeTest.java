@@ -50,6 +50,7 @@ class ProductTypeTest {
     @DisplayName("§7.8 a product type is identified by its identifier, not its name")
     void identityByIdentifier() {
         assertThat(widget("W-1", List.of(LIST))).isNotEqualTo(widget("W-2", List.of(LIST)));
+        assertThat(widget("W-1", List.of(LIST))).isNotEqualTo(new ProductIdentifier("W-1"));
         assertThat(widget("W-1", List.of(LIST))).isEqualTo(widget("W-1", List.of(VOLUME_PRICE)));
         assertThat(widget("W-1", List.of(LIST)).hashCode()).isEqualTo(widget("W-1", List.of(VOLUME_PRICE)).hashCode());
     }

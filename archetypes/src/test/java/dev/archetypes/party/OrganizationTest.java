@@ -38,6 +38,7 @@ class OrganizationTest {
         assertThat(a).isEqualTo(b);
         assertThat(a.hashCode()).isEqualTo(b.hashCode());
         assertThat(new HashSet<>(List.of(a, b))).hasSize(1);
+        assertThat(a).isNotEqualTo(Organization.of(new PartyIdentifier("acme-2"), OrganizationName.of("Acme Ltd")));
     }
 
     @Test
@@ -45,6 +46,7 @@ class OrganizationTest {
         Party org = Organization.of(ID, OrganizationName.of("Acme Ltd"));
         Party person = Person.of(ID, PersonName.of(null, "Acme"));
         assertThat(org).isNotEqualTo(person);
+        assertThat(person).isNotEqualTo(org);
     }
 
     @Test
@@ -57,6 +59,16 @@ class OrganizationTest {
         otherNames.clear();
 
         assertThat(acme.otherOrganizationNames()).containsExactly(OrganizationName.of("Acme"));
+    }
+
+    @Test
+    @DisplayName("§4.5 a party's lists may be left null, meaning none")
+    void nullListsAreEmpty() {
+        Organization acme = new Organization(ID, OrganizationName.of("Acme Ltd"), null, null, null, null);
+
+        assertThat(acme.otherOrganizationNames()).isEmpty();
+        assertThat(acme.registeredIdentifiers()).isEmpty();
+        assertThat(acme.addresses()).isEmpty();
     }
 
     @Test

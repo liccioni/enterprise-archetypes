@@ -58,6 +58,17 @@ class ProductCatalogTest {
     }
 
     @Test
+    @DisplayName("§7.12 an entry lists each product once, and may have no categories")
+    void entryShape() {
+        assertThatThrownBy(() -> new CatalogEntry("ASPIRIN-300", null, Set.of(),
+                        List.of(bayerAspirin.id(), ownBrandAspirin.id(), bayerAspirin.id())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("catalog entry ASPIRIN-300 lists a product twice");
+        assertThat(new CatalogEntry("ASPIRIN-300", null, null, List.of(bayerAspirin.id())).categories()).isEmpty();
+        assertThat(catalog.addEntry("ASPIRIN-300", null, null, bayerAspirin).categories()).isEmpty();
+    }
+
+    @Test
     @DisplayName("§7.11 removing a type removes an entry it leaves empty")
     void removeType() {
         catalog.addEntry("ASPIRIN-300", null, Set.of(), bayerAspirin);
@@ -100,6 +111,11 @@ class ProductCatalogTest {
         assertThat(catalog.findProductTypeByProductIdentifier(widget.id()).orElseThrow().prices())
                 .containsExactly(new Price(gbp("2.75")));
         assertThat(catalog.findEntry("WIDGET-1")).contains(entry);
+
+        ProductType repricedAgain = type("WIDGET-1", "Widget", "3.00");
+        assertThat(catalog.addProductType("WIDGET-1", repricedAgain).products()).containsExactly(widget.id());
+        assertThat(catalog.findProductTypeByProductIdentifier(widget.id()).orElseThrow().prices())
+                .containsExactly(new Price(gbp("3.00")));
     }
 
     @Test
@@ -109,7 +125,11 @@ class ProductCatalogTest {
         catalog.addProductType("ASPIRIN-300", ownBrandAspirin);
         catalog.addEntry("BAYER", null, Set.of("brands"), bayerAspirin);
 
+        ProductType widget = type("WIDGET-1", "Widget", "2.50");
+        catalog.addProductType(widget);
+
         catalog.removeProductType(bayerAspirin.id());
+        assertThat(catalog.findEntry("WIDGET-1").orElseThrow().products()).containsExactly(widget.id());
         assertThat(catalog.findEntry("BAYER")).isEmpty();
         assertThat(catalog.findEntry("ASPIRIN-300").orElseThrow().products()).containsExactly(ownBrandAspirin.id());
     }

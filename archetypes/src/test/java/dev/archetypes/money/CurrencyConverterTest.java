@@ -73,6 +73,18 @@ class CurrencyConverterTest {
     }
 
     @Test
+    @DisplayName("§11.8.1 rates are kept per pair of currencies, so other pairs may overlap")
+    void ratesArePerPair() {
+        CurrencyConverter converter = new InMemoryCurrencyConverter();
+        ExchangeRate eurGbp = new ExchangeRate(EUR, GBP, new BigDecimal("0.83"), ValidityPeriod.ALWAYS);
+        converter.addExchangeRate(EUR_USD);
+        converter.addExchangeRate(eurGbp);
+
+        assertThat(converter.exchangeRateAt(EUR, GBP, JAN)).contains(eurGbp);
+        assertThat(converter.exchangeRates(EUR, USD, ValidityPeriod.ALWAYS)).containsExactly(EUR_USD);
+    }
+
+    @Test
     void overlappingRatesForOnePairAreRefused() {
         CurrencyConverter converter = new InMemoryCurrencyConverter();
         converter.addExchangeRate(eurUsd("0.86", ValidityPeriod.from(JAN)));

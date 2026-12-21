@@ -82,6 +82,7 @@ class QuantityTest {
         assertThat(q("2", KILOGRAM).greaterThan(q("1", KILOGRAM))).isTrue();
         assertThat(q("1", KILOGRAM).greaterThan(q("1", KILOGRAM))).isFalse();
         assertThat(q("1", KILOGRAM).lessThan(q("2", KILOGRAM))).isTrue();
+        assertThat(q("1", KILOGRAM).lessThan(q("1", KILOGRAM))).isFalse();
         assertThat(q("1", KILOGRAM).equalTo(q("1", KILOGRAM))).isTrue();
         assertThat(q("1", KILOGRAM).equalTo(q("2", KILOGRAM))).isFalse();
         assertThatThrownBy(() -> q("1", KILOGRAM).equalTo(q("1", METER)))
@@ -100,6 +101,7 @@ class QuantityTest {
         assertThat(q("1.0", METER)).hasSameHashCodeAs(q("1.00", METER));
         assertThat(q("0.00", METER)).hasSameHashCodeAs(q("0", METER));
         assertThat(q("1", METER)).isNotEqualTo(q("1", SECOND));
+        assertThat(q("1", METER)).isNotEqualTo(q("2", METER)).isNotEqualTo(BigDecimal.ONE);
     }
 
     @Test

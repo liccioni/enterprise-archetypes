@@ -103,5 +103,13 @@ class PaymentTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new DebitAccount(null))
                 .isInstanceOf(NullPointerException.class).hasMessage("dailyWithdrawalLimit");
+        assertThatThrownBy(() -> new DebitAccount(gbp("-1")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("a card's limits must not be negative");
+        assertThatThrownBy(() -> new CreditAccount(gbp("-1"), gbp("300")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("a card's limits must not be negative");
+        assertThatThrownBy(() -> new CreditAccount(gbp("5000"), gbp("-1")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("a card's limits must not be negative");
+        assertThat(new CreditAccount(gbp("0"), gbp("0")).creditLimit()).isEqualTo(gbp("0"));
+        assertThat(new DebitAccount(gbp("0")).dailyWithdrawalLimit()).isEqualTo(gbp("0"));
     }
 }

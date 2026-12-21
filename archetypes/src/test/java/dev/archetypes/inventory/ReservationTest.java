@@ -381,4 +381,48 @@ class ReservationTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(new Reservation(two, T2, serials(1, 2), null).instances()).hasSize(2);
     }
+
+    @Test
+    @DisplayName("§8.9 requests and reservations are identified by the request's identifier")
+    void identity() {
+        ReservationRequest two = widgets("r-1", T2, 2, BOB);
+        ReservationRequest sameId = widgets("r-1", T3, 5, CAROL);
+        ReservationRequest other = widgets("r-2", T2, 2, BOB);
+        Reservation reservation = new Reservation(two, T2, serials(1, 2), null);
+
+        assertThat(sameId).isEqualTo(two).hasSameHashCodeAs(two);
+        assertThat(two).isNotEqualTo(other).isNotEqualTo(two.id());
+        assertThat(new Reservation(sameId, T3, serials(3, 5), NOT_WITHIN_A_DAY))
+                .isEqualTo(reservation).hasSameHashCodeAs(reservation);
+        assertThat(reservation).isNotEqualTo(new Reservation(other, T2, serials(1, 2), null))
+                .isNotEqualTo(two);
+    }
+
+    @Test
+    @DisplayName("§8.9 the waiting list is ordered by date received, even when requests are made out of order")
+    void waitingListByDateReceived() {
+        inventory.addInventoryEntry(new InventoryEntry(WIDGET));
+        ReservationRequest late = widgets("late", T3, 1, BOB);
+        ReservationRequest early = widgets("early", T2, 1, CAROL);
+        inventory.makeReservation(late, T3);
+        inventory.makeReservation(early, T3);
+
+        assertThat(inventory.waitingList()).containsExactly(early, late);
+
+        stock(inventory, WIDGET, 1, 1, T4);
+        assertThat(inventory.findReservation(early.id())).isPresent();
+        assertThat(inventory.waitingList()).containsExactly(late);
+    }
+
+    @Test
+    @DisplayName("§8.9 stock recorded as arriving before a waiting request was received is reserved when it was")
+    void neverActionedBeforeReceived() {
+        inventory.addInventoryEntry(new InventoryEntry(WIDGET));
+        ReservationRequest waiting = widgets("w-1", T3, 1, BOB);
+        inventory.makeReservation(waiting, T3);
+
+        stock(inventory, WIDGET, 1, 1, T2);
+
+        assertThat(inventory.findReservation(waiting.id()).orElseThrow().dateActioned()).isEqualTo(T3);
+    }
 }

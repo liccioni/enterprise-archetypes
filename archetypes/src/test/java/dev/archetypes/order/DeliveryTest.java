@@ -93,6 +93,52 @@ class DeliveryTest {
     }
 
     @Test
+    @DisplayName("§9.19 a receipt has lines, each for a different order line")
+    void receiptLines() {
+        ReceiptLine one = new ReceiptLine(id(1), 1, false, List.of());
+
+        assertThatThrownBy(() -> new ReceiptEvent(NONE, "R-1", T2, List.of()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("§9.19 a receipt has at least one line");
+        assertThatThrownBy(() -> new ReceiptEvent(NONE, "R-1", T2, List.of(one,
+                new ReceiptLine(id(1), 2, false, List.of()))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("§9.19 order line received twice in one delivery: 1");
+    }
+
+    @Test
+    @DisplayName("§9.19 updating one line of a delivery leaves its other lines alone")
+    void updateOneReceiptLine() {
+        Order received = open(OrderKind.PURCHASE, line(1, 5, "10"), line(2, 5, "10"), line(3, 5, "10"))
+                .accept(new ReceiptEvent(NONE, "R-1", T2, List.of(new ReceiptLine(id(1), 5, false, List.of()),
+                        new ReceiptLine(id(2), 5, false, List.of()))));
+        Order assessed = received.markAssessed("R-1", id(2));
+        Order rejected = assessed.rejectItems("R-1", id(1), List.of(new RejectedItem("damaged")));
+
+        List<ReceiptLine> lines = ((ReceiptEvent) rejected.events().getLast()).lines();
+        assertThat(lines).containsExactly(new ReceiptLine(id(1), 5, false, List.of(new RejectedItem("damaged"))),
+                new ReceiptLine(id(2), 5, true, List.of()));
+        assertThatThrownBy(() -> received.markAssessed("R-1", id(3)))
+                .isInstanceOf(NoSuchElementException.class)
+                .hasMessage("delivery R-1 has no line 3");
+        assertThatThrownBy(() -> received.rejectItems("R-1", id(3), List.of(new RejectedItem(null))))
+                .isInstanceOf(NoSuchElementException.class)
+                .hasMessage("delivery R-1 has no line 3");
+    }
+
+    @Test
+    @DisplayName("§9.18 rejecting from one line of a despatch leaves its other lines alone")
+    void updateOneDespatchLine() {
+        Order despatched = open(OrderKind.SALES, line(1, 5, "10"), line(2, 5, "10"))
+                .accept(new DespatchEvent(NONE, "D-1", T2, null, List.of(new DespatchLine(id(1), 5, List.of()),
+                        new DespatchLine(id(2), 5, List.of()))));
+        Order rejected = despatched.rejectItems("D-1", id(2), List.of(new RejectedItem("broken")));
+
+        assertThat(((DespatchEvent) rejected.events().getLast()).lines()).containsExactly(
+                new DespatchLine(id(1), 5, List.of()), new DespatchLine(id(2), 5, List.of(new RejectedItem("broken"))));
+    }
+
+    @Test
     @DisplayName("§9.19 rejections on a purchase order reduce the number accepted")
     void rejectionsOnReceipt() {
         Order received = open(OrderKind.PURCHASE, line(1, 10, "10")).accept(receipt("R-1", 10, List.of()));

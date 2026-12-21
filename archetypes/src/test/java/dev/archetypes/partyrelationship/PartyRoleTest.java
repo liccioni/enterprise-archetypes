@@ -37,5 +37,6 @@ class PartyRoleTest {
         assertThat(a).isEqualTo(b);
         assertThat(a.hashCode()).isEqualTo(b.hashCode());
         assertThat(a).isNotEqualTo(new PartyRole(new PartyRoleIdentifier("role-2"), ALICE, EMPLOYEE));
+        assertThat(a).isNotEqualTo(ROLE_ID);
     }
 }

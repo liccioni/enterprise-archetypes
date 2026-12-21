@@ -69,6 +69,9 @@ class CustomerServiceCaseTest {
         assertThatThrownBy(() -> new CustomerServiceCase(CASE_ID, "x", null, null, CAROL, "high", T1, null,
                 List.of(thread("damage"))))
                 .isInstanceOf(NullPointerException.class).hasMessage("raisedBy");
+        assertThatThrownBy(() -> new CustomerServiceCase(CASE_ID, "x", null, BOB, CAROL, "high", T2, T1,
+                List.of(thread("damage"))))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("end must not be before start");
     }
 
     @Test
@@ -97,6 +100,11 @@ class CustomerServiceCaseTest {
                 List.of(thread("damage")));
 
         assertThat(renamed).isEqualTo(first).hasSameHashCodeAs(first);
+        assertThat(first).isNotEqualTo(new CustomerServiceCase(new CustomerServiceCaseIdentifier("case-2"), "x",
+                null, BOB, CAROL, "high", T1, null, List.of(thread("damage")))).isNotEqualTo(CASE_ID);
         assertThat(CustomerServiceCaseIdentifier.random()).isNotEqualTo(CustomerServiceCaseIdentifier.random());
+        assertThatThrownBy(() -> new CustomerServiceCaseIdentifier("case 1"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("identifier must be letters, digits and hyphens: case 1");
     }
 }

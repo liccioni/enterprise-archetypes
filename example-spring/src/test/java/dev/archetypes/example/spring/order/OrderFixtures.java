@@ -142,6 +142,22 @@ final class OrderFixtures {
     }
 
     /**
+     * A draft whose receivers stretch the optional identifiers: Alice, with a role identifier, receives the order and
+     * a walk-in customer, with no identifiers at all, receives a line.
+     */
+    static Order receiversWithAndWithoutIdentifiers() {
+        return new Order(new OrderIdentifier("so-2"), OrderKind.SALES, T1, null, null, Map.of(), null, List.of(),
+                List.of(), null, null, null, List.of())
+                .withParty(PartySummaryRoleInOrder.VENDOR, ACME)
+                .withParty(PartySummaryRoleInOrder.PAYMENT_RECEIVER, ACME)
+                .withParty(PartySummaryRoleInOrder.ORDER_INITIATOR, WALK_IN)
+                .withParty(PartySummaryRoleInOrder.PURCHASER, WALK_IN)
+                .withOrderReceiver(new DeliveryReceiver(ALICE, "ring the bell"))
+                .withLine(new OrderLine(id(1), WIDGET, null, "Widget", null, 2, gbp("2.50"), null,
+                        new DeliveryReceiver(WALK_IN, null), List.of(VAT), List.of()));
+    }
+
+    /**
      * The sales draft taken through open, a line amendment, despatch with a rejection, invoice, payment, refund and
      * close.
      */

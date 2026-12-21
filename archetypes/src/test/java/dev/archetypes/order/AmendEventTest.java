@@ -16,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.archetypes.common.RuleViolationException;
+import dev.archetypes.money.Cash;
+import dev.archetypes.money.Payment;
 import dev.archetypes.partyrelationship.PartySummary;
 import java.util.Collections;
 import java.util.List;
@@ -128,6 +130,14 @@ class AmendEventTest {
         assertThatThrownBy(() -> new AmendPartySummaryEvent(NONE, null, PartySummaryRoleInOrder.VENDOR, null, null,
                 CAROL_RECEIVER, null, null))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new AmendPartySummaryEvent(NONE, null, PartySummaryRoleInOrder.ORDER_RECEIVER,
+                null, null, null, CAROL, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("§9.15 ORDER_RECEIVER takes a DeliveryReceiver, not a PartySummary");
+        assertThatThrownBy(() -> new AmendPartySummaryEvent(NONE, null, PartySummaryRoleInOrder.VENDOR, null, null,
+                null, null, CAROL_RECEIVER))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("§9.15 VENDOR takes a PartySummary, not a DeliveryReceiver");
         assertThatThrownBy(() -> new AmendPartySummaryEvent(NONE, null, PartySummaryRoleInOrder.ORDER_LINE_RECEIVER,
                 null, null, CAROL_RECEIVER, null, null))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -215,6 +225,37 @@ class AmendEventTest {
         assertThat(replacedInPlace.numberDespatched(id(4))).isEqualTo(2);
         assertThat(deleted.accept(new AmendOrderLineEvent(NONE, null, null, line(5, 1, "10"), null, List.of()))
                 .numberDespatched(id(5))).isZero();
+    }
+
+    @Test
+    @DisplayName("§9.5 identifiers the trail refers to aren't reused, whichever event refers to them")
+    void identifiersInTrailNotReused() {
+        Order order = open(OrderKind.PURCHASE, line(1, 5, "10"), line(2, 5, "10"), line(3, 5, "10"),
+                line(4, 5, "10"), line(5, 5, "10"))
+                .accept(new ReceiptEvent(NONE, "R-1", T2, List.of(new ReceiptLine(id(1), 1, false, List.of()))))
+                .accept(new MakePaymentEvent(NONE, id(2), null, new OrderPayment(new Payment(gbp("10"), T2, T2, null,
+                        null, new Cash()))))
+                .accept(new MakePaymentEvent(NONE, null, null, new OrderPayment(new Payment(gbp("5"), T2, T2, null,
+                        null, new Cash()))))
+                .accept(amendLineReceiver(id(5), CAROL_RECEIVER))
+                .accept(amendParty(PartySummaryRoleInOrder.SALES_AGENT, CAROL))
+                .accept(new AmendOrderLineEvent(NONE, null, id(3), line(6, 2, "10"), null,
+                        Collections.nCopies(3, new ReturnedItem(id(3), "surplus"))))
+                .accept(new AmendOrderLineEvent(NONE, null, null, line(8, 1, "10"), null, List.of()));
+        for (int deleted : List.of(1, 2, 4, 5)) {
+            order = order.accept(new AmendOrderLineEvent(NONE, null, id(deleted), null, null, List.of()));
+        }
+        Order trail = order;
+
+        assertThat(trail.lines()).extracting(OrderLine::id).containsExactly(id(6), id(8));
+        for (int reused : List.of(1, 2, 3, 4, 5, 8)) {
+            assertThatThrownBy(() -> trail.accept(
+                            new AmendOrderLineEvent(NONE, null, null, line(reused, 1, "10"), null, List.of())))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("§9.5 line identifier already used in this order's history: " + reused);
+        }
+        assertThat(trail.accept(new AmendOrderLineEvent(NONE, null, null, line(7, 1, "10"), null, List.of()))
+                .lines()).extracting(OrderLine::id).containsExactly(id(6), id(8), id(7));
     }
 
     @Test

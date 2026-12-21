@@ -79,7 +79,7 @@ class JpaOrderManagerTest {
     @Test
     void everyFieldSurvivesTheDatabase() {
         List<Order> orders = List.of(OrderFixtures.salesDraft().withTermsAndConditions(null),
-                OrderFixtures.cancelledPurchaseOrder());
+                OrderFixtures.cancelledPurchaseOrder(), OrderFixtures.receiversWithAndWithoutIdentifiers());
         orders.forEach(manager::addOrder);
         flushAndClear();
 
@@ -213,6 +213,8 @@ class JpaOrderManagerTest {
         assertThatThrownBy(() -> manager.saveDraft(beforeOpening.accept(OPEN)))
                 .isInstanceOf(RuleViolationException.class).hasMessageStartingWith("§9.13");
         assertThatThrownBy(() -> manager.saveDraft(beforeOpening))
+                .isInstanceOf(RuleViolationException.class).hasMessageStartingWith("§9.13");
+        assertThatThrownBy(() -> manager.saveDraft(manager.findOrder(draft).orElseThrow().accept(OPEN)))
                 .isInstanceOf(RuleViolationException.class).hasMessageStartingWith("§9.13");
         assertThatThrownBy(() -> manager.saveDraft(order("o-9", T1))).isInstanceOf(NoSuchElementException.class);
         assertThatThrownBy(() -> manager.removeOrder(opened))

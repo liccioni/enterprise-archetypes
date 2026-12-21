@@ -131,6 +131,26 @@ class OrderAssemblyTest {
     }
 
     @Test
+    @DisplayName("§9.8 an order with only its own charges takes their currency")
+    void chargesOnly() {
+        Order order = Order.salesOrder(new OrderIdentifier("so-1"), T1, null)
+                .withChargeLine(new ChargeLine(id(1), gbp("10"), "Delivery", null, List.of(VAT)));
+
+        assertThat(order.total()).isEqualTo(gbp("11.75"));
+    }
+
+    @Test
+    @DisplayName("§9.3 an order is identified by its identifier")
+    void identity() {
+        Order order = Order.salesOrder(new OrderIdentifier("so-1"), T1, null);
+        Order changed = order.withLine(line(1, 1, "10"));
+
+        assertThat(changed).isEqualTo(order).hasSameHashCodeAs(order);
+        assertThat(order).isNotEqualTo(Order.salesOrder(new OrderIdentifier("so-2"), T1, null))
+                .isNotEqualTo("so-1");
+    }
+
+    @Test
     @DisplayName("§9.3 an order with no amounts has no total")
     void noTotalWithoutAmounts() {
         assertThatThrownBy(() -> Order.salesOrder(new OrderIdentifier("so-1"), T1, null).total())

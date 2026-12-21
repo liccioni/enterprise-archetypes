@@ -74,6 +74,9 @@ class AddressTest {
     void webPageAddressIsAnAbsoluteUrl() {
         assertThatThrownBy(() -> new WebPageAddress("not a url")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new WebPageAddress("/relative/path")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new WebPageAddress("mailto:bob@example.com"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("url must be absolute with a host: mailto:bob@example.com");
         assertThat(new WebPageAddress("https://acme.example").address()).isEqualTo("https://acme.example");
     }
 

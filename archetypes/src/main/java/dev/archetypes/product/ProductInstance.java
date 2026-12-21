@@ -9,7 +9,8 @@ import java.util.Set;
  * One actual product, such as the black sofa with aluminium legs delivered to a customer (§7.6).
  *
  * <p>An instance with a serial number has identity and equals any other version with that number; one without is a
- * plain value. An agreed sale price is checked against the version of the type the instance holds, so an instance made
+ * plain value, whose features compare as a set, since each feature has one value whatever order they're listed in. An
+ * agreed sale price is checked against the version of the type the instance holds, so an instance made
  * before a reprice can still be sold at the old price; take the current type from the catalog to avoid that.
  *
  * @param serialNumber nullable; not every product is numbered (§7.9)
@@ -85,12 +86,13 @@ public record ProductInstance(
         if (serialNumber != null || that.serialNumber != null) {
             return Objects.equals(serialNumber, that.serialNumber);
         }
-        return type.equals(that.type) && features.equals(that.features) && Objects.equals(salePrice, that.salePrice)
+        return type.equals(that.type) && Set.copyOf(features).equals(Set.copyOf(that.features))
+                && Objects.equals(salePrice, that.salePrice)
                 && Objects.equals(batch, that.batch);
     }
 
     @Override
     public int hashCode() {
-        return serialNumber != null ? serialNumber.hashCode() : Objects.hash(type, features, salePrice, batch);
+        return serialNumber != null ? serialNumber.hashCode() : Objects.hash(type, Set.copyOf(features), salePrice, batch);
     }
 }

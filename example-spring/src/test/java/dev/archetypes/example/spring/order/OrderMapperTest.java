@@ -4,6 +4,7 @@ import static dev.archetypes.example.spring.FieldByField.assertSameFields;
 import static dev.archetypes.example.spring.order.OrderFixtures.CURRENCIES;
 import static dev.archetypes.example.spring.order.OrderFixtures.id;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.archetypes.order.Order;
 import dev.archetypes.order.OrderStatus;
@@ -17,7 +18,7 @@ class OrderMapperTest {
 
     static Stream<Order> orders() {
         return Stream.of(OrderFixtures.salesDraft(), OrderFixtures.closedSalesOrder(),
-                OrderFixtures.cancelledPurchaseOrder());
+                OrderFixtures.cancelledPurchaseOrder(), OrderFixtures.receiversWithAndWithoutIdentifiers());
     }
 
     private static Order roundTrip(Order order) {
@@ -61,5 +62,23 @@ class OrderMapperTest {
         assertThat(back.numberOutstanding(id(1))).isEqualTo(order.numberOutstanding(id(1))).isEqualTo(1);
         assertThat(back.amountPaid()).isEqualTo(order.amountPaid());
         assertThat(back.balance()).isEqualTo(order.balance());
+    }
+
+    @Test
+    void aPriceTheColumnCantHoldIsRefusedRatherThanRounded() {
+        Order order = OrderFixtures.salesDraft().withLine(OrderFixtures.line(5, 1, "0.00000000000000001"));
+
+        assertThatThrownBy(() -> OrderMapper.toEntity(order, CURRENCIES))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("doesn't fit DECIMAL(38, 16)");
+    }
+
+    @Test
+    @DisplayName("an all-null receiver, as a JPA provider may load an empty embeddable, reads as no receiver")
+    void anAllNullReceiverIsNoReceiver() {
+        OrderEntity entity = OrderMapper.toEntity(OrderFixtures.salesDraft(), CURRENCIES);
+        entity.orderReceiver = new DeliveryReceiverEmbeddable();
+
+        assertThat(OrderMapper.toOrder(entity, CURRENCIES).orderReceiver()).isNull();
     }
 }

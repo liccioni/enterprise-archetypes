@@ -128,6 +128,19 @@ class RuleTest {
     }
 
     @Test
+    @DisplayName("§12.13 XOR holds when exactly one side holds")
+    void xor() {
+        Rule rule = Rule.builder("r").proposition("a").proposition("b").operator(Operator.XOR).build();
+
+        for (boolean a : List.of(true, false)) {
+            for (boolean b : List.of(true, false)) {
+                assertThat(rule.evaluate(RuleContext.named("c").withProposition("a", a).withProposition("b", b))
+                        .value()).as("%s XOR %s", a, b).isEqualTo(a != b);
+            }
+        }
+    }
+
+    @Test
     @DisplayName("§12.13 NOT takes one proposition")
     void not() {
         Rule rule = Rule.builder("r").proposition("a").operator(Operator.NOT).build();

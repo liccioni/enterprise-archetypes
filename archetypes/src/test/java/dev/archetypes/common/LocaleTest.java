@@ -61,6 +61,19 @@ class LocaleTest {
         assertThat(IsoCountryCode.of("GB")).hasSameHashCodeAs(new IsoCountryCode("GB", "UK"));
         assertThat(new GeneralLocale("AA", "AAdvantage", null)).isEqualTo(new GeneralLocale("AA", "Other", "x"));
         assertThat(new GeneralLocale("AA", "AAdvantage", null)).isNotEqualTo(new GeneralLocale("BA", "AAdvantage", null));
+        assertThat(new GeneralLocale("AA", "AAdvantage", null))
+                .hasSameHashCodeAs(new GeneralLocale("AA", "Other", "x"));
+        assertThat(IsoCountryCode.of("GB")).isNotEqualTo(IsoCountryCode.of("FR"));
+    }
+
+    @Test
+    @DisplayName("§11.6 a country and a general locale with the same identifier are different locales")
+    void countryIsNotAGeneralLocale() {
+        IsoCountryCode country = IsoCountryCode.of("GB");
+        GeneralLocale general = new GeneralLocale("GB", "Great Britain loyalty scheme", null);
+
+        assertThat(country).isNotEqualTo(general);
+        assertThat(general).isNotEqualTo(country);
     }
 
     @Test

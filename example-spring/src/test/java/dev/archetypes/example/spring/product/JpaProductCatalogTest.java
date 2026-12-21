@@ -150,6 +150,22 @@ class JpaProductCatalogTest {
     }
 
     @Test
+    @DisplayName("§7.11 re-adding a type to an entry that lists it records its new version, listed once")
+    void reAddToEntryRecordsNewVersion() {
+        catalog.addEntry("ASPIRIN-300", null, Set.of(), bayerAspirin);
+        flushAndClear();
+        ProductType repriced = type("ASP-BAYER", "Aspirin 300mg", "3.25");
+
+        CatalogEntry entry = catalog.addProductType("ASPIRIN-300", repriced);
+        flushAndClear();
+
+        assertThat(entry.products()).containsExactly(bayerAspirin.id());
+        assertThat(catalog.findEntry("ASPIRIN-300").orElseThrow().products()).containsExactly(bayerAspirin.id());
+        assertThat(catalog.findProductTypeByProductIdentifier(bayerAspirin.id()).orElseThrow().prices())
+                .containsExactly(new Price(gbp("3.25")));
+    }
+
+    @Test
     @DisplayName("§7.12 a type in two entries leaves both when removed")
     void typeInTwoEntries() {
         catalog.addEntry("ASPIRIN-300", null, Set.of(), bayerAspirin);

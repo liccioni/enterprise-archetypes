@@ -32,6 +32,10 @@ class UnitConverterTest {
                 .isInstanceOf(NoSuchElementException.class)
                 .hasMessageContaining("meter")
                 .hasMessageContaining("inch");
+        BaseUnit foot = new BaseUnit("foot", "ft", "an imperial length", null);
+        assertThatThrownBy(() -> converter.convert(new Quantity(BigDecimal.ONE, INCH), foot))
+                .isInstanceOf(NoSuchElementException.class)
+                .hasMessage("no conversion from inch to foot");
     }
 
     @Test

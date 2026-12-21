@@ -2,6 +2,7 @@ package dev.archetypes.crm;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import dev.archetypes.common.RuleViolationException;
 import dev.archetypes.party.Address;
@@ -130,6 +131,10 @@ class CustomerCommunicationManagerTest {
                 fromRepresentative("c-3", carol, dan, T2, null, null)));
         assertRuleViolation(() -> manager.addCommunication(serviceCase.id(), "damage",
                 fromRepresentative("c-4", carol, bob, T2, null, new Routing("passing on", false))));
+        assertRuleViolation(() -> manager.addCommunication(serviceCase.id(), "damage",
+                new Communication(new CommunicationIdentifier("c-8"), bob, carol, Set.of(), CUSTOMER_EMAIL,
+                        SUPPORT_EMAIL, T2, true, "please pass this on", null, null, new Routing("passing on", false),
+                        List.of())));
         assertThatThrownBy(() -> manager.addCommunication(serviceCase.id(), "damage",
                 fromCustomerSide("c-5", PartyRoleIdentifier.random(), carol, T2, null)))
                 .isInstanceOf(NoSuchElementException.class);
@@ -167,6 +172,12 @@ class CustomerCommunicationManagerTest {
         assertThat(manager.nextCommunications(serviceCase.id(), new CommunicationIdentifier("c-1")))
                 .extracting(c -> c.id().identifier()).containsExactly("c-2", "c-3");
         assertThat(manager.nextCommunications(serviceCase.id(), new CommunicationIdentifier("c-2"))).isEmpty();
+        CustomerServiceCase unprompted = manager.addCommunication(serviceCase.id(), "damage",
+                fromCustomerSide("c-8", bob, carol, T4, null));
+        assertThat(unprompted.thread("damage").orElseThrow().communications())
+                .extracting(c -> c.id().identifier()).containsExactly("c-1", "c-2", "c-3", "c-8");
+        assertThat(manager.nextCommunications(serviceCase.id(), new CommunicationIdentifier("c-1")))
+                .extracting(c -> c.id().identifier()).containsExactly("c-2", "c-3");
         assertRuleViolation(() -> manager.addCommunication(serviceCase.id(), "billing",
                 fromRepresentative("c-5", carol, bob, T4, "c-1", null)));
         assertThatThrownBy(() -> manager.addCommunication(serviceCase.id(), "damage",
@@ -241,6 +252,40 @@ class CustomerCommunicationManagerTest {
         assertThatThrownBy(() -> manager.addAction(CustomerServiceCaseIdentifier.random(), first,
                 Action.pending("Check", T2)))
                 .isInstanceOf(NoSuchElementException.class);
+    }
+
+    @Test
+    @DisplayName("§6.7 an action changes only the communication it's added to")
+    void actionsChangeOneCommunication() {
+        CustomerServiceCase serviceCase = openDamageCase();
+        manager.addCommunication(serviceCase.id(), "damage", fromRepresentative("c-2", carol, bob, T2, "c-1", null));
+
+        CustomerServiceCase recorded = manager.addAction(serviceCase.id(), new CommunicationIdentifier("c-2"),
+                Action.pending("Send replacement widgets", T2));
+
+        assertThat(recorded.thread("damage").orElseThrow().communications())
+                .extracting(c -> c.id().identifier(), c -> c.actions().size())
+                .containsExactly(tuple("c-1", 0),
+                        tuple("c-2", 1));
+    }
+
+    @Test
+    @DisplayName("§6.5 a communication's participants are roles the manager knows")
+    void participantsAreKnownRoles() {
+        CustomerServiceCase serviceCase = openDamageCase();
+        PartyRoleIdentifier unknown = PartyRoleIdentifier.random();
+        Communication withDan = new Communication(new CommunicationIdentifier("c-2"), carol, bob, Set.of(dan),
+                SUPPORT_EMAIL, CUSTOMER_EMAIL, T2, false, "copying Dan", null,
+                new CommunicationIdentifier("c-1"), null, List.of());
+        Communication withStranger = new Communication(new CommunicationIdentifier("c-3"), carol, bob,
+                Set.of(unknown), SUPPORT_EMAIL, CUSTOMER_EMAIL, T3, false, "copying a stranger", null, null, null,
+                List.of());
+
+        assertThat(manager.addCommunication(serviceCase.id(), "damage", withDan).thread("damage").orElseThrow()
+                .communications()).extracting(Communication::participants).last().isEqualTo(Set.of(dan));
+        assertThatThrownBy(() -> manager.addCommunication(serviceCase.id(), "damage", withStranger))
+                .isInstanceOf(NoSuchElementException.class)
+                .hasMessage("no role " + unknown.identifier());
     }
 
     @Test

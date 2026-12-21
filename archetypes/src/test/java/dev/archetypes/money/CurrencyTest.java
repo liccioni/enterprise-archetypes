@@ -29,6 +29,7 @@ class CurrencyTest {
         Currency b = gbp("GBP", "British Pound", "p", "100", true);
         assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
         assertThat(a).isNotEqualTo(gbp("GBX", "Pound Sterling", "p", "100", false));
+        assertThat(a).isNotEqualTo("GBP");
     }
 
     @Test

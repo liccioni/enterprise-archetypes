@@ -50,6 +50,7 @@ class MoneyTest {
     void comparisons() {
         assertThat(gbp("2").greaterThan(gbp("1"))).isTrue();
         assertThat(gbp("1").lessThan(gbp("2"))).isTrue();
+        assertThat(gbp("1").lessThan(gbp("1"))).isFalse();
         assertThat(gbp("1").equalTo(gbp("1.00"))).isTrue();
         assertThat(gbp("1").equalTo(gbp("2"))).isFalse();
         assertThatThrownBy(() -> gbp("1").equalTo(eur("1")))
@@ -70,6 +71,7 @@ class MoneyTest {
     void valueEquality() {
         assertThat(gbp("10")).isEqualTo(gbp("10.00")).hasSameHashCodeAs(gbp("10.00"));
         assertThat(gbp("10")).isNotEqualTo(eur("10"));
+        assertThat(gbp("10")).isNotEqualTo(gbp("10.01")).isNotEqualTo(new BigDecimal("10"));
     }
 
     @Test
