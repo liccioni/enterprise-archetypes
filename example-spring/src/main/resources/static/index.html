@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enterprise Archetypes demo</title>
+<style>
+  :root {
+    --ink: #1d2330; --muted: #5b6475; --line: #d9dde5; --paper: #ffffff; --wash: #f4f6f9;
+    --accent: #2f5bd3; --accent-wash: #e8eefc; --bad: #b3261e; --good: #1e7a3c;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--wash);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { background: var(--paper); border-bottom: 1px solid var(--line); padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  nav { display: flex; gap: 4px; padding: 0 24px; background: var(--paper); border-bottom: 1px solid var(--line); }
+  nav button { border: 0; background: none; padding: 12px 14px; font: inherit; color: var(--muted); cursor: pointer;
+    border-bottom: 2px solid transparent; }
+  nav button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  main { max-width: 960px; margin: 24px auto; padding: 0 24px; }
+  section.card { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 20px;
+    margin-bottom: 16px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  h3 { font-size: 15px; margin: 18px 0 8px; }
+  form.inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input, select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; }
+  button.primary { font: inherit; padding: 7px 14px; border: 0; border-radius: 6px; background: var(--accent);
+    color: white; cursor: pointer; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--muted);
+    align-items: center; }
+  .chip, a.link { border: 0; background: var(--accent-wash); color: var(--accent); border-radius: 999px;
+    padding: 3px 10px; font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; }
+  a.link { background: none; padding: 0; font-size: inherit; }
+  a.link:hover { text-decoration: underline; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; font-size: 14px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--accent-wash); color: var(--accent); }
+  .totals { display: flex; gap: 24px; margin-top: 12px; font-size: 14px; }
+  .totals strong { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  #status { min-height: 20px; font-size: 14px; margin-bottom: 12px; }
+  #status.error { color: var(--bad); }
+  #status.ok { color: var(--good); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Enterprise Archetypes demo</h1>
+  <p>The Spring example app over the archetypes library: parties, orders and products, read through its JSON API.</p>
+</header>
+<nav role="tablist">
+  <button role="tab" data-tab="parties" aria-selected="true">Parties</button>
+  <button role="tab" data-tab="products" aria-selected="false">Products</button>
+  <button role="tab" data-tab="add" aria-selected="false">Add a party</button>
+</nav>
+<main>
+  <div id="status" role="status"></div>
+
+  <div data-panel="parties">
+    <section class="card">
+      <h2>Find a party</h2>
+      <form class="inline" id="party-search">
+        <input name="name" placeholder="Whole name, e.g. Acme Ltd" required size="32" aria-label="Party name">
+        <button class="primary">Search</button>
+      </form>
+      <div class="chips">Try: <span id="party-examples"></span></div>
+      <div id="party-results"></div>
+    </section>
+    <section class="card" id="party-detail" hidden></section>
+    <section class="card" id="order-detail" hidden></section>
+  </div>
+
+  <div data-panel="products" hidden>
+    <section class="card">
+      <h2>Find a product type</h2>
+      <form class="inline" id="product-search">
+        <select name="by" aria-label="Search by">
+          <option value="name">Name</option>
+          <option value="category">Category</option>
+          <option value="catalogIdentifier">Catalog identifier</option>
+        </select>
+        <input name="value" placeholder="e.g. Widget" required size="28" aria-label="Search for">
+        <button class="primary">Search</button>
+      </form>
+      <div class="chips">Try: <span id="product-examples"></span></div>
+      <div id="product-results"></div>
+    </section>
+    <section class="card" id="product-detail" hidden></section>
+  </div>
+
+  <div data-panel="add" hidden>
+    <section class="card">
+      <h2>Add a party</h2>
+      <p class="muted">The API's one write. The server picks the identifier; the new party can then be found by name.</p>
+      <form id="add-party">
+        <dl>
+          <dt><label for="kind">Kind</label></dt>
+          <dd><select id="kind" name="kind">
+            <option value="PERSON">Person</option>
+            <option value="ORGANIZATION">Organization</option>
+          </select></dd>
+          <dt data-for="PERSON"><label for="givenName">Given name</label></dt>
+          <dd data-for="PERSON"><input id="givenName" name="givenName"></dd>
+          <dt data-for="PERSON"><label for="familyName">Family name</label></dt>
+          <dd data-for="PERSON"><input id="familyName" name="familyName"></dd>
+          <dt data-for="ORGANIZATION" hidden><label for="orgName">Name</label></dt>
+          <dd data-for="ORGANIZATION" hidden><input id="orgName" name="name"></dd>
+          <dt><label for="description">Description</label></dt>
+          <dd><input id="description" name="description" size="40"></dd>
+          <dt></dt>
+          <dd><button class="primary">Add</button></dd>
+        </dl>
+      </form>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+
+const ROLES = ["PURCHASER", "VENDOR", "ORDER_INITIATOR", "PAYMENT_RECEIVER", "ORDER_RECEIVER",
+  "ORDER_LINE_RECEIVER", "SALES_AGENT"];
+const PARTY_EXAMPLES = ["Acme Ltd", "Bob Jones"];
+const PRODUCT_EXAMPLES = [["name", "Widget"], ["catalogIdentifier", "WIDGET-1"]];
+
+// ---- small DOM helpers: every piece of data goes in as text, never as markup ----
+
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs || {})) {
+    if (key === "onclick") node.addEventListener("click", value);
+    else if (key === "className") node.className = value;
+    else node.setAttribute(key, value);
+  }
+  for (const child of children.flat(Infinity)) {
+    if (child === null || child === undefined) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+function show(container, ...children) {
+  container.replaceChildren(...children.flat(Infinity));
+  container.hidden = false;
+}
+
+function link(text, onClick) {
+  return el("a", { href: "#", className: "link", onclick: e => { e.preventDefault(); onClick(); } }, text);
+}
+
+// The API's amounts are exact and unrounded (MoneyView); rounding for display is the page's policy: half up to the
+// currency's minor unit, done on the decimal string so no binary float rounds 31.725 down.
+function minorUnits(view) {
+  const digits = new Intl.NumberFormat("en", { style: "currency", currency: view.currency })
+    .resolvedOptions().maximumFractionDigits;
+  const negative = view.amount.startsWith("-");
+  const [whole, fraction = ""] = view.amount.replace("-", "").split(".");
+  const padded = fraction.padEnd(digits + 1, "0");
+  let units = BigInt(whole + padded.slice(0, digits));
+  if (Number(padded[digits]) >= 5) units += 1n;
+  return { units: negative ? -units : units, digits, currency: view.currency };
+}
+
+function formatMinor({ units, digits, currency }) {
+  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(Number(units) / 10 ** digits);
+}
+
+function money(view) {
+  return view ? formatMinor(minorUnits(view)) : "—";
+}
+
+/** Total less paid, each rounded first, as a customer would be asked for it. */
+function balance(order) {
+  if (!order.total || !order.amountPaid) return "—";
+  const total = minorUnits(order.total);
+  return formatMinor({ ...total, units: total.units - minorUnits(order.amountPaid).units });
+}
+
+function when(instant) {
+  return instant ? new Date(instant).toLocaleString() : "—";
+}
+
+function words(constant) {
+  return constant.toLowerCase().replaceAll("_", " ");
+}
+
+const status = document.getElementById("status");
+
+function say(message, kind) {
+  status.textContent = message || "";
+  status.className = kind || "";
+}
+
+// ---- the API ----
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  const body = response.status === 204 ? null : await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = body && (body.detail || body.title);
+    throw new Error(`${response.status}: ${detail || response.statusText}`);
+  }
+  return body;
+}
+
+async function attempt(work) {
+  say("");
+  try {
+    await work();
+  } catch (error) {
+    say(error.message, "error");
+  }
+}
+
+const query = params => new URLSearchParams(params).toString();
+const enc = encodeURIComponent;
+
+// ---- parties ----
+
+const partyResults = document.getElementById("party-results");
+const partyDetail = document.getElementById("party-detail");
+const orderDetail = document.getElementById("order-detail");
+
+function searchParties(name) {
+  document.querySelector("#party-search [name=name]").value = name;
+  return attempt(async () => {
+    const parties = await api("/api/parties" + "?" + query({ name }));
+    if (parties.length === 0) {
+      show(partyResults, el("p", { className: "muted" }, `No party is called “${name}”. Names match whole.`));
+      return;
+    }
+    show(partyResults, el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, "Name"), el("th", {}, "Kind"), el("th", {}, "Description"))),
+      el("tbody", {}, parties.map(party => el("tr", {},
+        el("td", {}, link(party.name, () => openParty(party.id))),
+        el("td", {}, words(party.kind)),
+        el("td", {}, party.description || "—"))))));
+    if (parties.length === 1) await openParty(parties[0].id);
+  });
+}
+
+function openParty(id) {
+  return attempt(async () => {
+    const party = await api("/api/parties/" + enc(id));
+    const role = el("select", { "aria-label": "Role in the order" },
+      ROLES.map(r => el("option", { value: r }, words(r))));
+    const orders = el("div");
+    role.addEventListener("change", () => listOrders(party.id, role.value, orders));
+    const identifiers = party.registeredIdentifiers.length === 0
+      ? el("p", { className: "muted" }, "None.")
+      : el("table", {},
+          el("thead", {}, el("tr", {}, el("th", {}, "Identifier"), el("th", {}, "Type"), el("th", {}, "Issued by"))),
+          el("tbody", {}, party.registeredIdentifiers.map(r => el("tr", {},
+            el("td", {}, r.identifier), el("td", {}, r.type || "—"), el("td", {}, r.registrationAuthority)))));
+    show(partyDetail,
+      el("h2", {}, party.name, " ", el("span", { className: "badge" }, words(party.kind))),
+      el("dl", {},
+        el("dt", {}, "Identifier"), el("dd", {}, el("code", {}, party.id)),
+        el("dt", {}, "Description"), el("dd", {}, party.description || "—")),
+      el("h3", {}, "Registered identifiers"), identifiers,
+      el("h3", {}, "Orders where this party is the ", role), orders);
+    orderDetail.hidden = true;
+    await listOrders(party.id, role.value, orders);
+  });
+}
+
+function listOrders(partyId, role, container) {
+  return attempt(async () => {
+    const orders = await api("/api/parties/" + enc(partyId) + "/orders?" + query({ role }));
+    if (orders.length === 0) {
+      show(container, el("p", { className: "muted" }, `No orders with this party as ${words(role)}.`));
+      return;
+    }
+    show(container, el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, "Order"), el("th", {}, "Kind"), el("th", {}, "Status"),
+        el("th", {}, "Created"), el("th", { className: "num" }, "Total"))),
+      el("tbody", {}, orders.map(order => el("tr", {},
+        el("td", {}, link(order.id.slice(0, 8) + "…", () => openOrder(order.id))),
+        el("td", {}, words(order.kind)),
+        el("td", {}, el("span", { className: "badge" }, words(order.status))),
+        el("td", {}, when(order.dateCreated)),
+        el("td", { className: "num" }, money(order.total)))))));
+  });
+}
+
+function openOrder(id) {
+  return attempt(async () => {
+    const order = await api("/api/orders/" + enc(id));
+    const parties = Object.entries(order.parties).map(([role, party]) => [
+      el("dt", {}, words(role)),
+      el("dd", {}, party.id ? link(party.name, () => openParty(party.id)) : party.name)]);
+    show(orderDetail,
+      el("h2", {}, `${order.kind === "SALES" ? "Sales" : "Purchase"} order `,
+        el("span", { className: "badge" }, words(order.status))),
+      el("dl", {},
+        el("dt", {}, "Identifier"), el("dd", {}, el("code", {}, order.id)),
+        el("dt", {}, "Created"), el("dd", {}, when(order.dateCreated)),
+        el("dt", {}, "Sales channel"), el("dd", {}, order.salesChannel || "—"),
+        parties),
+      el("h3", {}, "Lines"),
+      el("table", {},
+        el("thead", {}, el("tr", {}, el("th", {}, "Line"), el("th", {}, "Product"), el("th", {}, "Description"),
+          el("th", { className: "num" }, "Ordered"), el("th", { className: "num" }, "Outstanding"),
+          el("th", { className: "num" }, "Unit price"))),
+        el("tbody", {}, order.lines.map(line => el("tr", {},
+          el("td", {}, line.id),
+          el("td", {}, link(line.productType, () => { selectTab("products"); openProduct(line.productType); })),
+          el("td", {}, line.description || "—"),
+          el("td", { className: "num" }, line.numberOrdered),
+          el("td", { className: "num" }, line.numberOutstanding),
+          el("td", { className: "num" }, money(line.unitPrice)))))),
+      el("div", { className: "totals" },
+        el("div", {}, "Total (with tax, after discounts)", el("strong", {}, money(order.total))),
+        el("div", {}, "Paid", el("strong", {}, money(order.amountPaid))),
+        el("div", {}, "Balance", el("strong", {}, balance(order)))),
+      el("p", { className: "muted" }, `Rounded to the currency's minor unit. Exact amounts from the API: total `,
+        el("code", {}, order.total ? order.total.amount : "—"), `, balance `,
+        el("code", {}, order.balance ? order.balance.amount : "—"), "."));
+    orderDetail.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
+// ---- products ----
+
+const productResults = document.getElementById("product-results");
+const productDetail = document.getElementById("product-detail");
+
+function searchProducts(by, value) {
+  const form = document.getElementById("product-search");
+  form.by.value = by;
+  form.value.value = value;
+  return attempt(async () => {
+    const types = await api("/api/products" + "?" + query({ [by]: value }));
+    if (types.length === 0) {
+      show(productResults, el("p", { className: "muted" }, "No product types found."));
+      return;
+    }
+    show(productResults, el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, "Name"), el("th", {}, "Identifier"), el("th", {}, "Description"))),
+      el("tbody", {}, types.map(type => el("tr", {},
+        el("td", {}, link(type.name, () => openProduct(type.id))),
+        el("td", {}, el("code", {}, type.id)),
+        el("td", {}, type.description || "—"))))));
+    if (types.length === 1) await openProduct(types[0].id);
+  });
+}
+
+// A rule is stored in reverse Polish notation (§12.6); show it the usual way round. A rule set holds when every rule
+// does, unless an override sets a rule's result.
+const SYMBOLS = { AND: "and", OR: "or", XOR: "xor", NOT: "not", EQUAL_TO: "=", NOT_EQUAL_TO: "≠",
+  GREATER_THAN: ">", LESS_THAN: "<", GREATER_THAN_OR_EQUAL_TO: "≥", LESS_THAN_OR_EQUAL_TO: "≤" };
+
+function infix(terms) {
+  const stack = [];
+  for (const term of terms) {
+    if (term.type === "operator") {
+      if (term.operator === "NOT") {
+        stack.push(`not ${stack.pop()}`);
+      } else {
+        const right = stack.pop();
+        const left = stack.pop();
+        const grouped = term.operator === "AND" || term.operator === "OR" || term.operator === "XOR";
+        stack.push(grouped ? `(${left} ${SYMBOLS[term.operator]} ${right})` : `${left} ${SYMBOLS[term.operator]} ${right}`);
+      }
+    } else if (term.type === "date") {
+      stack.push(when(term.value));
+    } else {
+      stack.push(term.type === "number" ? term.value : term.name);
+    }
+  }
+  return stack.join(" ").replace(/^\((.*)\)$/, "$1");
+}
+
+function ruleSet(rules) {
+  return el("div", {},
+    el("div", {}, el("strong", {}, rules.name)),
+    rules.rules.map(rule => el("div", {}, el("code", {}, infix(rule.terms)), " ",
+      el("span", { className: "muted" }, `(${rule.name})`))),
+    (rules.ruleOverrides || []).map(o => el("div", { className: "muted" },
+      `Override: ${o.ruleName} is ${o.override}${o.why ? ` — ${o.why}` : ""}`)));
+}
+
+function priceRows(prices) {
+  return el("table", {},
+    el("thead", {}, el("tr", {}, el("th", { className: "num" }, "Price"), el("th", {}, "Valid from"),
+      el("th", {}, "Valid to"), el("th", {}, "Applies when"))),
+    el("tbody", {}, prices.map(price => el("tr", {},
+      el("td", { className: "num" }, money(price.amount)),
+      el("td", {}, when(price.validFrom)),
+      el("td", {}, when(price.validTo)),
+      el("td", {}, price.preconditions
+        ? ruleSet(price.preconditions)
+        : el("span", { className: "muted" }, "always"))))));
+}
+
+function openProduct(id) {
+  return attempt(async () => {
+    const type = await api("/api/products/" + enc(id));
+    const quantity = el("input", { type: "number", min: "1", value: "12", "aria-label": "Quantity", size: "6" });
+    const quote = el("div");
+    const form = el("form", { className: "inline" }, "Ordering ", quantity, " ",
+      el("button", { className: "primary" }, "Quote"));
+    form.addEventListener("submit", e => { e.preventDefault(); quoteFor(type.id, quantity.value, quote); });
+    show(productDetail,
+      el("h2", {}, type.name),
+      el("dl", {},
+        el("dt", {}, "Identifier"), el("dd", {}, el("code", {}, type.id)),
+        el("dt", {}, "Description"), el("dd", {}, type.description || "—")),
+      el("h3", {}, "Every price"), priceRows(type.prices),
+      el("h3", {}, "Quote"),
+      el("p", { className: "muted" }, "The prices whose rules allow this quantity today, cheapest first."),
+      form, quote);
+    await quoteFor(type.id, quantity.value, quote);
+  });
+}
+
+function quoteFor(id, quantity, container) {
+  return attempt(async () => {
+    const prices = await api("/api/products/" + enc(id) + "/prices?" + query({ quantity }));
+    show(container, prices.length === 0
+      ? el("p", { className: "muted" }, "No price applies.")
+      : [el("p", {}, `Cheapest: `, el("strong", {}, money(prices[0].amount)), ` each`), priceRows(prices)]);
+  });
+}
+
+// ---- adding a party ----
+
+const addForm = document.getElementById("add-party");
+
+function showKindFields() {
+  for (const node of addForm.querySelectorAll("[data-for]")) {
+    node.hidden = node.dataset.for !== addForm.kind.value;
+  }
+}
+
+addForm.kind.addEventListener("change", showKindFields);
+addForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const blankIsAbsent = value => value.trim() === "" ? null : value.trim();
+  const person = addForm.kind.value === "PERSON";
+  const request = {
+    kind: addForm.kind.value,
+    givenName: person ? blankIsAbsent(addForm.givenName.value) : null,
+    familyName: person ? blankIsAbsent(addForm.familyName.value) : null,
+    name: person ? null : blankIsAbsent(addForm.name.value),
+    description: blankIsAbsent(addForm.description.value),
+  };
+  attempt(async () => {
+    const party = await api("/api/parties", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });
+    addForm.reset();
+    showKindFields();
+    selectTab("parties");
+    await searchParties(party.name);
+    say(`Added ${party.name}.`, "ok");
+  });
+});
+
+// ---- tabs and start-up ----
+
+function selectTab(name) {
+  for (const tab of document.querySelectorAll("nav [data-tab]")) {
+    tab.setAttribute("aria-selected", String(tab.dataset.tab === name));
+  }
+  for (const panel of document.querySelectorAll("[data-panel]")) {
+    panel.hidden = panel.dataset.panel !== name;
+  }
+}
+
+for (const tab of document.querySelectorAll("nav [data-tab]")) {
+  tab.addEventListener("click", () => selectTab(tab.dataset.tab));
+}
+
+document.getElementById("party-search").addEventListener("submit", e => {
+  e.preventDefault();
+  searchParties(e.target.name.value.trim());
+});
+document.getElementById("product-search").addEventListener("submit", e => {
+  e.preventDefault();
+  searchProducts(e.target.by.value, e.target.value.value.trim());
+});
+
+document.getElementById("party-examples").replaceChildren(...PARTY_EXAMPLES.map(name =>
+  el("button", { className: "chip", type: "button", onclick: () => searchParties(name) }, name)));
+document.getElementById("product-examples").replaceChildren(...PRODUCT_EXAMPLES.map(([by, value]) =>
+  el("button", { className: "chip", type: "button", onclick: () => searchProducts(by, value) }, value)));
+
+searchParties("Bob Jones");
+</script>
+</body>
+</html>

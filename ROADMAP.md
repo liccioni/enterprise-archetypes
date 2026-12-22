@@ -8,8 +8,8 @@ Tick items off as they land, so this file shows where the project stands.
 ## Status
 
 - **Current phase:** 7 (Extras) is complete. Phases 0–6 and every extra, 7a–7x, are done and on `main`
-  (7a–7c 2026-12-21; 7d–7x 2026-12-22). 7y closed Phase 7's open follow-ups (2026-12-22). No phase after 7 is
-  planned yet
+  (7a–7c 2026-12-21; 7d–7x 2026-12-22). 7y closed Phase 7's open follow-ups (2026-12-22). Phase 8, a demo page for
+  the Spring app, is built and on `main` (2026-12-22)
 - **Last updated:** 2026-12-22
 
 ## Ground rules for agents
@@ -269,6 +269,16 @@ Why this order: reading the chapters (2026-10-21) showed Party and PartyRelation
 chapters except a country code, and the book makes PartyRelationship's Rule hooks optional. Rule is nearly
 self-contained. Money is a kind of Quantity, so those two go together. Product, Order and Inventory depend on
 almost everything else, so they come last.
+
+## Phase 8: Demo page
+
+Plan: `docs/superpowers/plans/2026-12-22-phase-8-demo-page.md` (asked for, built and committed 2026-12-22).
+
+- [x] One static page, `example-spring/src/main/resources/static/index.html`, over the existing `/api`: parties and
+      their orders, order detail, product prices and quotes, adding a party. No framework or build step.
+- To demo: `./gradlew :example-spring:bootRun --args='--spring.profiles.active=dev'`, then open
+  `http://127.0.0.1:8080/` (the page) and `http://127.0.0.1:8080/h2-console` (JDBC URL `jdbc:h2:mem:archetypes`).
+  `./gradlew :example-terminal:run` tells the same story in the terminal.
 
 ## Java approach *(proposed)*
 
