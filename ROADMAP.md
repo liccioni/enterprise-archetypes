@@ -184,6 +184,9 @@ first. Each is labelled where it goes beyond the book.
       `docs/superpowers/plans/2026-12-22-phase-7l-catalog-search.md` (built, reviewed and committed 2026-12-22).
       `findProductTypeByProductFeatureType` and `...AndPrice` with a `PriceRange`, on both catalogs; matching rules
       are extensions (the book names the finders only); preconditions aren't evaluated
+- [x] 7p: ExchangeRateType (§11.8.1–11.8.2), plan
+      `docs/superpowers/plans/2026-12-22-phase-7p-exchange-rate-type.md` (built, reviewed and committed 2026-12-22).
+      Typed rates with applicability rules; money may now depend on rule (acyclic)
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and

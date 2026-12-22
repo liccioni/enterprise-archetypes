@@ -7,9 +7,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.archetypes.common.IsoCountryCode;
 import dev.archetypes.common.ValidityPeriod;
+import dev.archetypes.rule.Rule;
+import dev.archetypes.rule.RuleContext;
+import dev.archetypes.rule.RuleSet;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.NoSuchElementException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -103,5 +107,114 @@ class CurrencyConverterTest {
         assertThatThrownBy(() -> new ExchangeRate(EUR, USD, BigDecimal.ONE, null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("validity");
+    }
+
+    private static final ExchangeRateType BANK = new ExchangeRateType("bank", "for banks", ValidityPeriod.ALWAYS,
+            List.of(RuleSet.of("banks", Rule.builder("isBank").proposition("partyIsBank").build())));
+    private static final ExchangeRateType PROMO =
+            new ExchangeRateType("promo", null, ValidityPeriod.between(JAN, FEB), List.of());
+
+    private static ExchangeRate eurUsd(String rate, ValidityPeriod validity, String type) {
+        return new ExchangeRate(EUR, USD, new BigDecimal(rate), validity, type);
+    }
+
+    private static RuleContext party(boolean bank) {
+        return RuleContext.named("party").withProposition("partyIsBank", bank);
+    }
+
+    private static CurrencyConverter withTypes() {
+        CurrencyConverter converter = new InMemoryCurrencyConverter();
+        converter.addExchangeRateType(BANK);
+        converter.addExchangeRateType(PROMO);
+        return converter;
+    }
+
+    @Test
+    @DisplayName("§11.8.2 the converter keeps exchange rate types, one per identifier")
+    void keepsTypes() {
+        CurrencyConverter converter = withTypes();
+        assertThat(converter.exchangeRateTypes()).containsExactly(BANK, PROMO);
+        assertThat(converter.findExchangeRateType("bank")).contains(BANK);
+        assertThat(converter.findExchangeRateType("retail")).isEmpty();
+        assertThatThrownBy(() -> converter.addExchangeRateType(ExchangeRateType.of("bank")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageStartingWith("§11.8.2");
+        assertThatThrownBy(() -> converter.addExchangeRateType(null))
+                .isInstanceOf(NullPointerException.class).hasMessage("type");
+        assertThatThrownBy(() -> converter.findExchangeRateType(null))
+                .isInstanceOf(NullPointerException.class).hasMessage("identifier");
+    }
+
+    @Test
+    @DisplayName("§11.8.2 a rate's type must be one the converter keeps")
+    void unknownType() {
+        CurrencyConverter converter = new InMemoryCurrencyConverter();
+        assertThatThrownBy(() -> converter.addExchangeRate(eurUsd("0.87", ValidityPeriod.ALWAYS, "bank")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageStartingWith("§11.8.2");
+    }
+
+    @Test
+    @DisplayName("§11.8.1 rates of different types for one pair may overlap; rates of one type may not")
+    void overlapPerType() {
+        CurrencyConverter converter = withTypes();
+        ExchangeRate standard = eurUsd("0.86", ValidityPeriod.ALWAYS);
+        ExchangeRate bank = eurUsd("0.87", ValidityPeriod.ALWAYS, "bank");
+        ExchangeRate promo = eurUsd("0.88", ValidityPeriod.between(JAN, FEB), "promo");
+        converter.addExchangeRate(standard);
+        converter.addExchangeRate(bank);
+        converter.addExchangeRate(promo);
+        assertThatThrownBy(() -> converter.addExchangeRate(eurUsd("0.9", ValidityPeriod.from(FEB), "bank")))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(converter.exchangeRateAt(EUR, USD, JAN)).contains(standard);
+        assertThat(converter.exchangeRates(EUR, USD, ValidityPeriod.ALWAYS)).containsExactly(standard);
+        assertThat(converter.exchangeRateAt(EUR, USD, "bank", JAN)).contains(bank);
+        assertThat(converter.exchangeRateAt(EUR, USD, null, JAN)).contains(standard);
+        assertThat(converter.exchangeRates(EUR, USD, "promo", ValidityPeriod.ALWAYS)).containsExactly(promo);
+        assertThat(converter.exchangeRates(EUR, USD, "promo", ValidityPeriod.from(FEB))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("§11.8.1 the applicable rates are those whose type is in force and whose rules hold")
+    void applicableRates() {
+        CurrencyConverter converter = withTypes();
+        ExchangeRate standard = eurUsd("0.86", ValidityPeriod.ALWAYS);
+        ExchangeRate bank = eurUsd("0.87", ValidityPeriod.ALWAYS, "bank");
+        ExchangeRate promo = eurUsd("0.88", ValidityPeriod.ALWAYS, "promo");
+        converter.addExchangeRate(standard);
+        converter.addExchangeRate(promo);
+        converter.addExchangeRate(bank);
+        Instant midJanuary = Instant.parse("2026-01-15T00:00:00Z");
+
+        assertThat(converter.applicableExchangeRates(EUR, USD, midJanuary, party(true)))
+                .containsExactly(bank, promo, standard);
+        assertThat(converter.applicableExchangeRates(EUR, USD, midJanuary, party(false)))
+                .containsExactly(promo, standard);
+        assertThat(converter.applicableExchangeRates(EUR, USD, FEB, party(false))).containsExactly(standard);
+        assertThat(converter.applicableExchangeRates(USD, EUR, FEB, party(true))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("§11.8.1 a typed rate is only applicable while the rate itself is valid")
+    void applicableNeedsValidRate() {
+        CurrencyConverter converter = withTypes();
+        ExchangeRate bank = eurUsd("0.87", ValidityPeriod.from(FEB), "bank");
+        converter.addExchangeRate(bank);
+        assertThat(converter.applicableExchangeRates(EUR, USD, JAN, party(true))).isEmpty();
+        assertThat(converter.applicableExchangeRates(EUR, USD, FEB, party(true))).containsExactly(bank);
+    }
+
+    @Test
+    @DisplayName("§11.8.1 a missing fact in the context is an error, not a refusal")
+    void applicableMissingFact() {
+        CurrencyConverter converter = withTypes();
+        converter.addExchangeRate(eurUsd("0.87", ValidityPeriod.ALWAYS, "bank"));
+        assertThatThrownBy(() -> converter.applicableExchangeRates(EUR, USD, JAN, RuleContext.named("empty")))
+                .isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> converter.applicableExchangeRates(USD, EUR, JAN, RuleContext.named("empty")))
+                .isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> converter.applicableExchangeRates(EUR, USD, JAN, null))
+                .isInstanceOf(NullPointerException.class).hasMessage("context");
+        assertThatThrownBy(() -> converter.applicableExchangeRates(EUR, USD, null, party(true)))
+                .isInstanceOf(NullPointerException.class).hasMessage("at");
     }
 }
