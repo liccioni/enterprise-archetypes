@@ -211,6 +211,9 @@ first. Each is labelled where it goes beyond the book.
       `docs/superpowers/plans/2026-12-22-phase-7w-signature-authentication.md` (built, reviewed and committed
       2026-12-22). The Spring app's `AppAuthentication` round-trips in order authorizations and rule overrides;
       no secrets are stored
+- [x] 7j: service inventory and the capacity manager (§8.6–8.7), plan
+      `docs/superpowers/plans/2026-12-22-phase-7j-service-inventory.md` (built, reviewed and committed 2026-12-22).
+      `ServiceInventoryEntry`, `CapacityManager`, period and available-slot queries on `Inventory`
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and

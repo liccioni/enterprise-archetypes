@@ -8,6 +8,7 @@ import dev.archetypes.product.ProductIdentifier;
 import dev.archetypes.product.ProductInstance;
 import dev.archetypes.product.ProductType;
 import dev.archetypes.product.SerialNumber;
+import dev.archetypes.product.ServiceInstance;
 import dev.archetypes.rule.RuleContext;
 import java.time.Instant;
 import java.util.List;
@@ -29,10 +30,21 @@ import java.util.Optional;
  * <p>An entry is linked to the purchase orders bringing more of its type (§8.5). It holds their identifiers, not the
  * orders, since an order changes with every receipt; the queries that need an order's current state take the
  * {@link OrderManager} that keeps it.
+ *
+ * <p>An entry is for goods or for a service (§8.6), never both. A service's deliveries are stocked as their product
+ * instances, so reservations work as for goods, and the inventory also keeps each delivery's current
+ * {@link ServiceInstance}, with its status and scheduled times, under the same serial number. Only a SCHEDULED
+ * delivery can be reserved, and only when the entry's {@link CapacityManager} releases it at the time of reserving.
+ * A type's kind is settled by the first entry for it: a plain {@link ProductInstance} of a service's product type
+ * added before any service entry exists creates an entry for goods, and the type then can't hold deliveries.
  */
 public interface Inventory {
 
-    /** Adds an entry, or replaces the policies of the entry for the same product type, keeping its stock. */
+    /**
+     * Adds an entry, or replaces the policies of the entry for the same product type, keeping its stock.
+     *
+     * @throws IllegalArgumentException (§8.6) if the type has a service entry
+     */
     void addInventoryEntry(InventoryEntry entry);
 
     /**
@@ -54,7 +66,8 @@ public interface Inventory {
      * Puts {@code instance} in stock as arriving at {@code at}, creating an entry with no policies if its type has
      * none (Table 8.2), then serves the waiting list; a reservation made then is actioned at {@code at}.
      *
-     * @throws IllegalArgumentException (§8.9) if the instance has no serial number, or one already in stock
+     * @throws IllegalArgumentException (§8.9) if the instance has no serial number, or one already in stock; (§8.6)
+     *     if its type has a service entry, whose deliveries are added by {@link #addServiceInstance}
      */
     void addProductInstance(ProductInstance instance, Instant at);
 
@@ -69,7 +82,10 @@ public interface Inventory {
     /** The instances of {@code product} in stock, oldest arrival first. */
     List<ProductInstance> productInstances(ProductIdentifier product);
 
-    /** How many instances of {@code product} are in stock and unreserved. */
+    /**
+     * How many instances of {@code product} are in stock and unreserved; for a service, SCHEDULED deliveries only,
+     * whether or not the capacity manager would release them (see {@link #availableServiceInstances}).
+     */
     int numberAvailable(ProductIdentifier product);
 
     /** How many instances of {@code product} are in stock and reserved. */
@@ -123,7 +139,10 @@ public interface Inventory {
     List<ReservationRequest> waitingList();
 
     /**
-     * Whether an instance in stock is reserved (§8.9).
+     * Whether an instance in stock is reserved (§8.9). For a delivery this says only whether a reservation holds it:
+     * ReservationStatus's two values don't say whether it can be sold, which for a service also depends on its delivery
+     * status and the capacity manager ({@link #numberAvailable}, {@link #availableServiceInstances}); so an
+     * unreserved delivery that is executing, completed or cancelled is AVAILABLE here but can't be reserved.
      *
      * @throws java.util.NoSuchElementException if no instance with that serial number is in stock
      */
@@ -170,4 +189,59 @@ public interface Inventory {
      * @throws IllegalArgumentException if {@code context} holds a fact the policy's context or the inventory supplies
      */
     boolean needsRestock(ProductIdentifier product, RuleContext context, OrderManager orders);
+
+    // ---- services (§8.6–8.7) ----
+
+    /**
+     * Adds a service entry, or replaces the service type, policies and capacity manager of the entry for the same
+     * type, keeping its stock.
+     *
+     * @throws IllegalArgumentException (§8.6) if the type has an entry for goods
+     */
+    void addServiceInventoryEntry(ServiceInventoryEntry entry);
+
+    /** The service entry for {@code product}; empty if it has none or its entry is for goods. */
+    Optional<ServiceInventoryEntry> findServiceInventoryEntry(ProductIdentifier product);
+
+    /**
+     * Puts a scheduled delivery in stock as arriving at {@code at}, creating a service entry with no policies if its
+     * type has none (Table 8.2), then serves the waiting list, as {@link #addProductInstance} does.
+     *
+     * @throws IllegalArgumentException (§8.6) if the delivery isn't SCHEDULED or its type has an entry for goods;
+     *     (§8.9) if its serial number is already in stock
+     */
+    void addServiceInstance(ServiceInstance serviceInstance, Instant at);
+
+    /**
+     * Replaces the delivery in stock with the same serial number by {@code serviceInstance}, a copy made by one of
+     * its lifecycle operations (§7.26). A reservation on it stays.
+     *
+     * @throws java.util.NoSuchElementException if no delivery with that serial number is in stock
+     * @throws IllegalArgumentException if the copy is of another service type, or (§8.6) wraps a product instance
+     *     differing from the stored one in any field
+     * @throws dev.archetypes.common.RuleViolationException (§7.26) if Figure 7.25 can't reach the copy's status from
+     *     the stored one, or a copy that isn't SCHEDULED changes the scheduled times
+     */
+    void updateServiceInstance(ServiceInstance serviceInstance);
+
+    /** The current delivery in stock with {@code serialNumber}; empty if there is none, or it is goods. */
+    Optional<ServiceInstance> findServiceInstance(SerialNumber serialNumber);
+
+    /** The deliveries of {@code product} in stock, oldest arrival first; empty for goods. */
+    List<ServiceInstance> serviceInstances(ProductIdentifier product);
+
+    /**
+     * The deliveries of {@code product} in stock whose time overlaps {@code period}, oldest arrival first: the book's
+     * {@code getProductInstances(start, end)}. A delivery's time is its scheduled slot if it has both scheduled
+     * times, its one scheduled time if it has one, and otherwise when it was actually delivered (from its start on,
+     * if still executing); a walk-in with no scheduled times that hasn't started matches no period.
+     */
+    List<ServiceInstance> serviceInstances(ProductIdentifier product, ValidityPeriod period);
+
+    /**
+     * The slots of {@code product} on sale at {@code at}: the deliveries {@link #serviceInstances(ProductIdentifier,
+     * ValidityPeriod)} finds that are SCHEDULED, unreserved, and released by the entry's capacity manager at
+     * {@code at} (§8.7).
+     */
+    List<ServiceInstance> availableServiceInstances(ProductIdentifier product, ValidityPeriod period, Instant at);
 }
