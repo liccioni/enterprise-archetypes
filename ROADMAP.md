@@ -227,6 +227,9 @@ first. Each is labelled where it goes beyond the book.
 - [x] 7v (part 2): CRM on JPA, plan `docs/superpowers/plans/2026-12-22-phase-7v2-jpa-crm.md` (built, reviewed and
       committed 2026-12-22). One row per case with its tree as JSON; single writer assumed; identifiers over 100
       characters fail at the database (as in parts 1 and 7u)
+- [x] 7x: web endpoints and the H2 console, plan `docs/superpowers/plans/2026-12-22-phase-7x-web-endpoints.md` (built,
+      reviewed and committed 2026-12-22). Eight endpoints under `/api` (one write: adding a party); console only
+      under the `dev` profile on 127.0.0.1; no Spring Security (a localhost example)
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and

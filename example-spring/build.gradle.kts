@@ -21,11 +21,17 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jackson")
     // Flyway builds the schema from src/main/resources/db/migration; Boot 4 ships its auto-configuration in this starter.
     implementation("org.springframework.boot:spring-boot-starter-flyway")
+    // Boot 4 names the servlet web stack "webmvc"; it brings embedded Tomcat and Jackson 3 message conversion.
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    // Boot 4 moved the H2 console's auto-configuration into its own module; it stays off unless the dev profile is on.
+    implementation("org.springframework.boot:spring-boot-h2console")
     runtimeOnly("com.h2database:h2")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     // Boot 4 ships each test slice in its own module; this one has @DataJpaTest.
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
+    // ...and this one has MockMvc (@AutoConfigureMockMvc, MockMvcTester).
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
