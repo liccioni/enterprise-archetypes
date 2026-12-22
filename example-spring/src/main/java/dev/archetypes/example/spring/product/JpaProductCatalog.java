@@ -1,15 +1,21 @@
 package dev.archetypes.example.spring.product;
 
 import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.money.Money;
 import dev.archetypes.product.CatalogEntry;
+import dev.archetypes.product.PriceRange;
 import dev.archetypes.product.ProductCatalog;
+import dev.archetypes.product.ProductFeatureType;
 import dev.archetypes.product.ProductIdentifier;
 import dev.archetypes.product.ProductType;
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
  * replacing its stored version. *
  * <p>Known gaps against the in-memory manager: name matching runs in SQL, so it can differ from Java's
  * {@code equalsIgnoreCase} for a few Unicode names (final sigma, dotted capital I, ß); and insertion order comes from a
- * {@code seq} column read and incremented without locking, so like the in-memory manager it assumes one writer.
+ * {@code seq} column read and incremented without locking, so like the in-memory manager it assumes one writer. The
+ * feature and price finders load every type and filter in Java, with the same {@code ProductType} rules the in-memory
+ * manager uses, rather than in SQL.
  */
 @Component
 @Transactional
@@ -118,6 +126,23 @@ public class JpaProductCatalog implements ProductCatalog {
 
     @Override
     @Transactional(readOnly = true)
+    public List<ProductType> findProductTypeByProductFeatureType(Collection<ProductFeatureType> features) {
+        Objects.requireNonNull(features, "features");
+        return allTypes().filter(type -> type.offers(features)).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductType> findProductTypeByProductFeatureTypeAndPrice(
+            Collection<ProductFeatureType> features, Money minimum, Money maximum, Instant at) {
+        Objects.requireNonNull(features, "features");
+        PriceRange range = new PriceRange(minimum, maximum);
+        Objects.requireNonNull(at, "at");
+        return allTypes().filter(type -> type.offers(features) && type.hasPriceIn(range, at)).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<CatalogEntry> findEntry(String catalogIdentifier) {
         Objects.requireNonNull(catalogIdentifier, "catalogIdentifier");
         return entries.findById(catalogIdentifier).map(ProductMapper::toCatalogEntry);
@@ -141,6 +166,10 @@ public class JpaProductCatalog implements ProductCatalog {
                 .map(id -> types.findById(id).orElseThrow())
                 .map(this::toProductType)
                 .toList();
+    }
+
+    private Stream<ProductType> allTypes() {
+        return types.findAllByOrderBySeq().stream().map(this::toProductType);
     }
 
     private ProductType toProductType(ProductTypeEntity entity) {

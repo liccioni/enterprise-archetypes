@@ -5,6 +5,8 @@ import dev.archetypes.money.Currency;
 import dev.archetypes.rule.RuleContext;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -87,6 +89,33 @@ public record ProductType(
         return Stream.concat(mandatoryFeatures.stream(), optionalFeatures.stream())
                 .filter(feature -> feature.name().equals(name))
                 .findFirst();
+    }
+
+    /**
+     * Whether this type can be had with every one of {@code wanted} (§7.11). A wanted feature lists the values a
+     * customer would accept; it is offered when a mandatory or optional feature of the same name can take at least one
+     * of them. Descriptions are ignored. Two wanted features with the same name must both be offered. Nothing wanted is
+     * always offered.
+     */
+    public boolean offers(Collection<ProductFeatureType> wanted) {
+        Objects.requireNonNull(wanted, "wanted");
+        wanted.forEach(want -> Objects.requireNonNull(want, "wanted"));
+        return wanted.stream().allMatch(want -> featureType(want.name())
+                .filter(own -> !Collections.disjoint(own.possibleValues(), want.possibleValues()))
+                .isPresent());
+    }
+
+    /**
+     * Whether one of this type's prices valid at {@code at} lies in {@code range} (§7.11). Preconditions are not
+     * evaluated: they need the customer's situation, which comes later (§7.22.2). A type priced in another currency
+     * than the range is never in it.
+     */
+    public boolean hasPriceIn(PriceRange range, Instant at) {
+        Objects.requireNonNull(range, "range");
+        Objects.requireNonNull(at, "at");
+        return prices.stream()
+                .filter(price -> price.validity().contains(at))
+                .anyMatch(price -> range.contains(price.amount()));
     }
 
     @Override

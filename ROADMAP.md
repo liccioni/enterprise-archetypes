@@ -180,6 +180,10 @@ first. Each is labelled where it goes beyond the book.
       `docs/superpowers/plans/2026-12-22-phase-7i-services.md` (built, reviewed and committed 2026-12-22).
       `ServiceType` and `ServiceInstance` wrap the product records; `ServiceDeliveryStatus`; schedule, reschedule,
       execute, complete and cancel return copies, and undrawn transitions are refused
+- [x] 7l: catalog search by feature and price range (§7.11), plan
+      `docs/superpowers/plans/2026-12-22-phase-7l-catalog-search.md` (built, reviewed and committed 2026-12-22).
+      `findProductTypeByProductFeatureType` and `...AndPrice` with a `PriceRange`, on both catalogs; matching rules
+      are extensions (the book names the finders only); preconditions aren't evaluated
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and

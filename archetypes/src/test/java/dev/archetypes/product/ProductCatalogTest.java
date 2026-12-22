@@ -1,9 +1,15 @@
 package dev.archetypes.product;
 
+import static dev.archetypes.product.PriceTest.EUR;
 import static dev.archetypes.product.PriceTest.gbp;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.archetypes.common.ValidityPeriod;
+import dev.archetypes.money.Money;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
@@ -132,5 +138,92 @@ class ProductCatalogTest {
         assertThat(catalog.findEntry("WIDGET-1").orElseThrow().products()).containsExactly(widget.id());
         assertThat(catalog.findEntry("BAYER")).isEmpty();
         assertThat(catalog.findEntry("ASPIRIN-300").orElseThrow().products()).containsExactly(ownBrandAspirin.id());
+    }
+
+    static final ProductFeatureType UPHOLSTERY =
+            new ProductFeatureType("upholstery colour", null, Set.of("sand", "black", "red"));
+    static final ProductFeatureType LEGS = new ProductFeatureType("legs", null, Set.of("birch", "aluminum"));
+
+    static ProductType sofa(String id, ProductFeatureType colour, List<Price> prices) {
+        return new ProductType(new ProductIdentifier(id), "Sofa", null, List.of(colour), List.of(LEGS), prices);
+    }
+
+    @Test
+    @DisplayName("§7.11 finding types by wanted features, in insertion order")
+    void findByFeatures() {
+        ProductType black = sofa("SOFA-BLACK", new ProductFeatureType("upholstery colour", null, Set.of("black")),
+                List.of(new Price(gbp("499.00"))));
+        ProductType any = sofa("SOFA-ANY", UPHOLSTERY, List.of(new Price(gbp("599.00"))));
+        catalog.addProductType(black);
+        catalog.addProductType(bayerAspirin);
+        catalog.addProductType(any);
+
+        ProductFeatureType blackOrRed = new ProductFeatureType("upholstery colour", null, Set.of("black", "red"));
+        ProductFeatureType red = new ProductFeatureType("upholstery colour", null, Set.of("red"));
+        ProductFeatureType birch = new ProductFeatureType("legs", null, Set.of("birch"));
+
+        assertThat(catalog.findProductTypeByProductFeatureType(List.of(blackOrRed, birch))).containsExactly(black, any);
+        assertThat(catalog.findProductTypeByProductFeatureType(Set.of(red))).containsExactly(any);
+        assertThat(catalog.findProductTypeByProductFeatureType(List.of())).containsExactly(black, bayerAspirin, any);
+        assertThatThrownBy(() -> catalog.findProductTypeByProductFeatureType(null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> catalog.findProductTypeByProductFeatureType(Arrays.asList(red, null)))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("wanted");
+        ProductFeatureType sand = new ProductFeatureType("upholstery colour", null, Set.of("sand"));
+        assertThat(catalog.findProductTypeByProductFeatureType(List.of(red, sand))).as("same name, both required")
+                .containsExactly(any);
+        assertThat(catalog.findProductTypeByProductFeatureType(List.of(blackOrRed, new ProductFeatureType(
+                "upholstery colour", null, Set.of("black"))))).containsExactly(black, any);
+    }
+
+    @Test
+    @DisplayName("§7.11 finding types by wanted features and a price range valid at a time")
+    void findByFeaturesAndPrice() {
+        Instant now = Instant.parse("2026-07-01T12:00:00Z");
+        Price sale = new Price(gbp("399.00"), ValidityPeriod.between(
+                Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-02-01T00:00:00Z")), null);
+        ProductType cheap = sofa("SOFA-CHEAP", UPHOLSTERY, List.of(new Price(gbp("450.00"))));
+        ProductType dear = sofa("SOFA-DEAR", UPHOLSTERY, List.of(new Price(gbp("899.00")), sale));
+        ProductType euro = sofa("SOFA-EURO", UPHOLSTERY, List.of(new Price(new Money(new BigDecimal("450.00"), EUR))));
+        catalog.addProductType(cheap);
+        catalog.addProductType(dear);
+        catalog.addProductType(euro);
+        catalog.addProductType(bayerAspirin);
+        ProductType volume = sofa("SOFA-VOLUME", UPHOLSTERY, List.of(new Price(gbp("899.00")),
+                new Price(gbp("420.00"), ValidityPeriod.ALWAYS, PriceTest.VOLUME)));
+        catalog.addProductType(volume);
+        ProductFeatureType red = new ProductFeatureType("upholstery colour", null, Set.of("red"));
+
+        assertThat(catalog.findProductTypeByProductFeatureTypeAndPrice(List.of(red), gbp("300.00"), gbp("500.00"), now))
+                .as("the volume price's preconditions aren't evaluated").containsExactly(cheap, volume);
+        assertThat(catalog.findProductTypeByProductFeatureTypeAndPrice(List.of(red), gbp("300.00"), gbp("500.00"),
+                Instant.parse("2026-01-15T00:00:00Z"))).containsExactly(cheap, dear, volume);
+        assertThat(catalog.findProductTypeByProductFeatureTypeAndPrice(List.of(), gbp("0.00"), gbp("1000.00"), now))
+                .containsExactly(cheap, dear, bayerAspirin, volume);
+        assertThatThrownBy(() -> catalog.findProductTypeByProductFeatureTypeAndPrice(
+                List.of(), gbp("2.00"), gbp("1.00"), now))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("§7.11");
+        assertThatThrownBy(() -> catalog.findProductTypeByProductFeatureTypeAndPrice(
+                List.of(), gbp("1.00"), new Money(BigDecimal.TEN, EUR), now))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("§7.11");
+    }
+
+    @Test
+    @DisplayName("§7.11 an empty catalog still checks the price range")
+    void emptyCatalogChecksRange() {
+        Instant now = Instant.parse("2026-07-01T12:00:00Z");
+        assertThatThrownBy(() -> catalog.findProductTypeByProductFeatureTypeAndPrice(
+                List.of(), gbp("2.00"), gbp("1.00"), now))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("§7.11");
+        assertThatThrownBy(() -> catalog.findProductTypeByProductFeatureTypeAndPrice(
+                null, gbp("1.00"), gbp("2.00"), now))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> catalog.findProductTypeByProductFeatureTypeAndPrice(
+                List.of(), gbp("1.00"), gbp("2.00"), null))
+                .isInstanceOf(NullPointerException.class);
     }
 }

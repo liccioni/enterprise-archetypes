@@ -11,4 +11,6 @@ interface ProductTypeRepository extends JpaRepository<ProductTypeEntity, String>
     long lastSeq();
 
     List<ProductTypeEntity> findByNameIgnoreCaseOrderBySeq(String name);
+
+    List<ProductTypeEntity> findAllByOrderBySeq();
 }

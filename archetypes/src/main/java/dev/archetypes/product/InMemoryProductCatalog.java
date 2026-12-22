@@ -1,6 +1,9 @@
 package dev.archetypes.product;
 
+import dev.archetypes.money.Money;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -103,6 +106,23 @@ public final class InMemoryProductCatalog implements ProductCatalog {
                 .filter(entry -> entry.categories().contains(category))
                 .flatMap(entry -> typesOf(entry).stream())
                 .distinct()
+                .toList();
+    }
+
+    @Override
+    public List<ProductType> findProductTypeByProductFeatureType(Collection<ProductFeatureType> features) {
+        Objects.requireNonNull(features, "features");
+        return types.values().stream().filter(type -> type.offers(features)).toList();
+    }
+
+    @Override
+    public List<ProductType> findProductTypeByProductFeatureTypeAndPrice(
+            Collection<ProductFeatureType> features, Money minimum, Money maximum, Instant at) {
+        Objects.requireNonNull(features, "features");
+        PriceRange range = new PriceRange(minimum, maximum);
+        Objects.requireNonNull(at, "at");
+        return types.values().stream()
+                .filter(type -> type.offers(features) && type.hasPriceIn(range, at))
                 .toList();
     }
 
