@@ -72,3 +72,15 @@ jib {
         creationTime = "USE_CURRENT_TIMESTAMP"
     }
 }
+
+// What /api/about reports: Boot writes META-INF/build-info.properties with the project's version and the commit,
+// which GitHub Actions gives as GITHUB_SHA ("local" elsewhere). No build time, so an unchanged build stays
+// up to date; the page shows when the running instance started instead.
+springBoot {
+    buildInfo {
+        excludes = setOf("time")
+        properties {
+            additional.put("commit", providers.environmentVariable("GITHUB_SHA").map { it.take(12) }.orElse("local"))
+        }
+    }
+}

@@ -54,6 +54,7 @@
   #status.error { color: var(--bad); }
   #status.ok { color: var(--good); }
   [hidden] { display: none !important; }
+  footer { max-width: 960px; margin: 0 auto 24px; padding: 0 24px; color: var(--muted); font-size: 12px; }
 </style>
 </head>
 <body>
@@ -155,6 +156,7 @@
     </section>
   </div>
 </main>
+<footer id="about"></footer>
 
 <script>
 "use strict";
@@ -620,6 +622,11 @@ document.getElementById("party-examples").replaceChildren(...PARTY_EXAMPLES.map(
   el("button", { className: "chip", type: "button", onclick: () => searchParties(name) }, name)));
 document.getElementById("product-examples").replaceChildren(...PRODUCT_EXAMPLES.map(([by, value]) =>
   el("button", { className: "chip", type: "button", onclick: () => searchProducts(by, value) }, value)));
+
+// What is running, so a deploy can be checked here: version, the commit it was built from, and when it started.
+api("/api/about").then(about => document.getElementById("about").replaceChildren(
+  `Version ${about.version} · commit `, el("code", {}, about.commit), ` · running since ${when(about.startedAt)}`))
+  .catch(() => {});
 
 searchParties("Bob Jones");
 </script>
