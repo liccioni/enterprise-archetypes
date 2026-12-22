@@ -12,12 +12,20 @@ Tick items off as they land, so this file shows where the project stands.
   the Spring app, is on `main` (2026-12-22). Phase 9, end-to-end Cucumber scenarios over the API and database, is
   complete and on `main` (2026-12-22). Phase 10, the order flow on the demo page, is complete and on `main`
   (2026-12-22)
+- **Released:** v0.1.1 (2026-12-22), the first release. Releases are cut by release-please (see "Releases")
+- **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
+  `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
+- **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
+  for the GitHub Actions
+- **Next:** nothing planned. Open ideas: a real database instead of in-memory H2 on Render, and a CHANGELOG entry
+  for 0.1.0 (its compare link in v0.1.1's entry is broken, as no v0.1.0 tag exists)
 - **Last updated:** 2026-12-22
 
 ## Ground rules for agents
 
 - **Design first.** No scaffolding or code until the user approves the written design (Phase 0).
-- **Git:** commit only when the user asks. Never push to `main`; use a feature branch and a PR once a remote exists.
+- **Git:** commit only when the user asks. Never push to `main`; use a feature branch and a PR, merged by rebase.
+  Every commit message starts with a Conventional Commit type (`feat:`, `fix:`, `docs:`…): it sets the next version.
 - **The book is copyrighted.** Read the chapters to get each model and its rules right, and write tests from
   them, but don't copy long passages into code, comments, docs or chat. Where to find it is in the agent memory
   and the session note; ask the user if you can't find it. Reading it in place triggers a macOS privacy prompt
@@ -330,19 +338,12 @@ linux/arm64, running as uid 1000 and recording the widget sale on start (its H2 
   `./gradlew --stop` and run again from a shell
 - Checked: starts in about 6 s and uses about 310 MB under a 512 MB limit, so it fits a free-tier machine
 - Published by GitHub Actions (`.github/workflows/build.yml`): every push and pull request is built and tested; a
-  push to `main` also pushes `ghcr.io/<owner>/archetypes-example` (tags `latest` and the commit) with the workflow's
-  own token, then calls the `RENDER_DEPLOY_HOOK` secret if it is set. The app listens on `PORT` when a host such as
-  Render sets it, otherwise 8080. A new GHCR package is private: make it public, or give Render registry credentials
+  push to `main` also pushes `ghcr.io/<owner>/archetypes-example` (tags `latest`, the commit and, on a release, the
+  version) with the workflow's own token, then calls the `RENDER_DEPLOY_HOOK` secret if it is set. The app listens on
+  `PORT` when a host such as Render sets it, otherwise 8080. The package `ghcr.io/liccioni/archetypes-example` is
+  public, so Render pulls it without credentials
 - Known: Jib's task calls `Task.project` at execution time, which Gradle 9.9 warns will fail in Gradle 10; it's
   inside the plugin, so it waits on a Jib release
-
-## Java approach *(proposed)*
-
-- Records for immutable values (Money, Quantity, identifiers); `BigDecimal` for exact amounts
-- Sealed interfaces for closed variants (e.g. Party → Person | Organization)
-- Interfaces/abstract classes where the book expects domain-specific adaptation
-- Unit tests derived from each chapter's model and rules
-- No framework annotations in the library; types must be easy to rebuild from stored fields
 
 ## Releases (2026-12-22)
 
@@ -352,3 +353,11 @@ minor, and `feat!:` or a `BREAKING CHANGE:` footer a breaking change (a minor bu
 release-please keeps a release PR open on main that sets the next version in `version.txt` and updates
 `CHANGELOG.md`; merging it tags `vX.Y.Z`, creates a GitHub release and tags that build's image `X.Y.Z` too. Gradle
 reads the version from `version.txt`, and the demo page's footer shows it.
+
+## Java approach *(proposed)*
+
+- Records for immutable values (Money, Quantity, identifiers); `BigDecimal` for exact amounts
+- Sealed interfaces for closed variants (e.g. Party → Person | Organization)
+- Interfaces/abstract classes where the book expects domain-specific adaptation
+- Unit tests derived from each chapter's model and rules
+- No framework annotations in the library; types must be easy to rebuild from stored fields
