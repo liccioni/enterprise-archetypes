@@ -60,7 +60,7 @@ class DemoPageTest {
             called.add(matcher.group(1));
         }
 
-        assertThat(called).containsExactlyInAnyOrder("/api/parties", "/api/parties/", "/api/orders",
+        assertThat(called).containsExactlyInAnyOrder("/api/about", "/api/parties", "/api/parties/", "/api/orders",
                 "/api/orders/", "/api/products", "/api/products/");
         String acme = URLEncoder.encode("Acme Ltd", StandardCharsets.UTF_8);
         assertThat(get("/api/parties?name=" + acme).body()).contains("\"name\":\"Acme Ltd\"");
