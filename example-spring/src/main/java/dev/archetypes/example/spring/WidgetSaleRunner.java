@@ -90,8 +90,11 @@ public class WidgetSaleRunner implements CommandLineRunner {
                                 "S1 2AB", IsoCountryCode.of("GB")), Set.of("head office")),
                         new AddressProperties(new EmailAddress("hello@acme.example"), Set.of("enquiries"))));
         Person bob = new Person(PartyIdentifier.random(), PersonName.of("Bob", "Jones"), List.of(), IsoGender.MALE,
-                null, null, List.of(), List.of(new AddressProperties(
-                        new TelecomAddress("44", "0", "161", "4960123", null, "landline"), Set.of("home"))));
+                null, null, List.of(), List.of(
+                        new AddressProperties(new GeographicAddress(List.of("2 Mill Road"), "Manchester", null,
+                                "M1 1AA", IsoCountryCode.of("GB")), Set.of("home")),
+                        new AddressProperties(new TelecomAddress("44", "0", "161", "4960123", null, "landline"),
+                                Set.of("home"))));
         parties.addParty(acme);
         parties.addParty(bob);
         String acmeName = parties.findPartyByPartyIdentifier(acme.id()).orElseThrow().name();

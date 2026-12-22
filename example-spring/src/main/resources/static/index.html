@@ -46,6 +46,10 @@
     background: var(--accent-wash); color: var(--accent); }
   .totals { display: flex; gap: 24px; margin-top: 12px; font-size: 14px; }
   .totals strong { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; align-items: center; }
+  button.secondary { font: inherit; padding: 7px 14px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--paper); color: var(--ink); cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
   #status { min-height: 20px; font-size: 14px; margin-bottom: 12px; }
   #status.error { color: var(--bad); }
   #status.ok { color: var(--good); }
@@ -55,11 +59,12 @@
 <body>
 <header>
   <h1>Enterprise Archetypes demo</h1>
-  <p>The Spring example app over the archetypes library: parties, orders and products, read through its JSON API.</p>
+  <p>The Spring example app over the archetypes library: parties, orders and products, through its JSON API.</p>
 </header>
 <nav role="tablist">
   <button role="tab" data-tab="parties" aria-selected="true">Parties</button>
   <button role="tab" data-tab="products" aria-selected="false">Products</button>
+  <button role="tab" data-tab="order" aria-selected="false">Place an order</button>
   <button role="tab" data-tab="add" aria-selected="false">Add a party</button>
 </nav>
 <main>
@@ -97,10 +102,37 @@
     <section class="card" id="product-detail" hidden></section>
   </div>
 
+  <div data-panel="order" hidden>
+    <section class="card">
+      <h2>Place a sales order</h2>
+      <p class="muted">The vendor sells to the customer. Each line is priced from the catalog the way a quote is, so
+        ordering 10 or more widgets earns the volume price. Both parties need a postal address.</p>
+      <form id="place-order">
+        <dl>
+          <dt><label for="vendor">Vendor</label></dt>
+          <dd><input id="vendor" name="vendor" value="Acme Ltd" required size="28"></dd>
+          <dt><label for="customer">Customer</label></dt>
+          <dd><input id="customer" name="customer" value="Bob Jones" required size="28"></dd>
+          <dt><label for="product">Product type</label></dt>
+          <dd><input id="product" name="product" value="WIDGET-1" required size="16"></dd>
+          <dt><label for="quantity">Quantity</label></dt>
+          <dd><input id="quantity" name="quantity" type="number" min="1" value="12" required size="6"></dd>
+          <dt><label for="vat">VAT rate (%)</label></dt>
+          <dd><input id="vat" name="vat" type="number" min="0" step="any" value="17.5" required size="6"></dd>
+          <dt><label for="channel">Sales channel</label></dt>
+          <dd><input id="channel" name="channel" value="web" size="16"></dd>
+          <dt></dt>
+          <dd><button class="primary">Place order</button></dd>
+        </dl>
+      </form>
+    </section>
+  </div>
+
   <div data-panel="add" hidden>
     <section class="card">
       <h2>Add a party</h2>
-      <p class="muted">The API's one write. The server picks the identifier; the new party can then be found by name.</p>
+      <p class="muted">The server picks the identifier; the new party can then be found by name. To place orders for it,
+        add it a postal address through the API.</p>
       <form id="add-party">
         <dl>
           <dt><label for="kind">Kind</label></dt>
@@ -178,11 +210,24 @@ function money(view) {
   return view ? formatMinor(minorUnits(view)) : "—";
 }
 
-/** Total less paid, each rounded first, as a customer would be asked for it. */
-function balance(order) {
-  if (!order.total || !order.amountPaid) return "—";
+/** Total less paid, each rounded first, as a customer would be asked for it; null if it can't be worked out. */
+function balanceDue(order) {
+  if (!order.total || !order.amountPaid) return null;
   const total = minorUnits(order.total);
-  return formatMinor({ ...total, units: total.units - minorUnits(order.amountPaid).units });
+  return { ...total, units: total.units - minorUnits(order.amountPaid).units };
+}
+
+function balance(order) {
+  const due = balanceDue(order);
+  return due ? formatMinor(due) : "—";
+}
+
+/** Minor units back to the exact decimal string the API takes, e.g. 3173n with 2 digits is "31.73". */
+function decimal({ units, digits }) {
+  const negative = units < 0n;
+  const text = (negative ? -units : units).toString().padStart(digits + 1, "0");
+  const whole = digits === 0 ? text : `${text.slice(0, -digits)}.${text.slice(-digits)}`;
+  return (negative ? "-" : "") + whole;
 }
 
 function when(instant) {
@@ -211,6 +256,9 @@ async function api(path, options) {
   }
   return body;
 }
+
+const post = (path, body) => api(path, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 async function attempt(work) {
   say("");
@@ -254,7 +302,8 @@ function openParty(id) {
     const role = el("select", { "aria-label": "Role in the order" },
       ROLES.map(r => el("option", { value: r }, words(r))));
     const orders = el("div");
-    role.addEventListener("change", () => listOrders(party.id, role.value, orders));
+    shownOrders = () => listOrders(party.id, role.value, orders);
+    role.addEventListener("change", shownOrders);
     const identifiers = party.registeredIdentifiers.length === 0
       ? el("p", { className: "muted" }, "None.")
       : el("table", {},
@@ -272,6 +321,9 @@ function openParty(id) {
     await listOrders(party.id, role.value, orders);
   });
 }
+
+/** Re-lists the open party's orders, so a status the page changed shows there too. */
+let shownOrders = async () => {};
 
 function listOrders(partyId, role, container) {
   return attempt(async () => {
@@ -324,9 +376,51 @@ function openOrder(id) {
         el("div", {}, "Balance", el("strong", {}, balance(order)))),
       el("p", { className: "muted" }, `Rounded to the currency's minor unit. Exact amounts from the API: total `,
         el("code", {}, order.total ? order.total.amount : "—"), `, balance `,
-        el("code", {}, order.balance ? order.balance.amount : "—"), "."));
+        el("code", {}, order.balance ? order.balance.amount : "—"), "."),
+      lifecycle(order));
     orderDetail.scrollIntoView({ behavior: "smooth", block: "start" });
   });
+}
+
+// ---- an order's lifecycle (§9.10): each button sends one event; the server says whether the order can take it ----
+
+function lifecycle(order) {
+  if (order.status !== "INITIALIZING" && order.status !== "OPEN") {
+    return el("p", { className: "muted" }, `This order is ${words(order.status)}; it takes no more events.`);
+  }
+  const outstanding = order.lines.filter(line => line.numberOutstanding > 0);
+  const due = balanceDue(order);
+  const send = (event, done) => attempt(async () => {
+    await post("/api/orders/" + enc(order.id) + "/events", event);
+    await shownOrders();
+    await openOrder(order.id);
+    say(done, "ok");
+  });
+  const button = (text, onClick, enabled = true, primary = false) => {
+    const b = el("button", { type: "button", className: primary ? "primary" : "secondary", onclick: onClick }, text);
+    b.disabled = !enabled;
+    return b;
+  };
+  const opening = order.status === "INITIALIZING";
+  return el("div", {},
+    el("h3", {}, "Next steps"),
+    el("p", { className: "muted" }, opening
+      ? "A new order is initializing: open it to start fulfilling it. Only an open order can be cancelled."
+      : "Despatch what is outstanding and take the balance; the order can then be closed. The library leaves "
+        + "judging that an order is complete to whoever closes it (§9.12), so the page offers Close only then."),
+    el("div", { className: "actions" },
+      opening ? button("Open the order", () => send({ type: "OPEN" }, "Opened the order."), true, true) : null,
+      opening ? null : button(`Despatch ${outstanding.reduce((n, line) => n + line.numberOutstanding, 0)} outstanding`,
+        () => send({ type: "DESPATCH", despatchIdentifier: "D-" + Date.now(),
+          lines: outstanding.map(line => ({ line: line.id, quantity: line.numberOutstanding })) },
+          "Despatched the outstanding items."), outstanding.length > 0),
+      opening ? null : button(due ? `Take payment of ${formatMinor(due)}` : "Take payment",
+        () => send({ type: "ACCEPT_PAYMENT", amount: decimal(due), currency: due.currency },
+          `Took ${formatMinor(due)}.`), due !== null && due.units > 0n),
+      opening ? null : button("Close the order", () => send({ type: "CLOSE" }, "Closed the order."),
+        outstanding.length === 0 && due !== null && due.units <= 0n, true),
+      opening ? null : button("Cancel the order", () => send({ type: "CANCEL", reason: "cancelled from the demo page" },
+        "Cancelled the order."))));
 }
 
 // ---- products ----
@@ -462,6 +556,39 @@ addForm.addEventListener("submit", e => {
     selectTab("parties");
     await searchParties(party.name);
     say(`Added ${party.name}.`, "ok");
+  });
+});
+
+// ---- placing an order ----
+
+const orderForm = document.getElementById("place-order");
+
+/** The one party with this whole name; the API finds parties by name, and an order names them by identifier. */
+async function partyNamed(name) {
+  const parties = await api("/api/parties?" + query({ name }));
+  if (parties.length !== 1) {
+    throw new Error(parties.length === 0 ? `No party is called “${name}”.` : `More than one party is called “${name}”.`);
+  }
+  return parties[0].id;
+}
+
+orderForm.addEventListener("submit", e => {
+  e.preventDefault();
+  attempt(async () => {
+    const vendor = await partyNamed(orderForm.vendor.value.trim());
+    const customer = await partyNamed(orderForm.customer.value.trim());
+    const order = await post("/api/orders", {
+      kind: "SALES",
+      salesChannel: orderForm.channel.value.trim() || null,
+      parties: { VENDOR: vendor, PAYMENT_RECEIVER: vendor, ORDER_INITIATOR: customer, PURCHASER: customer },
+      orderReceiver: customer,
+      lines: [{ productType: orderForm.product.value.trim(), quantity: Number(orderForm.quantity.value),
+        taxes: [{ type: "VAT", rate: orderForm.vat.value }] }],
+    });
+    selectTab("parties");
+    await openParty(customer);
+    await openOrder(order.id);
+    say(`Placed order ${order.id.slice(0, 8)}…; open it below to start.`, "ok");
   });
 });
 

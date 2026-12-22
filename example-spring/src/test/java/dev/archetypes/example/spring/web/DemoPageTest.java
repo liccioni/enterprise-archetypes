@@ -19,7 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 /**
- * The demo page (Phase 8): served at {@code /}, it calls only the API that exists, and never turns data into markup
+ * The demo page (Phases 8 and 10): served at {@code /}, it calls only the API that exists, and never turns data into markup
  * (Decision 4). The widget sale runs first, as under {@code bootRun}, so the page's example searches find something.
  * What it shows is checked by hand in a browser.
  */
@@ -60,8 +60,8 @@ class DemoPageTest {
             called.add(matcher.group(1));
         }
 
-        assertThat(called).containsExactlyInAnyOrder("/api/parties", "/api/parties/", "/api/orders/",
-                "/api/products", "/api/products/");
+        assertThat(called).containsExactlyInAnyOrder("/api/parties", "/api/parties/", "/api/orders",
+                "/api/orders/", "/api/products", "/api/products/");
         String acme = URLEncoder.encode("Acme Ltd", StandardCharsets.UTF_8);
         assertThat(get("/api/parties?name=" + acme).body()).contains("\"name\":\"Acme Ltd\"");
         assertThat(get("/api/products?name=Widget").body()).contains("\"id\":\"WIDGET-1\"");

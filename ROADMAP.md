@@ -10,7 +10,8 @@ Tick items off as they land, so this file shows where the project stands.
 - **Current phase:** 7 (Extras) is complete. Phases 0–6 and every extra, 7a–7x, are done and on `main`
   (7a–7c 2026-12-21; 7d–7x 2026-12-22). 7y closed Phase 7's open follow-ups (2026-12-22). Phase 8, a demo page for
   the Spring app, is on `main` (2026-12-22). Phase 9, end-to-end Cucumber scenarios over the API and database, is
-  complete and on `main` (2026-12-22). No phase is open; the next is for the user to choose
+  complete and on `main` (2026-12-22). Phase 10, the order flow on the demo page, is complete and on `main`
+  (2026-12-22)
 - **Last updated:** 2026-12-22
 
 ## Ground rules for agents
@@ -301,6 +302,22 @@ ratchet, not a target. Run with `./gradlew :example-e2e:test`; the report is in 
   inventory, CRM, and the order events past the demo's lifecycle (amend, returns, rejections, invoices)
 - Dropped in the rescope: rules, quantity and money endpoints; party relationships; the rest of products and orders;
   inventory; CRM. Each stays covered by its unit and JPA tests
+
+## Phase 10: The order flow on the demo page
+
+Asked for by the user on 2026-12-22, after Phase 9 added the order-writing API.
+
+- [x] A "Place an order" tab: vendor and customer by whole name, product type, quantity, VAT rate and sales channel.
+      The vendor is also the payment receiver; the customer is the initiator, purchaser and order receiver
+- [x] Lifecycle buttons on an order: open, despatch everything outstanding, take the rounded balance, close, cancel.
+      Close is offered only once nothing is outstanding and the balance is paid: the library requires only that the
+      order is open (§9.12) and leaves judging that it is complete to whoever closes it. Cancel is offered only on an
+      open order, as the library requires
+- [x] Bob, as the startup runner records him, now has the postal address the runner already put in his order
+      summary, so orders can be placed for him
+- Checked by hand in a browser: place, open, despatch, pay, close. `DemoPageTest` checks the page calls only
+  `/api/orders` and the other existing paths; it can't catch a script error, so the page is also run through
+  `node --check` by hand
 
 ## Java approach *(proposed)*
 
