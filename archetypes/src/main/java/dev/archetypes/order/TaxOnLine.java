@@ -8,7 +8,8 @@ import java.util.Objects;
 /**
  * A tax levied on an order line or charge line (§9.9).
  *
- * @param taxationType e.g. {@code VAT}
+ * @param taxationType the tax, e.g. {@code VAT}, or the category of it when taken from a {@link SalesTaxPolicies},
+ *     e.g. {@code standardRate}
  * @param taxationRate a percentage, not negative, e.g. 17.5
  * @param comment nullable
  */

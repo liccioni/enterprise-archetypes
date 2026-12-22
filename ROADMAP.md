@@ -9,8 +9,9 @@ Tick items off as they land, so this file shows where the project stands.
 
 - **Current phase:** 7 (Extras). Phases 0–6 done and on `main`. 7a (rule literals) and 7b (cost per unit)
   committed and on `main` 2026-12-21 (`f339f7b`, `eb4bdce`); 7c (Batch) committed and on `main` 2026-12-21;
-  7d is discounts (§9.17), not yet planned
-- **Last updated:** 2026-12-21
+  7d (discounts) and 7e (sales tax policy)
+  committed and on `main` 2026-12-22; 7f (customer roles within an order) next
+- **Last updated:** 2026-12-22
 
 ## Ground rules for agents
 
@@ -20,6 +21,10 @@ Tick items off as they land, so this file shows where the project stands.
   them, but don't copy long passages into code, comments, docs or chat. Where to find it is in the agent memory
   and the session note; ask the user if you can't find it. Reading it in place triggers a macOS privacy prompt
   on every access, so ask once, read the copy at `~/.cache/enterprise-archetypes/book/html/` (re-copy there once if missing; never into the repo).
+- **Coverage gate (since 2026-12-21, `1c2401d`):** `./gradlew build` runs JaCoCo and fails if a module's line or
+  branch coverage drops below its floor in the root `build.gradle.kts` (library 99%/99%, Spring app 99%/98%,
+  terminal story 95%/60%). New code comes with tests that keep it there; don't lower a floor to get a build through.
+  Reports are in each module's `build/reports/jacoco/test/`.
 - Proposals below marked *(proposed)* are Claude's suggestions that the user has **not** confirmed yet.
   Confirm them during design.
 
@@ -144,12 +149,18 @@ first. Each is labelled where it goes beyond the book.
       `CostPerUnit` with `Money.divide(Quantity)` and `costOf(Quantity)`; the story's hourly rate uses it
 - [x] 7c: Batch (§7.9, Figure 7.8, Table 7.4), plan `docs/superpowers/plans/2026-12-21-phase-7c-batch.md`
       (built, reviewed and committed 2026-12-21). `Batch` and `BatchIdentifier`; a product instance may name its batch
-- [ ] 7d: discounts (§9.17), not yet planned. Picked 2026-12-21 over more of the Spring app on JPA because it adds
-      the book's own model to the library, where the JPA work only grows the example
+- [x] 7d: discounts (§9.17, Figure 9.17), plan `docs/superpowers/plans/2026-12-21-phase-7d-discounts.md` (built,
+      reviewed and committed 2026-12-22). Monetary and percentage discounts recorded by a `DiscountEvent`, the most
+      recently authorized in force; `discountedTotal()`, and `balance()` now owes the discounted total; rule-based
+      `DiscountType`s in a `DiscountTypes` registry; the Spring app stores the event. Picked over more of the Spring
+      app on JPA because it adds the book's own model to the library
+- [x] 7e: SalesTaxPolicy (§9.9, Figure 9.7, Table 9.8), plan
+      `docs/superpowers/plans/2026-12-21-phase-7e-sales-tax-policy.md` (built, reviewed and committed 2026-12-22). One
+      prevailing rate per tax category in a `SalesTaxPolicies` registry, giving `TaxOnLine` snapshots
 - Order of the remaining extras (agreed 2026-12-21; 7d above is #1). Orders first, since they build on what
   just landed; Product in its agreed order; the example-only Spring work last:
   1. Discounts (§9.17), as 7d
-  2. SalesTaxPolicy (§9.9), beside discounts on order lines
+  2. SalesTaxPolicy (§9.9), beside discounts on order lines, as 7e
   3. Customer roles within an order (§9.6)
   4. ProductRelationship (§7.20)
   5. Measured products (§7.24), using 7b's cost per unit
