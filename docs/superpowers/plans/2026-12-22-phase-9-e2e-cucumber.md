@@ -4,8 +4,8 @@
 Flyway. On their own they should cover at least 95% of the code. The user asked for this on 2026-12-22 and wants
 the plan built around the 95%.
 
-**Status:** approved by the user on 2026-12-22, then **rescoped the same day** (below). 9a and 9b are committed on
-branch `phase-9-e2e-cucumber`.
+**Status:** approved by the user on 2026-12-22, then **rescoped the same day** (below). Complete and merged to `main`
+(2026-12-22).
 
 ## Rescope (2026-12-22): the demo's journeys, not 95%
 
@@ -38,6 +38,11 @@ the journeys the demo really uses, end to end:
   app's startup runner. `journey/widget-sale.feature` adds 21 scenarios (75 in all).
 - Coverage: **36.6% of lines, 24.5% of branches** (floors 36% and 24%). Lines rise less than branches because the
   API path replaced the runner, which had touched more library code directly.
+
+### 9d close-out (2026-12-22)
+
+Phase 9 is done: 75 scenarios over 12 endpoints, end-to-end floors at 36% of lines and 24% of branches, merged to
+`main`. The unit-test floors (99% / 98% for the app, 99% / 99% for the library) remain the coverage guarantee.
 
 The sections below are the original plan, kept for the record.
 

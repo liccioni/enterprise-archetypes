@@ -9,7 +9,8 @@ Tick items off as they land, so this file shows where the project stands.
 
 - **Current phase:** 7 (Extras) is complete. Phases 0–6 and every extra, 7a–7x, are done and on `main`
   (7a–7c 2026-12-21; 7d–7x 2026-12-22). 7y closed Phase 7's open follow-ups (2026-12-22). Phase 8, a demo page for
-  the Spring app, is on `main` (2026-12-22). Current phase: 9, end-to-end Cucumber scenarios (9a and 9b committed)
+  the Spring app, is on `main` (2026-12-22). Phase 9, end-to-end Cucumber scenarios over the API and database, is
+  complete and on `main` (2026-12-22). No phase is open; the next is for the user to choose
 - **Last updated:** 2026-12-22
 
 ## Ground rules for agents
@@ -291,7 +292,13 @@ ratchet, not a target. Run with `./gradlew :example-e2e:test`; the report is in 
 - [x] 9b: parties in full (built and committed 2026-12-22). 35.6% of lines, 20.5% of branches
 - [x] 9c: the widget sale over the API: add a product type, create a sales order, open, despatch, pay and close it
       (built and committed 2026-12-22). 36.6% of lines, 24.5% of branches
-- [ ] 9d: close-out: floor at the reached level, merge to `main`
+- [x] 9d: close-out (2026-12-22): floor at the reached level (36% / 24%), merged to `main`
+- The API after Phase 9: `GET /api/parties` (by name, or by registered identifier and authority),
+  `GET|DELETE /api/parties/{id}`, `POST /api/parties`, `GET /api/parties/{id}/orders?role=`, `GET /api/orders/{id}`,
+  `POST /api/orders`, `POST /api/orders/{id}/events`, `GET /api/products` (by name or category),
+  `GET /api/products/{id}`, `GET /api/products/{id}/prices?quantity=`, `POST /api/products`
+- Unit-tested only (no end-to-end journey): rules, quantity and money beyond what pricing uses, party relationships,
+  inventory, CRM, and the order events past the demo's lifecycle (amend, returns, rejections, invoices)
 - Dropped in the rescope: rules, quantity and money endpoints; party relationships; the rest of products and orders;
   inventory; CRM. Each stays covered by its unit and JPA tests
 
