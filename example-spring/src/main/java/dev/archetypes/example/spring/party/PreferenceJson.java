@@ -1,20 +1,10 @@
 package dev.archetypes.example.spring.party;
 
 import dev.archetypes.common.UniqueIdentifier;
-import dev.archetypes.crm.CommunicationIdentifier;
-import dev.archetypes.crm.CustomerServiceCaseIdentifier;
 import dev.archetypes.example.spring.persistence.Json;
-import dev.archetypes.inventory.ReservationIdentifier;
-import dev.archetypes.order.OrderIdentifier;
-import dev.archetypes.order.OrderLineIdentifier;
-import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.Preference;
 import dev.archetypes.party.PreferenceOption;
 import dev.archetypes.party.PreferenceType;
-import dev.archetypes.partyrelationship.PartyRoleIdentifier;
-import dev.archetypes.product.BatchIdentifier;
-import dev.archetypes.product.ProductIdentifier;
-import dev.archetypes.product.SerialNumber;
 import dev.archetypes.quantity.BaseUnit;
 import dev.archetypes.quantity.DerivedUnit;
 import dev.archetypes.quantity.DerivedUnitTerm;
@@ -22,8 +12,6 @@ import dev.archetypes.quantity.Quantity;
 import dev.archetypes.quantity.SystemOfUnits;
 import dev.archetypes.quantity.Unit;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -32,23 +20,11 @@ import tools.jackson.databind.node.ObjectNode;
  * type with its options, the chosen option by name, and the weight with its whole unit, so units outside the book's
  * catalogue survive too.
  *
- * <p>A type's {@code thing} is any {@link UniqueIdentifier}; it is stored with the simple name of its record, so only
- * the library's own identifier types can be stored. A host's own identifier type is refused when written, rather
+ * <p>A type's {@code thing} is any {@link UniqueIdentifier}; it is stored by its {@link Things} kind, so only the
+ * library's own identifier types can be stored. A host's own identifier type is refused when written, rather
  * than read back as something else.
  */
 final class PreferenceJson {
-
-    private static final Map<String, Function<String, UniqueIdentifier>> THINGS = Map.of(
-            "PartyIdentifier", PartyIdentifier::new,
-            "PartyRoleIdentifier", PartyRoleIdentifier::new,
-            "ProductIdentifier", ProductIdentifier::new,
-            "SerialNumber", SerialNumber::new,
-            "BatchIdentifier", BatchIdentifier::new,
-            "OrderIdentifier", OrderIdentifier::new,
-            "OrderLineIdentifier", OrderLineIdentifier::new,
-            "ReservationIdentifier", ReservationIdentifier::new,
-            "CommunicationIdentifier", CommunicationIdentifier::new,
-            "CustomerServiceCaseIdentifier", CustomerServiceCaseIdentifier::new);
 
     private PreferenceJson() {}
 
@@ -99,13 +75,9 @@ final class PreferenceJson {
         }));
         UniqueIdentifier thing = type.thing();
         if (thing != null) {
-            String kind = thing.getClass().getSimpleName();
-            Function<String, UniqueIdentifier> make = THINGS.get(kind);
-            if (make == null || !make.apply(thing.identifier()).equals(thing)) {
-                throw new IllegalArgumentException("can't store preference type " + type.name() + " of party "
-                        + owner + ": its thing is a " + thing.getClass().getName()
-                        + ", not one of the library's identifier types");
-            }
+            String kind = Things.kindOf(thing).orElseThrow(() -> new IllegalArgumentException(
+                    "can't store preference type " + type.name() + " of party " + owner + ": its thing is a "
+                            + thing.getClass().getName() + ", not one of the library's identifier types"));
             ObjectNode thingNode = Json.object();
             thingNode.put("kind", kind);
             thingNode.put("identifier", thing.identifier());
@@ -124,12 +96,8 @@ final class PreferenceJson {
 
     private static UniqueIdentifier thing(JsonNode node) {
         String kind = Json.requiredString(node, "kind");
-        Function<String, UniqueIdentifier> make = THINGS.get(kind);
-        if (make == null) {
-            throw new IllegalStateException("stored preference thing is a " + kind
-                    + ", not one of the library's identifier types");
-        }
-        return make.apply(Json.requiredString(node, "identifier"));
+        return Things.of(kind, Json.requiredString(node, "identifier")).orElseThrow(() -> new IllegalStateException(
+                "stored preference thing is a " + kind + ", not one of the library's identifier types"));
     }
 
     // ---- quantities ----

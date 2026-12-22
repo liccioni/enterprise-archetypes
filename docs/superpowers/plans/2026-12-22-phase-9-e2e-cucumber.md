@@ -87,3 +87,16 @@ is and is raised in each sub-phase, reaching 95% in 9i at the latest.
 - **Baseline: 31.7% of lines (1,477 of 4,661), 17.9% of branches (345 of 1,923)**, over the library without its
   in-memory managers, plus the app. The seeding runner accounts for some of this. Floors set at 31% and 17%.
   Lowest areas: inventory 0%, CRM 0–2%, party relationships 5–10%, product 10%, quantity 13%, money 30%.
+
+## 9b as built (2026-12-22)
+
+- `POST /api/parties` takes a party's full details (`web/NewParty`): every person-name part, other names with
+  validity, gender, date of birth, registered identifiers, the four kinds of address with their uses, preferences
+  (a thing named by a `Things` kind, a weight in one of the book's units), and an optional `id`. `Things` is
+  shared with `PreferenceJson`. Responses still never show addresses or preferences, so scenarios check the rows.
+- `DELETE /api/parties/{id}` (204, or 404); `GET /api/parties?registeredIdentifier=&registrationAuthority=`.
+  The authority is required, as the manager requires it (§4.7).
+- `ApiErrors` now maps a missing value (the library's null checks) to 400, a broken archetype rule such as §4.6 to
+  409, and a value the database won't hold to 400. Nothing a client sends gives a 500.
+- 19 more scenarios (54 in all). Coverage is now **35.6% of lines and 20.5% of branches**, with floors at 35% and
+  20%. Party code is at 76% (library) and 83% (app).

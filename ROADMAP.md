@@ -9,7 +9,7 @@ Tick items off as they land, so this file shows where the project stands.
 
 - **Current phase:** 7 (Extras) is complete. Phases 0–6 and every extra, 7a–7x, are done and on `main`
   (7a–7c 2026-12-21; 7d–7x 2026-12-22). 7y closed Phase 7's open follow-ups (2026-12-22). Phase 8, a demo page for
-  the Spring app, is on `main` (2026-12-22). Current phase: 9, end-to-end Cucumber scenarios (9a built)
+  the Spring app, is on `main` (2026-12-22). Current phase: 9, end-to-end Cucumber scenarios (9a and 9b committed)
 - **Last updated:** 2026-12-22
 
 ## Ground rules for agents
@@ -288,7 +288,7 @@ archetype to reach it. Run with `./gradlew :example-e2e:test`; the report is in 
 
 - [x] 9a: harness, coverage gate and today's endpoints (built and committed 2026-12-22). Baseline 31.7% of lines,
       17.9% of branches
-- [ ] 9b: parties in full
+- [x] 9b: parties in full (built and committed 2026-12-22). 35.6% of lines, 20.5% of branches
 - [ ] 9c: rules, quantity and money
 - [ ] 9d: party relationships
 - [ ] 9e: products

@@ -81,9 +81,63 @@ class PartyControllerTest {
     }
 
     @Test
-    void searchingNeedsAName() {
+    void searchingNeedsANameOrARegisteredIdentifier() {
         assertThat(mvc.get().uri("/api/parties")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(mvc.get().uri("/api/parties").param("name", " ")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri("/api/parties").param("name", "Acme").param("registeredIdentifier", "1"))
+                .hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.detail")
+                .isEqualTo("give exactly one of name or registeredIdentifier");
+        assertThat(mvc.get().uri("/api/parties").param("registeredIdentifier", "1"))
+                .hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.detail")
+                .isEqualTo("registrationAuthority is required");
+    }
+
+    @Test
+    void findsPartiesByRegisteredIdentifier() {
+        Organization acme = acme();
+
+        assertThat(mvc.get().uri("/api/parties").param("registeredIdentifier", "01234567")
+                .param("registrationAuthority", "Companies House")).hasStatusOk()
+                .bodyJson().extractingPath("$[*].id").asArray().contains(acme.id().identifier());
+    }
+
+    @Test
+    void deletesAParty() {
+        Organization acme = acme();
+        String path = "/api/parties/" + acme.id().identifier();
+
+        assertThat(mvc.delete().uri(path)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(parties.findPartyByPartyIdentifier(acme.id())).isEmpty();
+        assertThat(mvc.delete().uri(path)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void reusingAnIdentifierIsAConflict() {
+        Organization acme = acme();
+
+        assertThat(mvc.post().uri("/api/parties").contentType(MediaType.APPLICATION_JSON).content(
+                "{\"id\": \"%s\", \"kind\": \"ORGANIZATION\", \"name\": \"Again\"}".formatted(acme.id().identifier())))
+                .hasStatus(HttpStatus.CONFLICT).bodyJson().extractingPath("$.detail").asString().contains("§4.6");
+    }
+
+    @Test
+    void aMissingValueIsABadRequest() {
+        assertThat(mvc.post().uri("/api/parties").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"kind": "PERSON", "familyName": "Smith", "addresses": [{"kind": "EMAIL", "uses": ["home"]}]}
+                        """))
+                .hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.detail")
+                .isEqualTo("emailAddress is required");
+    }
+
+    /** A value only the database limits, such as a city longer than its column, is refused rather than a 500. */
+    @Test
+    void aValueTheDatabaseWontHoldIsABadRequest() {
+        assertThat(mvc.post().uri("/api/parties").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"kind": "PERSON", "familyName": "Smith", "addresses": [{"kind": "GEOGRAPHIC",
+                         "lines": ["1 Road"], "country": "GB", "uses": ["home"], "city": "%s"}]}
+                        """.formatted("c".repeat(1000))))
+                .hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.detail").asString()
+                .contains("database constraint");
     }
 
     @Test

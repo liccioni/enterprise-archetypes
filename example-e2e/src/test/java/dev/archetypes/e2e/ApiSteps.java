@@ -50,6 +50,11 @@ public class ApiSteps {
                 .POST(HttpRequest.BodyPublishers.ofString(world.expand(body))));
     }
 
+    @When("I DELETE {string}")
+    public void delete(String path) throws Exception {
+        send(HttpRequest.newBuilder(uri(path)).DELETE());
+    }
+
     @Then("the response status is {int}")
     public void status(int status) {
         assertThat(world.response().statusCode()).as(world.response().body()).isEqualTo(status);

@@ -41,4 +41,10 @@ public class DatabaseSteps {
         assertThat(jdbc.queryForObject("select " + name(column) + " from " + name(table) + " where id = ?",
                 String.class, world.expand(id))).isEqualTo(world.expand(value));
     }
+
+    @Then("the stored {word} {string} has {word} containing {string}")
+    public void storedContains(String table, String id, String column, String part) {
+        assertThat(jdbc.queryForObject("select " + name(column) + " from " + name(table) + " where id = ?",
+                String.class, world.expand(id))).contains(world.expand(part));
+    }
 }
