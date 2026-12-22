@@ -167,6 +167,10 @@ first. Each is labelled where it goes beyond the book.
       `docs/superpowers/plans/2026-12-22-phase-7g-product-relationship.md` (built, reviewed and committed 2026-12-22).
       The six kinds of relationship between product types in a `ProductRelationships` registry, with up-sell,
       cross-sell, substitute and replacement queries; compatibility checked both ways and never contradicted
+- [x] 7h: measured products (§7.24, Figure 7.23), plan
+      `docs/superpowers/plans/2026-12-22-phase-7h-measured-products.md` (built, reviewed and committed 2026-12-22).
+      `MeasuredProductType` wraps a ProductType with a preferred metric and the possible ones;
+      `MeasuredProductInstance` is a quantity of it, costed per preferred unit after conversion
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and

@@ -45,11 +45,21 @@ plans. Book: ch 7 §7.24; Figure 7.23 is an image (`graphics/07fig23.gif`).
 3. Cost in the preferred metric is price × amount; in another metric it converts first, and a missing conversion
    fails loudly.
 
+## Rulings during the build
+
+1. **The instance holds its measured type:** `MeasuredProductInstance(MeasuredProductType type, ProductInstance
+   instance, Quantity quantity)`, not `(instance, quantity)`. Decisions 3 and 4 need the possible and preferred
+   metrics, which a plain `ProductInstance` (holding a plain `ProductType`) can't supply; the instance's type must
+   have the measured type's `ProductIdentifier`.
+2. **`costPerUnit(Price)` only takes a price the type offers** (IAE §7.24 otherwise), matching how
+   `ProductInstance` checks an agreed `Price` (§7.22). `cost(Price, UnitConverter)` inherits that check and needs a
+   non-null converter even when the quantity is already in the preferred metric.
+
 ### Task 1: MeasuredProductType
-- [ ] Failing tests (`product/MeasuredProductTypeTest.java`), then implement.
+- [x] Failing tests (`product/MeasuredProductTypeTest.java`), then implement.
 
 ### Task 2: MeasuredProductInstance and its cost
-- [ ] Failing tests (`product/MeasuredProductInstanceTest.java`), then implement. `./gradlew build` green.
+- [x] Failing tests (`product/MeasuredProductInstanceTest.java`), then implement. `./gradlew build` green.
 
 ### Task 3: Close out
 - [ ] Independent review; tick 7h on `ROADMAP.md`; ask before committing.
