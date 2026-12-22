@@ -289,7 +289,8 @@ ratchet, not a target. Run with `./gradlew :example-e2e:test`; the report is in 
 - [x] 9a: harness, coverage gate and today's endpoints (built and committed 2026-12-22). Baseline 31.7% of lines,
       17.9% of branches
 - [x] 9b: parties in full (built and committed 2026-12-22). 35.6% of lines, 20.5% of branches
-- [ ] 9c: the widget sale over the API: add a product type, create a sales order, open, despatch, pay and close it
+- [x] 9c: the widget sale over the API: add a product type, create a sales order, open, despatch, pay and close it
+      (built and committed 2026-12-22). 36.6% of lines, 24.5% of branches
 - [ ] 9d: close-out: floor at the reached level, merge to `main`
 - Dropped in the rescope: rules, quantity and money endpoints; party relationships; the rest of products and orders;
   inventory; CRM. Each stays covered by its unit and JPA tests

@@ -117,16 +117,16 @@ record NewParty(
         List<Preference> preferenceList = map(preferences, NewParty::preference);
         return switch (kind) {
             case "PERSON" -> new Person(partyId,
-                    personName(prefixes, givenName, middleNames, required(familyName, "familyName"), preferredName,
+                    personName(prefixes, givenName, middleNames, Requests.required(familyName, "familyName"), preferredName,
                             suffixes, nameUses, ValidityPeriod.ALWAYS),
                     map(otherNames, other -> personName(other.prefixes(), other.givenName(), other.middleNames(),
-                            required(other.familyName(), "otherNames.familyName"), other.preferredName(),
+                            Requests.required(other.familyName(), "otherNames.familyName"), other.preferredName(),
                             other.suffixes(), other.nameUses(), validity(other.validFrom(), other.validTo()))),
                     gender == null ? IsoGender.NOT_KNOWN : gender, dateOfBirth, description, identifiers,
                     addressList, preferenceList);
             case "ORGANIZATION" -> new Organization(partyId,
-                    new OrganizationName(required(name, "name"), nameUse, ValidityPeriod.ALWAYS),
-                    map(otherNames, other -> new OrganizationName(required(other.name(), "otherNames.name"),
+                    new OrganizationName(Requests.required(name, "name"), nameUse, ValidityPeriod.ALWAYS),
+                    map(otherNames, other -> new OrganizationName(Requests.required(other.name(), "otherNames.name"),
                             other.nameUse(), validity(other.validFrom(), other.validTo()))),
                     description, identifiers, addressList, preferenceList);
             default -> throw new IllegalArgumentException("kind must be PERSON or ORGANIZATION: " + kind);
@@ -144,7 +144,7 @@ record NewParty(
         ValidityPeriod validity = validity(a.validFrom(), a.validTo());
         Address address = switch (String.valueOf(a.kind())) {
             case "GEOGRAPHIC" -> new GeographicAddress(orEmpty(a.lines()), a.city(), a.regionOrState(),
-                    a.zipOrPostCode(), IsoCountryCode.of(required(a.country(), "country")), validity);
+                    a.zipOrPostCode(), IsoCountryCode.of(Requests.required(a.country(), "country")), validity);
             case "TELECOM" -> new TelecomAddress(a.countryCode(), a.nationalDirectDialingPrefix(), a.areaCode(),
                     a.number(), a.extension(), a.physicalType(), validity);
             case "EMAIL" -> new EmailAddress(a.emailAddress(), validity);
@@ -156,16 +156,16 @@ record NewParty(
     }
 
     private static Preference preference(NewPreference p) {
-        NewPreferenceType t = required(p.type(), "preferences.type");
+        NewPreferenceType t = Requests.required(p.type(), "preferences.type");
         PreferenceType type = new PreferenceType(t.name(), t.description(),
                 map(t.options(), o -> new PreferenceOption(o.name(), o.description())),
                 t.thing() == null ? null : Things.of(t.thing().kind(), t.thing().identifier()).orElseThrow(() ->
                         new IllegalArgumentException("a preference's thing must be one of the library's identifier"
                                 + " kinds, e.g. ProductIdentifier: " + t.thing().kind())));
-        PreferenceOption option = type.option(required(p.option(), "preferences.option")).orElseThrow(() ->
+        PreferenceOption option = type.option(Requests.required(p.option(), "preferences.option")).orElseThrow(() ->
                 new IllegalArgumentException("preference type " + type.name() + " has no option " + p.option()));
         return new Preference(type, option, p.weight() == null ? null : new Quantity(
-                required(p.weight().amount(), "weight.amount"), unit(p.weight().unit())));
+                Requests.required(p.weight().amount(), "weight.amount"), unit(p.weight().unit())));
     }
 
     private static BaseUnit unit(String name) {
@@ -193,12 +193,5 @@ record NewParty(
         if (value != null && value.length() > max) {
             throw new IllegalArgumentException(field + " must be at most " + max + " characters");
         }
-    }
-
-    private static <T> T required(T value, String field) {
-        if (value == null) {
-            throw new IllegalArgumentException(field + " is required");
-        }
-        return value;
     }
 }

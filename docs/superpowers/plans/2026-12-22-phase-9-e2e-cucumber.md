@@ -25,6 +25,20 @@ the journeys the demo really uses, end to end:
   the full order surface; inventory; CRM). Those archetypes stay covered by their unit tests and the JPA tests.
   Any of them can come back as its own phase if the demo grows a journey that needs it.
 
+### 9c as built (2026-12-22)
+
+- `POST /api/products` lists a product type (`web/NewProduct`) with its prices; a price may hold under a rule written
+  as infix, e.g. `quantityOrdered >= 10`. A type already listed is a 409.
+- `POST /api/orders` drafts an order (`web/NewOrder`): parties by role and the receiver named by party identifier,
+  summarised from their stored addresses (a summary needs a postal address), and lines priced from the catalog at
+  the cheapest price the quantity earns, as a quote is.
+- `POST /api/orders/{id}/events` applies OPEN, DESPATCH, ACCEPT_PAYMENT, CLOSE or CANCEL (`web/NewOrderEvent`). An
+  event the order refuses is a 409 and the stored order is unchanged; an unknown order is a 404.
+- The `the widget sale has been recorded` seed now goes through the API, so the e2e profile no longer turns on the
+  app's startup runner. `journey/widget-sale.feature` adds 21 scenarios (75 in all).
+- Coverage: **36.6% of lines, 24.5% of branches** (floors 36% and 24%). Lines rise less than branches because the
+  API path replaced the runner, which had touched more library code directly.
+
 The sections below are the original plan, kept for the record.
 
 ## The problem with "95% of all the code"

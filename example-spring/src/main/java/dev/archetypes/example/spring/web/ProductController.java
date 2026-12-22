@@ -1,26 +1,35 @@
 package dev.archetypes.example.spring.web;
 
 import dev.archetypes.common.Preconditions;
+import dev.archetypes.example.spring.money.CurrencyRegistry;
 import dev.archetypes.product.Price;
 import dev.archetypes.product.ProductCatalog;
 import dev.archetypes.product.ProductIdentifier;
 import dev.archetypes.product.ProductType;
 import dev.archetypes.rule.RuleContext;
 import java.math.BigDecimal;
+import java.net.URI;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-/** Catalogued product types (§7.11) and the prices their rules allow (§7.22), through {@link ProductCatalog}. */
+/**
+ * Catalogued product types (§7.11) and the prices their rules allow (§7.22), through {@link ProductCatalog}; new types
+ * are listed with {@link NewProduct}.
+ */
 @RestController
 @RequestMapping("/api/products")
 class ProductController {
@@ -29,9 +38,25 @@ class ProductController {
     static final String QUANTITY_ORDERED = "quantityOrdered";
 
     private final ProductCatalog catalog;
+    private final CurrencyRegistry currencies;
 
-    ProductController(ProductCatalog catalog) {
+    ProductController(ProductCatalog catalog, CurrencyRegistry currencies) {
         this.catalog = catalog;
+        this.currencies = currencies;
+    }
+
+    /** Lists a new product type under a catalog entry of the same identifier; a type already listed is a 409. */
+    @PostMapping
+    ResponseEntity<ProductView> add(@RequestBody NewProduct request) {
+        ProductType type = request.toProductType(currencies);
+        if (catalog.findProductTypeByProductIdentifier(type.id()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "product type " + type.id().identifier() + " is already listed");
+        }
+        catalog.addProductType(type);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
+                .buildAndExpand(type.id().identifier()).toUri();
+        return ResponseEntity.created(location).body(ProductView.of(type));
     }
 
     /** Types by exactly one of name, category or catalog entry. */
