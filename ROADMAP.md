@@ -198,6 +198,9 @@ first. Each is labelled where it goes beyond the book.
       `docs/superpowers/plans/2026-12-22-phase-7s-infix-to-rpn.md` (built, reviewed and committed 2026-12-22).
       `RuleParser.parse(name, infix)` → `Rule`; precedence comparisons > NOT > AND > XOR > OR (an extension: the
       book's RPN needs none); errors carry a column; depth capped at 256
+- [x] 7r: ActivityRule (§12.18), plan
+      `docs/superpowers/plans/2026-12-22-phase-7r-activity-rule.md` (built, reviewed and committed 2026-12-22).
+      Wraps a Rule; the activity runs once, after a true evaluation; kept out of RuleSet
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and
