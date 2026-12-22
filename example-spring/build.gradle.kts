@@ -19,6 +19,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     // Jackson 3 (tools.jackson.*) for the hand-written JSON columns; Boot 4 no longer pulls it in with JPA.
     implementation("org.springframework.boot:spring-boot-starter-jackson")
+    // Flyway builds the schema from src/main/resources/db/migration; Boot 4 ships its auto-configuration in this starter.
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
     runtimeOnly("com.h2database:h2")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")

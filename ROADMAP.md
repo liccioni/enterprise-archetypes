@@ -218,6 +218,8 @@ first. Each is labelled where it goes beyond the book.
       `docs/superpowers/plans/2026-12-22-phase-7k-packages.md` (built, reviewed and committed 2026-12-22).
       Counting semantics plus an admission rule (extensions, recorded as rulings); repeated top-level subsets on
       one set are refused in favour of `IsSelectionOf`; aggregated packages must be sold at an ArbitraryPrice
+- [x] 7u: schema migrations with Flyway, plan `docs/superpowers/plans/2026-12-22-phase-7u-flyway.md` (built, reviewed
+      and committed 2026-12-22). `V1__baseline.sql`, `ddl-auto=validate`; change the schema by adding a migration
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and
