@@ -3,6 +3,7 @@ package dev.archetypes.order;
 import dev.archetypes.common.Preconditions;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * Cancels an open order (§9.12).
@@ -18,5 +19,9 @@ public record CancelEvent(Authorization authorization, String reason, List<Retur
         Objects.requireNonNull(authorization, "authorization");
         Preconditions.requireNullOrNonBlank(reason, "reason");
         returnedItems = List.copyOf(Objects.requireNonNull(returnedItems, "returnedItems"));
+    }
+
+    CancelEvent withReturned(List<ReturnedItem> more) {
+        return new CancelEvent(authorization, reason, Stream.concat(returnedItems.stream(), more.stream()).toList());
     }
 }

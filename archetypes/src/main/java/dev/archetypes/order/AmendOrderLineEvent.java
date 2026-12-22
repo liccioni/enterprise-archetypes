@@ -3,6 +3,7 @@ package dev.archetypes.order;
 import dev.archetypes.common.Preconditions;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * Changes, adds or deletes a line of an open order (§9.14, Table 9.12).
@@ -42,5 +43,10 @@ public record AmendOrderLineEvent(
 
     AmendOrderLineEvent withOriginal(OrderLine original) {
         return new AmendOrderLineEvent(authorization, reason, target, newOrderLine, original, returnedItems);
+    }
+
+    AmendOrderLineEvent withReturned(List<ReturnedItem> more) {
+        return new AmendOrderLineEvent(authorization, reason, target, newOrderLine, originalOrderLine,
+                Stream.concat(returnedItems.stream(), more.stream()).toList());
     }
 }

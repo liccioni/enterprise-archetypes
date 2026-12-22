@@ -405,6 +405,58 @@ public record Order(
         return replaced(receipt, receipt.withLine(lineId, ReceiptLine::assessed));
     }
 
+    /**
+     * Records items sent back after the order was cancelled, replacing the cancellation in the trail with a copy
+     * whose returned items are its own followed by {@code returnedItems} (§9.12, §9.25.4, §9.28.5). Each item names
+     * a line of the order. Returns aren't counted against deliveries and change no derived quantity.
+     *
+     * @param cancellation the cancellation as it sits in {@link #events()}
+     * @throws NoSuchElementException if the trail holds no such cancellation, or an item names a line the order lacks
+     * @throws IllegalArgumentException if {@code returnedItems} is empty
+     */
+    public Order returnItems(CancelEvent cancellation, List<ReturnedItem> returnedItems) {
+        Objects.requireNonNull(cancellation, "cancellation");
+        List<ReturnedItem> returned = requireReturned("§9.12", returnedItems);
+        requireInTrail(cancellation, "cancellation");
+        returned.forEach(item -> requireLine(item.line()));
+        return replaced(cancellation, cancellation.withReturned(returned));
+    }
+
+    /**
+     * Records surplus items sent back after a line amendment, replacing the amendment in the trail with a copy whose
+     * returned items are its own followed by {@code returnedItems} (§9.14, §9.25.4, §9.28.5). Each item names a line
+     * of the order or one its trail refers to, so a line replaced, or added and later deleted, still takes returns.
+     * Allowed in any status once the amendment exists.
+     *
+     * @param amendment the amendment as it sits in {@link #events()}, holding its original line
+     * @throws NoSuchElementException if the trail holds no such amendment, or an item names a line the order never had
+     * @throws IllegalArgumentException if {@code returnedItems} is empty
+     */
+    public Order returnItems(AmendOrderLineEvent amendment, List<ReturnedItem> returnedItems) {
+        Objects.requireNonNull(amendment, "amendment");
+        List<ReturnedItem> returned = requireReturned("§9.14", returnedItems);
+        requireInTrail(amendment, "amendment");
+        Set<OrderLineIdentifier> referenced = referencedLineIdentifiers();
+        returned.stream()
+                .filter(item -> !referenced.contains(item.line()))
+                .forEach(item -> requireLine(item.line()));
+        return replaced(amendment, amendment.withReturned(returned));
+    }
+
+    private static List<ReturnedItem> requireReturned(String section, List<ReturnedItem> returnedItems) {
+        List<ReturnedItem> returned = List.copyOf(Objects.requireNonNull(returnedItems, "returnedItems"));
+        if (returned.isEmpty()) {
+            throw new IllegalArgumentException(section + " returnItems needs at least one returned item");
+        }
+        return returned;
+    }
+
+    private void requireInTrail(OrderEvent event, String what) {
+        if (!events.contains(event)) {
+            throw new NoSuchElementException("order " + id.identifier() + " has no such " + what + ": " + event);
+        }
+    }
+
     // ---- derived quantities (§9.18–9.19) ----
 
     /** Items of the line sent out by despatches; always 0 on a purchase order. */

@@ -161,8 +161,8 @@ final class OrderFixtures {
     }
 
     /**
-     * The sales draft taken through open, a line amendment, despatch with a rejection, invoice, payment, refund and
-     * close.
+     * The sales draft taken through open, a line amendment, despatch with a rejection, a return added to the
+     * amendment afterwards, invoice, payment, refund and close.
      */
     static Order closedSalesOrder() {
         Order order = salesDraft()
@@ -172,6 +172,11 @@ final class OrderFixtures {
                 .accept(new DespatchEvent(Authorization.NONE, "D-1", T3, "fragile",
                         List.of(new DespatchLine(id(1), 10, List.of()), new DespatchLine(id(3), 1, List.of()))))
                 .rejectItems("D-1", id(1), List.of(new RejectedItem("scratched"), new RejectedItem(null)));
+        AmendOrderLineEvent amendment = order.events().stream()
+                .filter(AmendOrderLineEvent.class::isInstance).map(AmendOrderLineEvent.class::cast)
+                .findFirst().orElseThrow();
+        order = order.returnItems(amendment,
+                List.of(new ReturnedItem(id(1), "came back after the amendment")));
         Money due = gbp("483.58");
         return order
                 .accept(new InvoiceEvent(Authorization.NONE, null, "INV-1", new OrderPayment(new Payment(due)), "D-1"))
@@ -184,7 +189,8 @@ final class OrderFixtures {
 
     /**
      * A purchase order with dateSent, taken through open, a receipt that is assessed and partly rejected, a payment
-     * by cheque, amended terms and line receiver, then cancelled with a return and refunded.
+     * by cheque, amended terms and line receiver, then cancelled with a return, another return
+     * added to the cancellation afterwards, and refunded.
      */
     static Order cancelledPurchaseOrder() {
         Order order = new Order(new OrderIdentifier("po-1"), OrderKind.PURCHASE, T1, null, null, Map.of(), null,
@@ -209,6 +215,8 @@ final class OrderFixtures {
                         ALICE, null, null, null))
                 .accept(new CancelEvent(SIGNED, "supplier closing down",
                         List.of(new ReturnedItem(id(1), "unopened"), new ReturnedItem(id(1), null))));
+        order = order.returnItems((CancelEvent) order.events().getLast(),
+                List.of(new ReturnedItem(id(1), "arrived after the cancellation")));
         return order.accept(new AcceptRefundEvent(Authorization.NONE, null, null,
                 new OrderPayment(new Payment(gbp("11.75"), LATER, LATER, null, null,
                         new PaymentCard("Mastercard", "5500000000000004", "ACME LTD",

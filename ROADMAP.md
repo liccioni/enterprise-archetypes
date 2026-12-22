@@ -187,6 +187,10 @@ first. Each is labelled where it goes beyond the book.
 - [x] 7p: ExchangeRateType (§11.8.1–11.8.2), plan
       `docs/superpowers/plans/2026-12-22-phase-7p-exchange-rate-type.md` (built, reviewed and committed 2026-12-22).
       Typed rates with applicability rules; money may now depend on rule (acyclic)
+- [x] 7n: returned items added after the fact (§9.25.4, §9.28.5), plan
+      `docs/superpowers/plans/2026-12-22-phase-7n-returned-items.md` (built, reviewed and committed 2026-12-22).
+      `Order.returnItems` on a CancelEvent or AmendOrderLineEvent in the trail. Follow-up (predates 7n):
+      `OrderManager` can't save back an order changed after the fact (returnItems, rejectItems, markAssessed)
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and
