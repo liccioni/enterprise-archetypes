@@ -1,6 +1,7 @@
 allprojects {
     group = "dev.archetypes"
-    version = "0.1.0-SNAPSHOT"
+    // release-please sets the version (see release-please-config.json); it bumps it from Conventional Commits
+    version = rootDir.resolve("version.txt").readText().trim()
 }
 
 // Test coverage for every Java module: `./gradlew test` writes an HTML and XML report to

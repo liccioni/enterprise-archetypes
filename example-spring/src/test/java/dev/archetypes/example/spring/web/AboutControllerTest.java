@@ -22,7 +22,7 @@ class AboutControllerTest {
         Instant before = Instant.now();
 
         assertThat(mvc.get().uri("/api/about")).hasStatusOk().bodyJson().satisfies(json -> {
-            assertThat(json).extractingPath("$.version").isEqualTo("0.1.0-SNAPSHOT");
+            assertThat(json).extractingPath("$.version").asString().matches("\\d+\\.\\d+\\.\\d+");
             assertThat(json).extractingPath("$.commit").asString().isNotBlank();
             assertThat(json).extractingPath("$.startedAt").asString()
                     .satisfies(started -> assertThat(Instant.parse(started)).isBefore(before));

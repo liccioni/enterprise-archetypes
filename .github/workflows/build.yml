@@ -1,6 +1,7 @@
 # Builds and tests every push and pull request. On main, also pushes the Spring app's image to the GitHub Container
 # Registry as ghcr.io/<owner>/archetypes-example, tagged latest and with the commit, then asks Render to redeploy
-# if the RENDER_DEPLOY_HOOK secret is set.
+# if the RENDER_DEPLOY_HOOK secret is set. release-please keeps a release PR open from the Conventional Commits on
+# main (fix: patch, feat: minor, feat!: breaking); merging it tags vX.Y.Z, and that image is also tagged X.Y.Z.
 name: build
 
 on:
@@ -23,8 +24,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew build
 
-  image:
+  release:
     needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+
+  image:
+    needs: [build, release]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -39,13 +54,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Push the image
         env:
+          VERSION_TAG: ${{ needs.release.outputs.created == 'true' && format(',{0}', needs.release.outputs.version) || '' }}
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
         run: |
           owner="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
           ./gradlew :example-spring:jib \
             -Djib.to.image="ghcr.io/${owner}/archetypes-example" \
-            -Djib.to.tags="latest,${GITHUB_SHA::12}" \
+            -Djib.to.tags="latest,${GITHUB_SHA::12}${VERSION_TAG}" \
             -Djib.to.auth.username="$REGISTRY_USER" \
             -Djib.to.auth.password="$REGISTRY_PASSWORD" \
             -Djib.container.labels="org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}"
