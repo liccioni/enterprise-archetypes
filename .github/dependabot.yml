@@ -1,0 +1,19 @@
+# Weekly update PRs; CI builds and tests each one. Gradle covers gradle/libs.versions.toml and the wrapper.
+# Minor and patch updates come grouped in one PR per ecosystem; a major version gets its own PR.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      gradle-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]

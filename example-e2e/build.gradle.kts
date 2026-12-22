@@ -18,17 +18,17 @@ repositories {
 dependencies {
     testImplementation(project(":example-spring"))
     testImplementation(project(":archetypes"))
-    testImplementation(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
+    testImplementation(platform(libs.spring.boot.bom))
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa")
     testImplementation("org.springframework.boot:spring-boot-starter-jackson")
     testImplementation("org.springframework.boot:spring-boot-starter-flyway")
-    testImplementation(platform("io.cucumber:cucumber-bom:8.1.0"))
-    testImplementation("io.cucumber:cucumber-java")
-    testImplementation("io.cucumber:cucumber-spring")
-    testImplementation("io.cucumber:cucumber-junit-platform-engine")
-    testImplementation("org.junit.platform:junit-platform-suite")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation(platform(libs.cucumber.bom))
+    testImplementation(libs.cucumber.java)
+    testImplementation(libs.cucumber.spring)
+    testImplementation(libs.cucumber.junit.platform.engine)
+    testImplementation(libs.junit.platform.suite)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks.test {

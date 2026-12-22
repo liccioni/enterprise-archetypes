@@ -20,7 +20,7 @@ subprojects {
         apply(plugin = "jacoco")
 
         extensions.configure<JacocoPluginExtension> {
-            toolVersion = "0.8.14"
+            toolVersion = libs.versions.jacoco.get()
         }
 
         tasks.named<Test>("test") {
