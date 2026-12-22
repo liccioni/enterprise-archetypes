@@ -3,3 +3,4 @@ rootProject.name = "enterprise-archetypes"
 include("archetypes")
 include("example-terminal")
 include("example-spring")
+include("example-e2e")

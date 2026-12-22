@@ -9,7 +9,7 @@ Tick items off as they land, so this file shows where the project stands.
 
 - **Current phase:** 7 (Extras) is complete. Phases 0–6 and every extra, 7a–7x, are done and on `main`
   (7a–7c 2026-12-21; 7d–7x 2026-12-22). 7y closed Phase 7's open follow-ups (2026-12-22). Phase 8, a demo page for
-  the Spring app, is built and on `main` (2026-12-22)
+  the Spring app, is on `main` (2026-12-22). Current phase: 9, end-to-end Cucumber scenarios (9a built)
 - **Last updated:** 2026-12-22
 
 ## Ground rules for agents
@@ -279,6 +279,23 @@ Plan: `docs/superpowers/plans/2026-12-22-phase-8-demo-page.md` (asked for, built
 - To demo: `./gradlew :example-spring:bootRun --args='--spring.profiles.active=dev'`, then open
   `http://127.0.0.1:8080/` (the page) and `http://127.0.0.1:8080/h2-console` (JDBC URL `jdbc:h2:mem:archetypes`).
   `./gradlew :example-terminal:run` tells the same story in the terminal.
+
+## Phase 9: End-to-end Cucumber scenarios
+
+Plan: `docs/superpowers/plans/2026-12-22-phase-9-e2e-cucumber.md` (approved 2026-12-22). Target: the scenarios
+alone cover 95% of lines over the library (without its in-memory managers) and the app; the API grows archetype by
+archetype to reach it. Run with `./gradlew :example-e2e:test`; the report is in `example-e2e/build/reports/`.
+
+- [x] 9a: harness, coverage gate and today's endpoints (built and committed 2026-12-22). Baseline 31.7% of lines,
+      17.9% of branches
+- [ ] 9b: parties in full
+- [ ] 9c: rules, quantity and money
+- [ ] 9d: party relationships
+- [ ] 9e: products
+- [ ] 9f: orders
+- [ ] 9g: inventory
+- [ ] 9h: CRM
+- [ ] 9i: close-out to 95%
 
 ## Java approach *(proposed)*
 

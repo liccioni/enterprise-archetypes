@@ -39,10 +39,8 @@ tasks.test {
     useJUnitPlatform()
 }
 
-// Boot's executable jar is the artifact; the plain jar would only duplicate it.
-tasks.named<Jar>("jar") {
-    enabled = false
-}
+// Boot's executable jar is the artifact to run. The plain jar (classifier "plain") stays enabled because
+// example-e2e depends on this project, and a project dependency is resolved to it.
 
 // bootRun tells the widget sale on startup; tests and other runs leave the runner off.
 tasks.bootRun {

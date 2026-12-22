@@ -1,0 +1,89 @@
+# Phase 9: end-to-end Cucumber scenarios over the web API and database
+
+**Goal:** Cucumber scenarios that drive the Spring app end to end: real HTTP into the app, real H2 behind it, built by
+Flyway. On their own they should cover at least 95% of the code. The user asked for this on 2026-12-22 and wants
+the plan built around the 95%.
+
+**Status:** approved by the user on 2026-12-22. 9a is built on branch `phase-9-e2e-cucumber`.
+
+## The problem with "95% of all the code"
+
+- **The API is small.** It has 8 endpoints: seven reads and one write (adding a bare party). It touches parties,
+  products and orders only, and none of relationships, inventory, CRM, rules, quantity or money. My unmeasured
+  estimate is that it reaches 15–25% of the code. Reaching 95% means growing it into a full API over every
+  archetype.
+- **Some code can never run through the app.** The library's seven `InMemory*` managers (about 1,400 lines, 9% of
+  the library) are replaced by the app's JPA ones. The terminal story (280 lines) is a separate program. No HTTP
+  request can reach any of it.
+
+## Decisions (proposed)
+
+1. **What "all the code" means:** every main class of the library except the `InMemory*` managers, plus every main
+   class of the Spring app. The terminal story and the in-memory managers stay covered by their unit tests, as now.
+   Any further exclusion is listed in this plan with its reason and reviewed, never added quietly.
+2. **The target:** the Cucumber run alone must reach **95% of lines**, measured over (1). Branch coverage starts
+   with a **85%** floor and is raised as sub-phases land. Ninety-five percent of branches end to end would mean a
+   negative scenario for nearly every argument check, which is busywork over HTTP and already proven by the unit
+   tests. The existing unit-test floors (99%) stay as they are.
+3. **The harness:** a new Gradle module `example-e2e`, depending on `example-spring`:
+   - Cucumber on the JUnit Platform (`cucumber-java`, `cucumber-spring`, `cucumber-junit-platform-engine`,
+     `junit-platform-suite`), with Gherkin features under `src/test/resources/features/<archetype>/`.
+   - One Spring context per run with `@SpringBootTest(RANDOM_PORT)`, in an `e2e` profile.
+   - Before every scenario, Flyway `clean` then `migrate`, so each scenario starts from an empty schema. `clean`
+     is enabled only in that profile.
+   - Requests go over the JDK `HttpClient` with Jackson. Steps check the JSON response and, where a scenario is
+     about storage, the rows through `JdbcTemplate`.
+4. **The coverage gate:** the module's JaCoCo report adds the library's and the app's class directories as
+   sources (with the exclusions in 1), and `example-e2e:check` fails under the floors in 2. `./gradlew build` runs
+   it, so it holds from then on.
+5. **The API grows into a full write API, one archetype at a time.** Each sub-phase adds the endpoints its
+   scenarios need: requests and responses are records in `web`, the managers are called as they are, and errors
+   come back as problem details through `ApiErrors`. Where the app has nothing to store a thing in (exchange
+   rates, at least), that sub-phase adds a Flyway migration and a JPA store, so the scenarios cross the database
+   too. The demo page is left as it is.
+6. **Scenarios are written first and seen failing (RED)** before each sub-phase's endpoints are written, as in the
+   earlier phases.
+
+## Sub-phases (each planned in detail, built test-first and committed on its own branch, as in Phase 7)
+
+| # | Area | Scenarios (roughly) | New endpoints (roughly) |
+|---|---|---|---|
+| 9a | Harness, gate wiring, today's 8 endpoints; measure the real baseline | 8 | 0 |
+| 9b | Parties in full: names, addresses, registered identifiers, preferences, deletion | 8 | 4 |
+| 9c | Rules, quantity and money: rule sets and infix rules evaluated with overrides; unit conversion and rounding; exchange rates (with a new store) and conversion | 10 | 5 |
+| 9d | Party relationships: role types, roles, relationship types with rule requirements, queries | 8 | 6 |
+| 9e | Products: types, features, rule-based and arbitrary prices, batches, relationships, measured products, services, packages, catalog search | 12 | 8 |
+| 9f | Orders: drafts, lines, charges, taxes, discounts, the event lifecycle, deliveries, rejections, returns, payments, finders | 14 | 6 |
+| 9g | Inventory: stock, reservations and waiting list, policies, purchase orders and restock, services and capacity | 10 | 7 |
+| 9h | CRM: cases, threads, communications, routing, actions and outcomes | 8 | 5 |
+| 9i | Close-out: find what is still uncovered, add scenarios or justified exclusions, raise the branch floor | — | — |
+
+About 80 scenarios and 40 endpoints in total. The order puts the areas later ones depend on first: rules before
+relationships and prices, products before orders and inventory. The 95% gate goes on in 9a at whatever the baseline
+is and is raised in each sub-phase, reaching 95% in 9i at the latest.
+
+## Risks
+
+- **The API grows mostly for coverage.** About 40 endpoints exist because tests need them. They do make the
+  example app a complete one, and the demo page could use them later, but they are code to maintain, each covered
+  by scenarios only.
+- **Cucumber, JUnit 6 and Boot 4:** whether the current Cucumber engine runs on JUnit Platform 6 is the first thing
+  9a proves. If it doesn't, the fallback is Cucumber's `cucumber-junit-platform-engine` on the nearest compatible
+  platform pinned for that module only.
+- **Run time:** cleaning and migrating before each of about 80 scenarios, in one context, should take well under a
+  minute; 9a measures it.
+- **Some library code may stay unreachable**, such as `toString` helpers and defensive branches no request can
+  trigger. 9i lists it in this plan rather than bending the API to reach it.
+
+## 9a as built (2026-12-22)
+
+- `example-e2e`: Cucumber 8.1.0, which is built against JUnit 6.1.3, the project's own version, so that risk is
+  gone. One Spring context; Flyway `clean` and `migrate` before each scenario. Generic steps cover HTTP, JSON
+  Pointer checks, remembered `<values>` and table rows. `Given the widget sale has been recorded` seeds through
+  the app's own runner until the API can create orders, and is replaced by API calls in 9e/9f.
+- `example-spring` builds its plain jar again (classifier `plain`), so `example-e2e` can depend on it.
+- 35 scenarios over 7 feature files: parties found and added (with rows checked), orders read and listed by role,
+  products searched and quoted, the demo page, and each endpoint's 400 and 404 errors. About 11 seconds in all.
+- **Baseline: 31.7% of lines (1,477 of 4,661), 17.9% of branches (345 of 1,923)**, over the library without its
+  in-memory managers, plus the app. The seeding runner accounts for some of this. Floors set at 31% and 17%.
+  Lowest areas: inventory 0%, CRM 0–2%, party relationships 5–10%, product 10%, quantity 13%, money 30%.
