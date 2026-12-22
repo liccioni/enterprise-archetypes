@@ -1,6 +1,9 @@
 package dev.archetypes.example.spring.persistence;
 
 import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.spring.party.AppAuthentication;
+import dev.archetypes.example.spring.party.AppAuthentication.CertificateCheck;
+import dev.archetypes.example.spring.party.AppAuthentication.PasswordCheck;
 import dev.archetypes.money.Money;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartySignature;
@@ -13,26 +16,55 @@ public final class LibraryJson {
     private LibraryJson() {}
 
     /**
-     * A signature as JSON.
+     * A signature as JSON, with its authentication if it has one.
      *
-     * @throws IllegalArgumentException if it has an authentication: {@link dev.archetypes.party.PartyAuthentication}
-     *     is the host app's own type and this app has none it knows how to store
+     * @throws IllegalArgumentException if its authentication isn't an {@link AppAuthentication}: a
+     *     {@link dev.archetypes.party.PartyAuthentication} of any other type is not this app's, and the app can't
+     *     know what to keep of it
      */
     public static ObjectNode signature(PartySignature signature) {
-        if (signature.authentication() != null) {
-            throw new IllegalArgumentException("can't store a signature's authentication, "
-                    + signature.authentication().getClass().getName() + ": this app has no PartyAuthentication type");
-        }
         ObjectNode node = Json.object();
         node.put("partyIdentifier", signature.partyIdentifier().identifier());
         Json.putInstant(node, "when", signature.when());
         node.put("reason", signature.reason());
+        switch (signature.authentication()) {
+            case null -> { }
+            case AppAuthentication authentication -> node.set("authentication", authentication(authentication));
+            default -> throw new IllegalArgumentException("can't store a signature's authentication, "
+                    + signature.authentication().getClass().getName() + ": this app stores only its own "
+                    + AppAuthentication.class.getSimpleName());
+        }
         return node;
     }
 
     public static PartySignature signature(JsonNode node) {
+        JsonNode authentication = node.get("authentication");
         return new PartySignature(new PartyIdentifier(Json.requiredString(node, "partyIdentifier")),
-                Json.instant(node, "when"), Json.string(node, "reason"), null);
+                Json.instant(node, "when"), Json.string(node, "reason"),
+                authentication == null || authentication.isNull() ? null : authentication(authentication));
+    }
+
+    private static ObjectNode authentication(AppAuthentication authentication) {
+        ObjectNode node = Json.object();
+        node.put("type", authentication.getClass().getSimpleName());
+        switch (authentication) {
+            case PasswordCheck password -> node.put("userId", password.userId());
+            case CertificateCheck certificate -> {
+                node.put("issuer", certificate.issuer());
+                node.put("serialNumber", certificate.serialNumber());
+            }
+        }
+        return node;
+    }
+
+    private static AppAuthentication authentication(JsonNode node) {
+        String type = Json.requiredString(node, "type");
+        return switch (type) {
+            case "PasswordCheck" -> new PasswordCheck(Json.requiredString(node, "userId"));
+            case "CertificateCheck" -> new CertificateCheck(Json.requiredString(node, "issuer"),
+                    Json.requiredString(node, "serialNumber"));
+            default -> throw new IllegalArgumentException("unknown authentication type " + type);
+        };
     }
 
     public static ObjectNode money(Money money, CurrencyRegistry currencies) {

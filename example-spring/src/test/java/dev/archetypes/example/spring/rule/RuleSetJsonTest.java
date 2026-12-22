@@ -4,6 +4,8 @@ import static dev.archetypes.example.spring.FieldByField.assertSameFields;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.archetypes.example.spring.party.AppAuthentication.CertificateCheck;
+import dev.archetypes.example.spring.party.AppAuthentication.PasswordCheck;
 import dev.archetypes.party.PartyAuthentication;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartySignature;
@@ -15,6 +17,7 @@ import dev.archetypes.rule.RuleSet;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class RuleSetJsonTest {
@@ -96,11 +99,28 @@ class RuleSetJsonTest {
     }
 
     @Test
+    @DisplayName("§4.8 an override's signatures keep the app's authentications")
+    void roundTripsSignaturesWithAuthentications() {
+        PartySignature raisedBy = new PartySignature(new PartyIdentifier("alice"), WHEN, "asked by customer",
+                new PasswordCheck("alice@acme"));
+        PartySignature manager = new PartySignature(new PartyIdentifier("manager"), WHEN.plusSeconds(60), null,
+                new CertificateCheck("CN=Acme CA", "04:A1"));
+        RuleSet rules = RuleSet.of("r", Rule.builder("p").proposition("p").build())
+                .withRuleOverride(new RuleOverride("p", true, "why", WHEN, raisedBy, List.of(manager)));
+
+        RuleSet back = RuleSetJson.fromJson(RuleSetJson.toJson(rules));
+
+        assertThat(back.ruleOverrides()).containsExactlyElementsOf(rules.ruleOverrides());
+        assertThat(back.ruleOverrides().getFirst().raisedBy().authentication()).isEqualTo(raisedBy.authentication());
+        assertThat(back.ruleOverrides().getFirst().authorizedBy()).containsExactly(manager);
+    }
+
+    @Test
     void refusesASignatureWhoseAuthenticationItCannotStore() {
-        PartyAuthentication password = new PartyAuthentication() {};
+        PartyAuthentication foreign = new PartyAuthentication() {};
         RuleSet rules = RuleSet.of("r", Rule.builder("p").proposition("p").build())
                 .withRuleOverride(new RuleOverride("p", true, "why", WHEN,
-                        new PartySignature(new PartyIdentifier("alice"), WHEN, null, password), List.of()));
+                        new PartySignature(new PartyIdentifier("alice"), WHEN, null, foreign), List.of()));
 
         assertThatThrownBy(() -> RuleSetJson.toJson(rules))
                 .isInstanceOf(IllegalArgumentException.class)

@@ -1,0 +1,82 @@
+package dev.archetypes.example.spring.persistence;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import dev.archetypes.example.spring.party.AppAuthentication.CertificateCheck;
+import dev.archetypes.example.spring.party.AppAuthentication.PasswordCheck;
+import dev.archetypes.party.PartyAuthentication;
+import dev.archetypes.party.PartyIdentifier;
+import dev.archetypes.party.PartySignature;
+import java.time.Instant;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class LibraryJsonTest {
+
+    static final Instant WHEN = Instant.parse("2026-07-01T12:00:00.123456789Z");
+    static final PartyIdentifier ALICE = new PartyIdentifier("alice");
+
+    /** A host type the app doesn't own. */
+    record SessionToken(String token) implements PartyAuthentication {}
+
+    private static PartySignature roundTrip(PartySignature signature) {
+        return LibraryJson.signature(Json.read(Json.write(LibraryJson.signature(signature))));
+    }
+
+    @Test
+    @DisplayName("§4.8 a signature checked by password survives the round trip")
+    void roundTripsAPasswordCheck() {
+        PartySignature signature = new PartySignature(ALICE, WHEN, "approved", new PasswordCheck("alice@acme"));
+
+        assertThat(Json.write(LibraryJson.signature(signature)))
+                .contains("\"authentication\":{\"type\":\"PasswordCheck\",\"userId\":\"alice@acme\"}");
+        assertThat(roundTrip(signature)).isEqualTo(signature);
+    }
+
+    @Test
+    @DisplayName("§4.8 a signature checked by certificate survives the round trip")
+    void roundTripsACertificateCheck() {
+        PartySignature signature = new PartySignature(ALICE, WHEN, null, new CertificateCheck("CN=Acme CA", "04:A1"));
+
+        assertThat(Json.write(LibraryJson.signature(signature))).contains(
+                "\"authentication\":{\"type\":\"CertificateCheck\",\"issuer\":\"CN=Acme CA\",\"serialNumber\":\"04:A1\"}");
+        assertThat(roundTrip(signature)).isEqualTo(signature);
+    }
+
+    @Test
+    @DisplayName("a signature without an authentication writes the same JSON as before, and reads back")
+    void aSignatureWithoutAnAuthenticationIsUnchanged() {
+        PartySignature signature = new PartySignature(ALICE, WHEN, "approved", null);
+
+        assertThat(Json.write(LibraryJson.signature(signature)))
+                .isEqualTo("{\"partyIdentifier\":\"alice\",\"when\":\"2026-07-01T12:00:00.123456789Z\","
+                        + "\"reason\":\"approved\"}");
+        assertThat(roundTrip(signature)).isEqualTo(signature);
+        assertThat(LibraryJson.signature(Json.read("{\"partyIdentifier\":\"alice\",\"when\":\"2026-07-01T12:00:00Z\","
+                + "\"authentication\":null}")).authentication()).isNull();
+    }
+
+    @Test
+    @DisplayName("a signature whose authentication is not the app's own type is refused on save")
+    void refusesAForeignAuthentication() {
+        PartySignature signature = new PartySignature(ALICE, WHEN, null, new SessionToken("secret"));
+
+        assertThatThrownBy(() -> LibraryJson.signature(signature))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("authentication")
+                .hasMessageContaining(SessionToken.class.getName())
+                .hasMessageNotContaining("secret");
+    }
+
+    @Test
+    @DisplayName("an unknown authentication type is refused on load")
+    void refusesAnUnknownAuthenticationType() {
+        String json = "{\"partyIdentifier\":\"alice\",\"when\":\"2026-07-01T12:00:00Z\","
+                + "\"authentication\":{\"type\":\"Fingerprint\"}}";
+
+        assertThatThrownBy(() -> LibraryJson.signature(Json.read(json)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("unknown authentication type Fingerprint");
+    }
+}

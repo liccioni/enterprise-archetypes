@@ -19,6 +19,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.archetypes.common.RuleViolationException;
 import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.spring.party.AppAuthentication.CertificateCheck;
+import dev.archetypes.example.spring.party.AppAuthentication.PasswordCheck;
 import dev.archetypes.money.Payment;
 import dev.archetypes.order.AcceptPaymentEvent;
 import dev.archetypes.order.Authorization;
@@ -37,6 +39,7 @@ import dev.archetypes.order.OrderPayment;
 import dev.archetypes.order.OrderStatus;
 import dev.archetypes.order.PartySummaryRoleInOrder;
 import dev.archetypes.party.PartyIdentifier;
+import dev.archetypes.party.PartySignature;
 import dev.archetypes.partyrelationship.PartySummary;
 import java.time.Instant;
 import java.util.List;
@@ -88,6 +91,23 @@ class JpaOrderManagerTest {
             assertThat(back).isEqualTo(order);
             assertSameFields(back, order);
         }
+    }
+
+    @Test
+    @DisplayName("§4.8 an order's signatures keep the app's authentications through the database")
+    void signaturesWithAuthenticationsSurviveTheDatabase() {
+        Authorization signed = new Authorization(List.of(
+                new PartySignature(new PartyIdentifier("manager"), T2, "within my limit",
+                        new CertificateCheck("CN=Acme CA", "04:A1")),
+                new PartySignature(new PartyIdentifier("bob"), T2, null, new PasswordCheck("bob@example.com"))), T2);
+        manager.addOrder(order("o-signed", T1));
+        Order opened = manager.process(new OrderIdentifier("o-signed"), new OpenEvent(signed));
+        flushAndClear();
+
+        Order back = manager.findOrder(opened.id()).orElseThrow();
+
+        assertThat(back.events()).containsExactlyElementsOf(opened.events());
+        assertThat(back.events().getFirst().authorization()).isEqualTo(signed);
     }
 
     @Test

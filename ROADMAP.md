@@ -207,6 +207,10 @@ first. Each is labelled where it goes beyond the book.
 - [x] 7o: account snapshots on OrderPayment (§9.20, Figure 9.20), plan
       `docs/superpowers/plans/2026-12-22-phase-7o-account-snapshots.md` (built, reviewed and committed 2026-12-22).
       Optional `toAccount`/`fromAccount` text; stored in the Spring app's event JSON
+- [x] 7w: signatures with a host-specific PartyAuthentication (§4.9), plan
+      `docs/superpowers/plans/2026-12-22-phase-7w-signature-authentication.md` (built, reviewed and committed
+      2026-12-22). The Spring app's `AppAuthentication` round-trips in order authorizations and rule overrides;
+      no secrets are stored
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and
