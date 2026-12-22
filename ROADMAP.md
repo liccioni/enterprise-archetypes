@@ -12,7 +12,7 @@ Tick items off as they land, so this file shows where the project stands.
   7d (discounts) and 7e (sales tax policy)
   committed and on `main` 2026-12-22; 7f (customer roles within an order) committed
   and on `main` 2026-12-22; 7g (ProductRelationship) committed and on
-  `main` 2026-12-22; 7h (measured products) planned
+  `main` 2026-12-22; batches 1–3 (7h–7x) planned, batch 1 under way
 - **Last updated:** 2026-12-22
 
 ## Ground rules for agents
@@ -167,6 +167,16 @@ first. Each is labelled where it goes beyond the book.
       `docs/superpowers/plans/2026-12-22-phase-7g-product-relationship.md` (built, reviewed and committed 2026-12-22).
       The six kinds of relationship between product types in a `ProductRelationships` registry, with up-sell,
       cross-sell, substitute and replacement queries; compatibility checked both ways and never contradicted
+- Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
+  its own branch and fast-forwarded onto `main`:
+  - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and
+    the capacity manager (after 7i); 7k packages, product sets and PricingStrategy; 7l catalog search
+  - Batch 2, order, inventory, money and CRM gaps (5): 7m outstanding purchase orders and restock policy; 7n
+    returned items added after the fact; 7o account snapshots on OrderPayment; 7p ExchangeRateType; 7q customer
+    preferences
+  - Batch 3, Rule, data and the Spring app (7): 7r ActivityRule; 7s infix-to-RPN preprocessor; 7t fuller ISO
+    catalogues; 7u Flyway migrations; 7v PartyRelationship, CRM and Inventory on JPA (after 7u); 7w signatures with
+    a host-specific PartyAuthentication; 7x web endpoints and the H2 console (last)
 - Order of the remaining extras (agreed 2026-12-21; 7d above is #1). Orders first, since they build on what
   just landed; Product in its agreed order; the example-only Spring work last:
   1. Discounts (§9.17), as 7d
