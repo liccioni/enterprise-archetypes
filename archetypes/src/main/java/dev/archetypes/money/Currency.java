@@ -84,6 +84,27 @@ public record Currency(
                 locales);
     }
 
+    /**
+     * The ISO 4217 currency with this code, accepted in the countries whose current tender it is
+     * ({@link IsoCurrencies#countriesUsing(String)}).
+     *
+     * @param minorUnitSymbol nullable if the currency has no minor unit
+     * @throws IllegalArgumentException if the JDK doesn't know the code or no country uses it; for such a currency
+     *     pass its locales to {@link #iso(String, String, String, List)}
+     */
+    public static Currency iso(String alphabeticCode, String majorUnitSymbol, String minorUnitSymbol) {
+        Objects.requireNonNull(alphabeticCode, "alphabeticCode");
+        if (!IsoCurrencies.codes().contains(alphabeticCode)) {
+            throw new IllegalArgumentException("unknown ISO 4217 code: " + alphabeticCode);
+        }
+        List<Locale> locales = List.copyOf(IsoCurrencies.countriesUsing(alphabeticCode));
+        if (locales.isEmpty()) {
+            throw new IllegalArgumentException("no country uses " + alphabeticCode
+                    + " as its current tender; give its locales to iso(code, majorUnitSymbol, minorUnitSymbol, locales)");
+        }
+        return iso(alphabeticCode, majorUnitSymbol, minorUnitSymbol, locales);
+    }
+
     /** A currency outside ISO 4217, such as air miles, with no minor unit. */
     public static Currency nonIso(String alphabeticCode, String name, String majorUnitSymbol, List<Locale> locales) {
         return new Currency(alphabeticCode, name, null, null, majorUnitSymbol, null, BigDecimal.ONE,

@@ -201,6 +201,9 @@ first. Each is labelled where it goes beyond the book.
 - [x] 7r: ActivityRule (§12.18), plan
       `docs/superpowers/plans/2026-12-22-phase-7r-activity-rule.md` (built, reviewed and committed 2026-12-22).
       Wraps a Rule; the activity runs once, after a true evaluation; kept out of RuleSet
+- [x] 7t: fuller ISO 4217 and ISO 3166 catalogues, plan
+      `docs/superpowers/plans/2026-12-22-phase-7t-iso-catalogues.md` (built, reviewed and committed 2026-12-22).
+      Derived from the JDK; numeric country code and official name stay null (the JDK has neither)
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and

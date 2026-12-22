@@ -54,6 +54,26 @@ class CurrencyTest {
     }
 
     @Test
+    @DisplayName("§11.6 an ISO currency can take its locales from the catalogue")
+    void isoCurrencyWithCatalogueLocales() {
+        Currency euro = Currency.iso("EUR", "€", "c");
+        assertThat(euro).isEqualTo(Currency.iso("EUR", "€", "c", UK));
+        assertThat(euro.numericCode()).isEqualTo("978");
+        assertThat(euro.locales()).containsExactlyElementsOf(IsoCurrencies.countriesUsing("EUR"))
+                .contains(IsoCountryCode.of("DE"), IsoCountryCode.of("FR"));
+
+        assertThatThrownBy(() -> Currency.iso("DEM", "DM", "Pf"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("DEM");
+        assertThatThrownBy(() -> Currency.iso("XXQ", "?", null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unknown ISO 4217 code");
+        assertThatThrownBy(() -> Currency.iso(null, "€", "c"))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("alphabeticCode");
+    }
+
+    @Test
     @DisplayName("§11.5 a non-ISO currency")
     void nonIsoCurrency() {
         Currency miles = Currency.nonIso("AAM", "AAdvantage Mile", "mi",
