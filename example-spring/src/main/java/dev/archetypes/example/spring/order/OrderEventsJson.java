@@ -132,6 +132,8 @@ public final class OrderEventsJson {
                 node.put("line", lineId(e.line()));
                 node.put("invoiceIdentifier", e.invoiceIdentifier());
                 node.set("payment", payment(e.payment().payment(), currencies));
+                node.put("toAccount", e.payment().toAccount());
+                node.put("fromAccount", e.payment().fromAccount());
                 if (e instanceof InvoiceEvent invoice) {
                     node.put("despatchIdentifier", invoice.despatchIdentifier());
                 }
@@ -378,7 +380,8 @@ public final class OrderEventsJson {
     // ---- payments ----
 
     private static OrderPayment orderPayment(JsonNode event, CurrencyRegistry currencies) {
-        return new OrderPayment(payment(event.required("payment"), currencies));
+        return new OrderPayment(payment(event.required("payment"), currencies), Json.string(event, "toAccount"),
+                Json.string(event, "fromAccount"));
     }
 
     private static ObjectNode payment(Payment payment, CurrencyRegistry currencies) {

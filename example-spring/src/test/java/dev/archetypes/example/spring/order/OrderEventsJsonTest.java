@@ -101,6 +101,33 @@ class OrderEventsJsonTest {
     }
 
     @Test
+    void accountSnapshotsRoundTrip() {
+        OrderPayment payment = new OrderPayment(new Payment(gbp("1")), "Acme sales ledger", "Bob current account");
+        String json = OrderEventsJson.toJson(List.of(new AcceptPaymentEvent(Authorization.NONE, null, null,
+                payment)), CURRENCIES);
+        assertThat(json).contains("\"toAccount\":\"Acme sales ledger\"", "\"fromAccount\":\"Bob current account\"");
+
+        List<OrderEvent> back = OrderEventsJson.fromJson(json, CURRENCIES);
+
+        assertThat(((AcceptPaymentEvent) back.getFirst()).payment()).isEqualTo(payment);
+    }
+
+    @Test
+    void aPaymentEventWrittenBeforeSnapshotsHasNone() {
+        String older = """
+                [{"type":"MakePaymentEvent","authorization":{"signatures":[],"dateAuthorized":null},
+                  "line":null,"invoiceIdentifier":null,
+                  "payment":{"amount":{"amount":"1","currency":"GBP"},"dateMade":null,"dateReceived":null,
+                             "dateDue":null,"dateCleared":null,"method":null}}]
+                """;
+
+        List<OrderEvent> back = OrderEventsJson.fromJson(older, CURRENCIES);
+
+        assertThat(((MakePaymentEvent) back.getFirst()).payment())
+                .isEqualTo(new OrderPayment(new Payment(gbp("1"))));
+    }
+
+    @Test
     void aPaymentWithNoMethodFieldHasNoMethod() {
         Payment payment = new Payment(gbp("1"), null, null, null, null, null);
         String json = OrderEventsJson.toJson(List.of(new MakePaymentEvent(Authorization.NONE, null, null,

@@ -181,9 +181,11 @@ final class OrderFixtures {
         return order
                 .accept(new InvoiceEvent(Authorization.NONE, null, "INV-1", new OrderPayment(new Payment(due)), "D-1"))
                 .accept(new AcceptPaymentEvent(Authorization.NONE, null, "INV-1",
-                        new OrderPayment(new Payment(due, T3, T3, LATER, LATER, card()))))
+                        new OrderPayment(new Payment(due, T3, T3, LATER, LATER, card()), "Acme sales ledger",
+                                "Bob card account")))
                 .accept(new MakeRefundEvent(SIGNED, id(1), "INV-1",
-                        new OrderPayment(new Payment(gbp("5.28"), LATER, null, null, null, new Cash()))))
+                        new OrderPayment(new Payment(gbp("5.28"), LATER, null, null, null, new Cash()), null,
+                                "Acme petty cash")))
                 .accept(new CloseEvent(Authorization.NONE));
     }
 
@@ -247,9 +249,10 @@ final class OrderFixtures {
                         new ReceiptLine(id(3), 1, false, List.of()))),
                 new InvoiceEvent(SIGNED, id(1), "INV-1", new OrderPayment(new Payment(gbp("31.725"))), "D-1"),
                 new MakePaymentEvent(Authorization.NONE, null, null,
-                        new OrderPayment(new Payment(gbp("10.00"), T2, T3, T1, LATER, check()))),
+                        new OrderPayment(new Payment(gbp("10.00"), T2, T3, T1, LATER, check()), "Acme sales ledger",
+                                "Bob current account")),
                 new AcceptRefundEvent(Authorization.NONE, id(3), "INV-2",
-                        new OrderPayment(new Payment(gbp("1"), null, null, null, null, new Cash()))),
+                        new OrderPayment(new Payment(gbp("1"), null, null, null, null, new Cash()), "Bob wallet", null)),
                 new AcceptPaymentEvent(SIGNED, null, "INV-1",
                         new OrderPayment(new Payment(gbp("31.73"), T3, T3, null, null, card()))),
                 new MakeRefundEvent(Authorization.NONE, id(1), null,
