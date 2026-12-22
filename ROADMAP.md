@@ -282,20 +282,17 @@ Plan: `docs/superpowers/plans/2026-12-22-phase-8-demo-page.md` (asked for, built
 
 ## Phase 9: End-to-end Cucumber scenarios
 
-Plan: `docs/superpowers/plans/2026-12-22-phase-9-e2e-cucumber.md` (approved 2026-12-22). Target: the scenarios
-alone cover 95% of lines over the library (without its in-memory managers) and the app; the API grows archetype by
-archetype to reach it. Run with `./gradlew :example-e2e:test`; the report is in `example-e2e/build/reports/`.
+Plan: `docs/superpowers/plans/2026-12-22-phase-9-e2e-cucumber.md` (approved 2026-12-22; rescoped the same day
+from a 95% coverage target to the demo's journeys, since the unit tests already cover 99%). The end-to-end floor is a
+ratchet, not a target. Run with `./gradlew :example-e2e:test`; the report is in `example-e2e/build/reports/`.
 
 - [x] 9a: harness, coverage gate and today's endpoints (built and committed 2026-12-22). Baseline 31.7% of lines,
       17.9% of branches
 - [x] 9b: parties in full (built and committed 2026-12-22). 35.6% of lines, 20.5% of branches
-- [ ] 9c: rules, quantity and money
-- [ ] 9d: party relationships
-- [ ] 9e: products
-- [ ] 9f: orders
-- [ ] 9g: inventory
-- [ ] 9h: CRM
-- [ ] 9i: close-out to 95%
+- [ ] 9c: the widget sale over the API: add a product type, create a sales order, open, despatch, pay and close it
+- [ ] 9d: close-out: floor at the reached level, merge to `main`
+- Dropped in the rescope: rules, quantity and money endpoints; party relationships; the rest of products and orders;
+  inventory; CRM. Each stays covered by its unit and JPA tests
 
 ## Java approach *(proposed)*
 

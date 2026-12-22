@@ -4,7 +4,28 @@
 Flyway. On their own they should cover at least 95% of the code. The user asked for this on 2026-12-22 and wants
 the plan built around the 95%.
 
-**Status:** approved by the user on 2026-12-22. 9a is built on branch `phase-9-e2e-cucumber`.
+**Status:** approved by the user on 2026-12-22, then **rescoped the same day** (below). 9a and 9b are committed on
+branch `phase-9-e2e-cucumber`.
+
+## Rescope (2026-12-22): the demo's journeys, not 95%
+
+After 9b, the user agreed to drop the 95% target. Reaching it would grow the API about fivefold mostly to exercise
+code the unit tests already cover at 99%, and that is upkeep with no gain for a reference library. Phase 9 now covers
+the journeys the demo really uses, end to end:
+
+- **No coverage target.** The end-to-end floor stays a ratchet: it is set just under what the scenarios reach, so
+  it never falls back. Unit-test floors (99%) remain the coverage guarantee.
+- **What remains:**
+  - **9c, the widget sale over the API.** Add a product type with its list and volume prices, create a sales order,
+    then open, despatch, pay and close it, and read it back. Four or five endpoints: `POST /api/products`,
+    `POST /api/orders`, and `POST /api/orders/{id}/events` for the lifecycle. The `Given the widget sale has been
+    recorded` seed step then goes through the API instead of the app's runner.
+  - **9d, close-out.** Set the floor at the reached level, note what stays unit-tested only, and merge to `main`.
+- **Dropped:** the original 9c–9i (rules, quantity and money endpoints; party relationships; the rest of products;
+  the full order surface; inventory; CRM). Those archetypes stay covered by their unit tests and the JPA tests.
+  Any of them can come back as its own phase if the demo grows a journey that needs it.
+
+The sections below are the original plan, kept for the record.
 
 ## The problem with "95% of all the code"
 
