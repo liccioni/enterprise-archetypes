@@ -319,6 +319,23 @@ Asked for by the user on 2026-12-22, after Phase 9 added the order-writing API.
   `/api/orders` and the other existing paths; it can't catch a script error, so the page is also run through
   `node --check` by hand
 
+## The container image (2026-12-22)
+
+Jib 3.5.6 builds the Spring app's image without a Dockerfile, on `eclipse-temurin:25-jre` for linux/amd64 and
+linux/arm64, running as uid 1000 and recording the widget sale on start (its H2 database is in memory).
+
+- `./gradlew :example-spring:jibDockerBuild`, then `docker run --rm -p 8080:8080 archetypes-example`, and open
+  http://localhost:8080/. `jibBuildTar` writes a tarball; `jib -Djib.to.image=<registry>/<name>` pushes both
+  architectures to a registry. If Gradle can't find `docker`, its daemon was started without it on the PATH:
+  `./gradlew --stop` and run again from a shell
+- Checked: starts in about 6 s and uses about 310 MB under a 512 MB limit, so it fits a free-tier machine
+- Published by GitHub Actions (`.github/workflows/build.yml`): every push and pull request is built and tested; a
+  push to `main` also pushes `ghcr.io/<owner>/archetypes-example` (tags `latest` and the commit) with the workflow's
+  own token, then calls the `RENDER_DEPLOY_HOOK` secret if it is set. The app listens on `PORT` when a host such as
+  Render sets it, otherwise 8080. A new GHCR package is private: make it public, or give Render registry credentials
+- Known: Jib's task calls `Task.project` at execution time, which Gradle 9.9 warns will fail in Gradle 10; it's
+  inside the plugin, so it waits on a Jib release
+
 ## Java approach *(proposed)*
 
 - Records for immutable values (Money, Quantity, identifiers); `BigDecimal` for exact amounts
