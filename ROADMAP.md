@@ -220,6 +220,10 @@ first. Each is labelled where it goes beyond the book.
       one set are refused in favour of `IsSelectionOf`; aggregated packages must be sold at an ArbitraryPrice
 - [x] 7u: schema migrations with Flyway, plan `docs/superpowers/plans/2026-12-22-phase-7u-flyway.md` (built, reviewed
       and committed 2026-12-22). `V1__baseline.sql`, `ddl-auto=validate`; change the schema by adding a migration
+- [x] 7v (part 1): PartyRelationship and goods Inventory on JPA, plan
+      `docs/superpowers/plans/2026-12-22-phase-7v-jpa-party-crm-inventory.md` (built, reviewed and committed
+      2026-12-22). V2 and V3 migrations; services in the JPA inventory throw UnsupportedOperationException; CRM
+      on JPA follows as part 2; party preferences still unstored
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and

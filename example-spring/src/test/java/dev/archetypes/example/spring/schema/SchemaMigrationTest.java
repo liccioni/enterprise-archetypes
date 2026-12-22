@@ -64,7 +64,11 @@ class SchemaMigrationTest {
                 "party_registered_identifier", "retired_party_identifier",
                 "product_type", "product_type_mandatory_feature", "product_type_optional_feature",
                 "product_type_price", "catalog_entry", "catalog_entry_category", "catalog_entry_product",
-                "orders", "order_party", "order_charge", "order_line", "order_line_charge");
+                "orders", "order_party", "order_charge", "order_line", "order_line_charge",
+                "party_role_type", "party_role_type_constraint", "party_relationship_type",
+                "party_relationship_type_constraint", "party_role", "party_relationship",
+                "inventory_entry", "inventory_entry_purchase_order", "inventory_stock", "reservation_request",
+                "used_reservation_identifier");
     }
 
     @Test

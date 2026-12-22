@@ -7,10 +7,12 @@ import dev.archetypes.example.spring.party.AppAuthentication.PasswordCheck;
 import dev.archetypes.money.Money;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartySignature;
+import dev.archetypes.partyrelationship.PartyRoleIdentifier;
+import dev.archetypes.partyrelationship.PartySummary;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/** JSON for the small library values more than one archetype's JSON holds: signatures and money. */
+/** JSON for the small library values more than one archetype's JSON holds: signatures, money and party summaries. */
 public final class LibraryJson {
 
     private LibraryJson() {}
@@ -76,5 +78,33 @@ public final class LibraryJson {
 
     public static Money money(JsonNode node, CurrencyRegistry currencies) {
         return new Money(Json.decimal(node, "amount"), currencies.currency(Json.requiredString(node, "currency")));
+    }
+
+    /** A party summary as JSON; {@code null} for none. */
+    public static ObjectNode partySummary(PartySummary summary) {
+        if (summary == null) {
+            return null;
+        }
+        ObjectNode node = Json.object();
+        node.put("identifier", summary.identifier() == null ? null : summary.identifier().identifier());
+        node.put("roleIdentifier", summary.roleIdentifier() == null ? null : summary.roleIdentifier().identifier());
+        node.put("name", summary.name());
+        node.put("address", summary.address());
+        node.put("telephoneNumber", summary.telephoneNumber());
+        node.put("emailAddress", summary.emailAddress());
+        return node;
+    }
+
+    /** The party summary {@code node} holds; {@code null} if the node is absent or JSON null. */
+    public static PartySummary partySummary(JsonNode node) {
+        if (node == null || node.isNull() || node.isMissingNode()) {
+            return null;
+        }
+        String identifier = Json.string(node, "identifier");
+        String roleIdentifier = Json.string(node, "roleIdentifier");
+        return new PartySummary(identifier == null ? null : new PartyIdentifier(identifier),
+                roleIdentifier == null ? null : new PartyRoleIdentifier(roleIdentifier), Json.string(node, "name"),
+                Json.string(node, "address"), Json.string(node, "telephoneNumber"),
+                Json.string(node, "emailAddress"));
     }
 }

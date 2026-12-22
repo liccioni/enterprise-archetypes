@@ -8,6 +8,8 @@ import dev.archetypes.example.spring.party.AppAuthentication.PasswordCheck;
 import dev.archetypes.party.PartyAuthentication;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartySignature;
+import dev.archetypes.partyrelationship.PartyRoleIdentifier;
+import dev.archetypes.partyrelationship.PartySummary;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -78,5 +80,22 @@ class LibraryJsonTest {
         assertThatThrownBy(() -> LibraryJson.signature(Json.read(json)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("unknown authentication type Fingerprint");
+    }
+
+    @Test
+    @DisplayName("§5.11 a party summary survives the round trip, with and without its optional fields")
+    void roundTripsPartySummaries() {
+        PartySummary full = new PartySummary(ALICE, new PartyRoleIdentifier("buyer-1"), "Alice Smith",
+                "1 High Street, London", "+44 20 7946 0000", "alice@example.com");
+        PartySummary sparse = new PartySummary(null, null, "Bob Jones", "2 Low Road, Leeds", null, null);
+
+        for (PartySummary summary : java.util.List.of(full, sparse)) {
+            assertThat(LibraryJson.partySummary(Json.read(Json.write(LibraryJson.partySummary(summary)))))
+                    .isEqualTo(summary);
+        }
+        assertThat(LibraryJson.partySummary((PartySummary) null)).isNull();
+        assertThat(LibraryJson.partySummary((tools.jackson.databind.JsonNode) null)).isNull();
+        assertThat(LibraryJson.partySummary(Json.read("null"))).isNull();
+        assertThat(LibraryJson.partySummary(Json.read("{}").path("summary"))).isNull();
     }
 }

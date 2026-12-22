@@ -42,9 +42,6 @@ import dev.archetypes.order.ReceiptLine;
 import dev.archetypes.order.RejectedItem;
 import dev.archetypes.order.ReturnedItem;
 import dev.archetypes.order.TaxOnLine;
-import dev.archetypes.party.PartyIdentifier;
-import dev.archetypes.partyrelationship.PartyRoleIdentifier;
-import dev.archetypes.partyrelationship.PartySummary;
 import dev.archetypes.product.ProductIdentifier;
 import dev.archetypes.product.SerialNumber;
 import java.util.List;
@@ -107,9 +104,9 @@ public final class OrderEventsJson {
                 node.put("reason", e.reason());
                 node.put("role", e.role().name());
                 node.put("line", lineId(e.line()));
-                node.set("newSummary", partySummary(e.newSummary()));
+                node.set("newSummary", LibraryJson.partySummary(e.newSummary()));
                 node.set("newReceiver", receiver(e.newReceiver()));
-                node.set("originalSummary", partySummary(e.originalSummary()));
+                node.set("originalSummary", LibraryJson.partySummary(e.originalSummary()));
                 node.set("originalReceiver", receiver(e.originalReceiver()));
             }
             case AmendTermsAndConditionsEvent e -> {
@@ -160,8 +157,8 @@ public final class OrderEventsJson {
                     Json.list(node.get("returnedItems"), OrderEventsJson::returnedItem));
             case "AmendPartySummaryEvent" -> new AmendPartySummaryEvent(authorization, Json.string(node, "reason"),
                     PartySummaryRoleInOrder.valueOf(Json.requiredString(node, "role")), lineId(node, "line"),
-                    partySummary(node.get("newSummary")), receiver(node.get("newReceiver")),
-                    partySummary(node.get("originalSummary")), receiver(node.get("originalReceiver")));
+                    LibraryJson.partySummary(node.get("newSummary")), receiver(node.get("newReceiver")),
+                    LibraryJson.partySummary(node.get("originalSummary")), receiver(node.get("originalReceiver")));
             case "AmendTermsAndConditionsEvent" -> new AmendTermsAndConditionsEvent(authorization,
                     Json.string(node, "reason"), Json.string(node, "newTermsAndConditions"),
                     Json.string(node, "oldTermsAndConditions"));
@@ -334,38 +331,12 @@ public final class OrderEventsJson {
                 Json.string(node, "comment"));
     }
 
-    private static JsonNode partySummary(PartySummary summary) {
-        if (summary == null) {
-            return null;
-        }
-        ObjectNode node = Json.object();
-        node.put("identifier", summary.identifier() == null ? null : summary.identifier().identifier());
-        node.put("roleIdentifier", summary.roleIdentifier() == null ? null : summary.roleIdentifier().identifier());
-        node.put("name", summary.name());
-        node.put("address", summary.address());
-        node.put("telephoneNumber", summary.telephoneNumber());
-        node.put("emailAddress", summary.emailAddress());
-        return node;
-    }
-
-    private static PartySummary partySummary(JsonNode node) {
-        if (isNull(node)) {
-            return null;
-        }
-        String identifier = Json.string(node, "identifier");
-        String roleIdentifier = Json.string(node, "roleIdentifier");
-        return new PartySummary(identifier == null ? null : new PartyIdentifier(identifier),
-                roleIdentifier == null ? null : new PartyRoleIdentifier(roleIdentifier), Json.string(node, "name"),
-                Json.string(node, "address"), Json.string(node, "telephoneNumber"),
-                Json.string(node, "emailAddress"));
-    }
-
     private static JsonNode receiver(DeliveryReceiver receiver) {
         if (receiver == null) {
             return null;
         }
         ObjectNode node = Json.object();
-        node.set("summary", partySummary(receiver.summary()));
+        node.set("summary", LibraryJson.partySummary(receiver.summary()));
         node.put("deliveryInstructions", receiver.deliveryInstructions());
         return node;
     }
@@ -374,7 +345,8 @@ public final class OrderEventsJson {
         if (isNull(node)) {
             return null;
         }
-        return new DeliveryReceiver(partySummary(node.get("summary")), Json.string(node, "deliveryInstructions"));
+        return new DeliveryReceiver(LibraryJson.partySummary(node.get("summary")),
+                Json.string(node, "deliveryInstructions"));
     }
 
     // ---- payments ----

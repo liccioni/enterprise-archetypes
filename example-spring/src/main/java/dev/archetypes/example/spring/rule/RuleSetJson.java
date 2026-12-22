@@ -29,16 +29,24 @@ public final class RuleSetJson {
     private RuleSetJson() {}
 
     public static String toJson(RuleSet ruleSet) {
+        return Json.write(node(ruleSet));
+    }
+
+    public static RuleSet fromJson(String json) {
+        return ruleSet(Json.read(json));
+    }
+
+    /** {@code ruleSet} as a JSON node, for JSON that holds a rule set among other things. */
+    public static ObjectNode node(RuleSet ruleSet) {
         Objects.requireNonNull(ruleSet, "ruleSet");
         ObjectNode node = Json.object();
         node.put("name", ruleSet.name());
         node.set("rules", Json.array(ruleSet.rules().stream().toList(), RuleSetJson::rule));
         node.set("ruleOverrides", Json.array(ruleSet.ruleOverrides(), RuleSetJson::override));
-        return Json.write(node);
+        return node;
     }
 
-    public static RuleSet fromJson(String json) {
-        JsonNode node = Json.read(json);
+    public static RuleSet ruleSet(JsonNode node) {
         return new RuleSet(Json.requiredString(node, "name"),
                 new LinkedHashSet<>(Json.list(node.get("rules"), RuleSetJson::rule)),
                 Json.list(node.get("ruleOverrides"), RuleSetJson::override));
@@ -85,7 +93,7 @@ public final class RuleSetJson {
         };
     }
 
-    private static ObjectNode override(RuleOverride override) {
+    static ObjectNode override(RuleOverride override) {
         ObjectNode node = Json.object();
         node.put("ruleName", override.ruleName());
         node.put("override", override.override());
@@ -96,7 +104,7 @@ public final class RuleSetJson {
         return node;
     }
 
-    private static RuleOverride override(JsonNode node) {
+    static RuleOverride override(JsonNode node) {
         return new RuleOverride(Json.requiredString(node, "ruleName"), Json.bool(node, "override"),
                 Json.requiredString(node, "why"), Json.instant(node, "when"),
                 LibraryJson.signature(node.required("raisedBy")),
