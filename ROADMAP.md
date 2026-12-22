@@ -214,6 +214,10 @@ first. Each is labelled where it goes beyond the book.
 - [x] 7j: service inventory and the capacity manager (§8.6–8.7), plan
       `docs/superpowers/plans/2026-12-22-phase-7j-service-inventory.md` (built, reviewed and committed 2026-12-22).
       `ServiceInventoryEntry`, `CapacityManager`, period and available-slot queries on `Inventory`
+- [x] 7k: packages, product sets, propositions of inclusion and PricingStrategy (§7.14–7.19, §7.23), plan
+      `docs/superpowers/plans/2026-12-22-phase-7k-packages.md` (built, reviewed and committed 2026-12-22).
+      Counting semantics plus an admission rule (extensions, recorded as rulings); repeated top-level subsets on
+      one set are refused in favour of `IsSelectionOf`; aggregated packages must be sold at an ArbitraryPrice
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and
