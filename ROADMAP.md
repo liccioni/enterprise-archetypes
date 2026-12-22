@@ -343,3 +343,12 @@ linux/arm64, running as uid 1000 and recording the widget sale on start (its H2 
 - Interfaces/abstract classes where the book expects domain-specific adaptation
 - Unit tests derived from each chapter's model and rules
 - No framework annotations in the library; types must be easy to rebuild from stored fields
+
+## Releases (2026-12-22)
+
+Commits on main follow [Conventional Commits](https://www.conventionalcommits.org/): `fix:` is a patch, `feat:` a
+minor, and `feat!:` or a `BREAKING CHANGE:` footer a breaking change (a minor bump while below 1.0); `docs:`,
+`chore:`, `test:`, `build:` and `ci:` don't release. PRs merge by rebase, so each commit's own message counts.
+release-please keeps a release PR open on main that sets the next version in `version.txt` and updates
+`CHANGELOG.md`; merging it tags `vX.Y.Z`, creates a GitHub release and tags that build's image `X.Y.Z` too. Gradle
+reads the version from `version.txt`, and the demo page's footer shows it.
