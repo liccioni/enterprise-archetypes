@@ -10,7 +10,8 @@ Tick items off as they land, so this file shows where the project stands.
 - **Current phase:** 7 (Extras). Phases 0–6 done and on `main`. 7a (rule literals) and 7b (cost per unit)
   committed and on `main` 2026-12-21 (`f339f7b`, `eb4bdce`); 7c (Batch) committed and on `main` 2026-12-21;
   7d (discounts) and 7e (sales tax policy)
-  committed and on `main` 2026-12-22; 7f (customer roles within an order) next
+  committed and on `main` 2026-12-22; 7f (customer roles within an order) committed
+  and on `main` 2026-12-22; 7g (ProductRelationship) next
 - **Last updated:** 2026-12-22
 
 ## Ground rules for agents
@@ -157,11 +158,15 @@ first. Each is labelled where it goes beyond the book.
 - [x] 7e: SalesTaxPolicy (§9.9, Figure 9.7, Table 9.8), plan
       `docs/superpowers/plans/2026-12-21-phase-7e-sales-tax-policy.md` (built, reviewed and committed 2026-12-22). One
       prevailing rate per tax category in a `SalesTaxPolicies` registry, giving `TaxOnLine` snapshots
+- [x] 7f: customer roles within an order (§9.6, Table 9.7), plan
+      `docs/superpowers/plans/2026-12-22-phase-7f-customer-roles-in-order.md` (built, reviewed and committed 2026-12-22).
+      Buying and selling sides for each role, `Order.rolesOf(party)`, and no party on both sides of an order (an
+      extension: the book only calls that hard to imagine)
 - Order of the remaining extras (agreed 2026-12-21; 7d above is #1). Orders first, since they build on what
   just landed; Product in its agreed order; the example-only Spring work last:
   1. Discounts (§9.17), as 7d
   2. SalesTaxPolicy (§9.9), beside discounts on order lines, as 7e
-  3. Customer roles within an order (§9.6)
+  3. Customer roles within an order (§9.6), as 7f
   4. ProductRelationship (§7.20)
   5. Measured products (§7.24), using 7b's cost per unit
   6. Services and their delivery lifecycle (§7.25–7.26)

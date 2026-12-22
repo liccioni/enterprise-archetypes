@@ -10,6 +10,14 @@ public enum PartySummaryRoleInOrder {
     ORDER_RECEIVER,
     ORDER_LINE_RECEIVER;
 
+    /** Whether the role is on the buying or the selling side (Table 9.7). */
+    public OrderSide side() {
+        return switch (this) {
+            case VENDOR, SALES_AGENT, PAYMENT_RECEIVER -> OrderSide.SELLING;
+            case ORDER_INITIATOR, PURCHASER, ORDER_RECEIVER, ORDER_LINE_RECEIVER -> OrderSide.BUYING;
+        };
+    }
+
     /** Whether the role is played by a {@link DeliveryReceiver} rather than a plain party summary (§9.7). */
     public boolean isReceiver() {
         return this == ORDER_RECEIVER || this == ORDER_LINE_RECEIVER;

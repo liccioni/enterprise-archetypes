@@ -29,6 +29,8 @@ final class Fixtures {
     static final PartySummary ACME = summary("acme", "Acme Widgets Ltd");
     static final PartySummary BOB = summary("bob", "Bob Jones");
     static final PartySummary CAROL = summary("carol", "Carol Smith");
+    /** A sales agent: on the selling side, so never also a buyer in one order (§9.6). */
+    static final PartySummary EVE = summary("eve", "Eve Agent");
     static final DeliveryReceiver BOB_RECEIVER = new DeliveryReceiver(BOB, "leave with neighbour");
     static final DeliveryReceiver CAROL_RECEIVER = new DeliveryReceiver(CAROL, null);
 

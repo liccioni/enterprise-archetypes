@@ -4,12 +4,16 @@ import dev.archetypes.common.Preconditions;
 import dev.archetypes.common.RuleViolationException;
 import dev.archetypes.money.Currency;
 import dev.archetypes.money.Money;
+import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.partyrelationship.PartySummary;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -138,6 +142,30 @@ public record Order(
             total = total.add(charge.total());
         }
         return total;
+    }
+
+    /**
+     * Every role {@code party} plays in this order, in {@link PartySummaryRoleInOrder} order, receivers on the order
+     * and its lines included; matched by the summaries' identifiers, so a summary without one matches no party
+     * (§9.6).
+     */
+    public Set<PartySummaryRoleInOrder> rolesOf(PartyIdentifier party) {
+        Objects.requireNonNull(party, "party");
+        Set<PartySummaryRoleInOrder> roles = EnumSet.noneOf(PartySummaryRoleInOrder.class);
+        parties.forEach((role, summary) -> {
+            if (party.equals(summary.identifier())) {
+                roles.add(role);
+            }
+        });
+        if (orderReceiver != null && party.equals(orderReceiver.summary().identifier())) {
+            roles.add(PartySummaryRoleInOrder.ORDER_RECEIVER);
+        }
+        for (OrderLine line : lines) {
+            if (line.receiver() != null && party.equals(line.receiver().summary().identifier())) {
+                roles.add(PartySummaryRoleInOrder.ORDER_LINE_RECEIVER);
+            }
+        }
+        return Collections.unmodifiableSet(roles);
     }
 
     /**
@@ -579,6 +607,31 @@ public record Order(
                     throw new RuleViolationException("§9.12",
                             "line " + line.id().identifier() + " has no delivery receiver and the order has none");
                 }
+            }
+        }
+        requireNoPartyOnBothSides();
+    }
+
+    /**
+     * A party can't buy from itself: no identifier plays both a buying and a selling role. Goes beyond the book,
+     * which only says such an order is hard to imagine (§9.6).
+     */
+    private void requireNoPartyOnBothSides() {
+        Set<PartyIdentifier> identified = new LinkedHashSet<>();
+        parties.values().forEach(summary -> identified.add(summary.identifier()));
+        if (orderReceiver != null) {
+            identified.add(orderReceiver.summary().identifier());
+        }
+        lines.stream().map(OrderLine::receiver).filter(Objects::nonNull)
+                .forEach(receiver -> identified.add(receiver.summary().identifier()));
+        identified.remove(null);
+        for (PartyIdentifier party : identified) {
+            Set<PartySummaryRoleInOrder> roles = rolesOf(party);
+            Set<OrderSide> sides = EnumSet.noneOf(OrderSide.class);
+            roles.forEach(role -> sides.add(role.side()));
+            if (sides.size() > 1) {
+                throw new RuleViolationException("§9.6", "party " + party.identifier()
+                        + " plays both buying and selling roles " + roles + ": it can't buy from itself");
             }
         }
     }

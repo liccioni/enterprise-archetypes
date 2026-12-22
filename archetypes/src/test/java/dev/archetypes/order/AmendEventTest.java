@@ -3,6 +3,7 @@ package dev.archetypes.order;
 import static dev.archetypes.order.Fixtures.BOB;
 import static dev.archetypes.order.Fixtures.CAROL;
 import static dev.archetypes.order.Fixtures.CAROL_RECEIVER;
+import static dev.archetypes.order.Fixtures.EVE;
 import static dev.archetypes.order.Fixtures.T2;
 import static dev.archetypes.order.Fixtures.VAT;
 import static dev.archetypes.order.Fixtures.WIDGET;
@@ -111,15 +112,15 @@ class AmendEventTest {
         assertThat(last(lineReceiverDeleted, AmendPartySummaryEvent.class).originalReceiver()).isEqualTo(dave);
 
         Order agentAdded = order.accept(amendParty(PartySummaryRoleInOrder.SALES_AGENT, CAROL));
-        Order agentReplaced = agentAdded.accept(amendParty(PartySummaryRoleInOrder.SALES_AGENT, BOB));
+        Order agentReplaced = agentAdded.accept(amendParty(PartySummaryRoleInOrder.SALES_AGENT, EVE));
         Order agentDeleted = agentReplaced.accept(amendParty(PartySummaryRoleInOrder.SALES_AGENT, null));
 
         assertThat(agentAdded.parties()).containsEntry(PartySummaryRoleInOrder.SALES_AGENT, CAROL);
         assertThat(last(agentAdded, AmendPartySummaryEvent.class).originalSummary()).isNull();
-        assertThat(agentReplaced.parties()).containsEntry(PartySummaryRoleInOrder.SALES_AGENT, BOB);
+        assertThat(agentReplaced.parties()).containsEntry(PartySummaryRoleInOrder.SALES_AGENT, EVE);
         assertThat(last(agentReplaced, AmendPartySummaryEvent.class).originalSummary()).isEqualTo(CAROL);
         assertThat(agentDeleted.parties()).doesNotContainKey(PartySummaryRoleInOrder.SALES_AGENT);
-        assertThat(last(agentDeleted, AmendPartySummaryEvent.class).originalSummary()).isEqualTo(BOB);
+        assertThat(last(agentDeleted, AmendPartySummaryEvent.class).originalSummary()).isEqualTo(EVE);
 
         assertThatThrownBy(() -> new AmendPartySummaryEvent(NONE, null, PartySummaryRoleInOrder.SALES_AGENT, id(1),
                 CAROL, null, null, null))
@@ -238,7 +239,7 @@ class AmendEventTest {
                 .accept(new MakePaymentEvent(NONE, null, null, new OrderPayment(new Payment(gbp("5"), T2, T2, null,
                         null, new Cash()))))
                 .accept(amendLineReceiver(id(5), CAROL_RECEIVER))
-                .accept(amendParty(PartySummaryRoleInOrder.SALES_AGENT, CAROL))
+                .accept(amendParty(PartySummaryRoleInOrder.SALES_AGENT, EVE))
                 .accept(new AmendOrderLineEvent(NONE, null, id(3), line(6, 2, "10"), null,
                         Collections.nCopies(3, new ReturnedItem(id(3), "surplus"))))
                 .accept(new AmendOrderLineEvent(NONE, null, null, line(8, 1, "10"), null, List.of()));
