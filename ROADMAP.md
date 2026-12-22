@@ -194,6 +194,10 @@ first. Each is labelled where it goes beyond the book.
 - [x] 7q: customer preferences (§4.22), plan
       `docs/superpowers/plans/2026-12-22-phase-7q-customer-preferences.md` (built, reviewed and committed 2026-12-22).
       Preferences on Party and Customer; party may now depend on quantity; JPA storage deferred to 7u/7v
+- [x] 7s: infix-to-RPN preprocessor (§12.16), plan
+      `docs/superpowers/plans/2026-12-22-phase-7s-infix-to-rpn.md` (built, reviewed and committed 2026-12-22).
+      `RuleParser.parse(name, infix)` → `Rule`; precedence comparisons > NOT > AND > XOR > OR (an extension: the
+      book's RPN needs none); errors carry a column; depth capped at 256
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and
