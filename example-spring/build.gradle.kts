@@ -2,6 +2,9 @@ plugins {
     java
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
+    // Builds the app's container image without a Dockerfile: `jibDockerBuild` into the local Docker daemon,
+    // `jibBuildTar` to a tarball, `jib` straight to a registry (pass -Djib.to.image=<registry>/<name>).
+    id("com.google.cloud.tools.jib") version "3.5.6"
 }
 
 java {
@@ -45,4 +48,27 @@ tasks.test {
 // bootRun tells the widget sale on startup; tests and other runs leave the runner off.
 tasks.bootRun {
     systemProperty("archetypes.widget-sale.enabled", "true")
+}
+
+// The container image: the JRE the app is built for, the app in layers (dependencies apart from classes, so a code
+// change pushes only a small layer), run as an unprivileged user. The widget sale is recorded on start, as under
+// bootRun, so a fresh container opens with something to show; its H2 database is in memory and starts empty.
+jib {
+    from {
+        image = "eclipse-temurin:25-jre"
+        platforms {
+            platform { architecture = "amd64"; os = "linux" }
+            platform { architecture = "arm64"; os = "linux" }
+        }
+    }
+    to {
+        image = "archetypes-example"
+        tags = setOf(project.version.toString())
+    }
+    container {
+        ports = listOf("8080")
+        user = "1000:1000"
+        jvmFlags = listOf("-XX:MaxRAMPercentage=75", "-Darchetypes.widget-sale.enabled=true")
+        creationTime = "USE_CURRENT_TIMESTAMP"
+    }
 }
