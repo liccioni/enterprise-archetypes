@@ -506,6 +506,7 @@ function openProduct(id) {
     const form = el("form", { className: "inline" }, "Ordering ", quantity, " ",
       el("button", { className: "primary" }, "Quote"));
     form.addEventListener("submit", e => { e.preventDefault(); quoteFor(type.id, quantity.value, quote); });
+    quantity.addEventListener("input", () => quoteFor(type.id, quantity.value, quote));
     show(productDetail,
       el("h2", {}, type.name),
       el("dl", {},
@@ -520,11 +521,18 @@ function openProduct(id) {
 }
 
 function quoteFor(id, quantity, container) {
+  container.dataset.quantity = quantity;
+  if (!(Number(quantity) >= 1)) {
+    show(container, el("p", { className: "muted" }, "Enter a quantity of at least 1."));
+    return;
+  }
   return attempt(async () => {
     const prices = await api("/api/products/" + enc(id) + "/prices?" + query({ quantity }));
+    if (container.dataset.quantity !== quantity) return; // typed on since: a later quote will draw
     show(container, prices.length === 0
-      ? el("p", { className: "muted" }, "No price applies.")
-      : [el("p", {}, `Cheapest: `, el("strong", {}, money(prices[0].amount)), ` each`), priceRows(prices)]);
+      ? el("p", { className: "muted" }, `No price applies to ${quantity}.`)
+      : [el("p", {}, `Cheapest for ${quantity}: `, el("strong", {}, money(prices[0].amount)), ` each`),
+         priceRows(prices)]);
   });
 }
 
