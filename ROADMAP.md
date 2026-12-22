@@ -176,6 +176,10 @@ first. Each is labelled where it goes beyond the book.
       Entries link open purchase orders by identifier; quantity on order and expected by a date; `RestockPolicy`
       rules over the supplied facts. Amends 5c: inventory may now depend on order (one way; order never on
       inventory)
+- [x] 7i: services and their delivery lifecycle (§7.25–7.26), plan
+      `docs/superpowers/plans/2026-12-22-phase-7i-services.md` (built, reviewed and committed 2026-12-22).
+      `ServiceType` and `ServiceInstance` wrap the product records; `ServiceDeliveryStatus`; schedule, reschedule,
+      execute, complete and cancel return copies, and undrawn transitions are refused
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and
