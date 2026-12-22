@@ -1,10 +1,10 @@
 plugins {
     java
-    id("org.springframework.boot") version "4.2.0"
-    id("io.spring.dependency-management") version "1.1.7"
+    alias(libs.plugins.spring.boot)
+    alias(libs.plugins.spring.dependency.management)
     // Builds the app's container image without a Dockerfile: `jibDockerBuild` into the local Docker daemon,
     // `jibBuildTar` to a tarball, `jib` straight to a registry (pass -Djib.to.image=<registry>/<name>).
-    id("com.google.cloud.tools.jib") version "3.5.6"
+    alias(libs.plugins.jib)
 }
 
 java {
@@ -35,7 +35,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
     // ...and this one has MockMvc (@AutoConfigureMockMvc, MockMvcTester).
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks.test {
