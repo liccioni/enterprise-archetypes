@@ -18,6 +18,7 @@ import java.util.Objects;
  * @param description nullable
  * @param registeredIdentifiers e.g. passport or national insurance numbers
  * @param addresses addresses and their uses
+ * @param preferences general preferences (§4.22), e.g. dietary
  */
 public record Person(
         PartyIdentifier id,
@@ -27,7 +28,8 @@ public record Person(
         LocalDate dateOfBirth,
         String description,
         List<RegisteredIdentifier> registeredIdentifiers,
-        List<AddressProperties> addresses)
+        List<AddressProperties> addresses,
+        List<Preference> preferences)
         implements Party {
 
     public Person {
@@ -38,6 +40,21 @@ public record Person(
         Preconditions.requireNullOrNonBlank(description, "description");
         registeredIdentifiers = copy(registeredIdentifiers, "registeredIdentifiers");
         addresses = copy(addresses, "addresses");
+        preferences = copy(preferences, "preferences");
+    }
+
+    /** A person with no preferences. */
+    public Person(
+            PartyIdentifier id,
+            PersonName personName,
+            List<PersonName> otherPersonNames,
+            IsoGender gender,
+            LocalDate dateOfBirth,
+            String description,
+            List<RegisteredIdentifier> registeredIdentifiers,
+            List<AddressProperties> addresses) {
+        this(id, personName, otherPersonNames, gender, dateOfBirth, description, registeredIdentifiers, addresses,
+                List.of());
     }
 
     /** A person with just an identifier and a name; gender {@link IsoGender#NOT_KNOWN}, everything else empty. */

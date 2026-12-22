@@ -24,6 +24,9 @@ public sealed interface Party permits Person, Organization {
     /** The party's addresses and what each is used for; never null. */
     List<AddressProperties> addresses();
 
+    /** The party's general preferences, held whatever role it plays (§4.22); never null. */
+    List<Preference> preferences();
+
     default PartyKind kind() {
         return switch (this) {
             case Person p -> PartyKind.PERSON;

@@ -76,4 +76,17 @@ class OrganizationTest {
         Party party = Organization.of(ID, OrganizationName.of("Acme Ltd"));
         assertThat(party.kind()).isEqualTo(PartyKind.ORGANIZATION);
     }
+
+    @Test
+    @DisplayName("§4.22 an organization holds its general preferences too")
+    void generalPreferences() {
+        Preference vegan = new Preference(PreferenceTest.MEAL, PreferenceTest.VEGAN);
+        Organization acme = new Organization(ID, OrganizationName.of("Acme Ltd"), List.of(), null, List.of(),
+                List.of(), List.of(vegan));
+
+        assertThat(acme.preferences()).containsExactly(vegan);
+        assertThat(Organization.of(ID, OrganizationName.of("Acme Ltd")).preferences()).isEmpty();
+        assertThat(new Organization(ID, OrganizationName.of("Acme Ltd"), List.of(), null, List.of(), List.of(), null)
+                .preferences()).isEmpty();
+    }
 }

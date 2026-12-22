@@ -27,9 +27,18 @@ public final class PartyMapper {
 
     private PartyMapper() {}
 
-    /** A new entity holding every field of {@code party}; its {@code seq} is left for the manager to set. */
+    /**
+     * A new entity holding every field of {@code party}; its {@code seq} is left for the manager to set.
+     *
+     * @throws IllegalArgumentException if the party has preferences: this app doesn't store them yet (Phase 7q),
+     *     and refuses rather than drop them
+     */
     public static PartyEntity toEntity(Party party) {
         Objects.requireNonNull(party, "party");
+        if (!party.preferences().isEmpty()) {
+            throw new IllegalArgumentException("can't store the preferences of party " + party.id().identifier()
+                    + ": this app doesn't store preferences yet");
+        }
         PartyEntity entity = new PartyEntity(party.id().identifier(), party.kind());
         entity.description = party.description();
         switch (party) {

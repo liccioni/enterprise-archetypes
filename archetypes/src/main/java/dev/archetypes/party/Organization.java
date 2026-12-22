@@ -16,6 +16,7 @@ import java.util.Objects;
  * @param description nullable
  * @param registeredIdentifiers e.g. company or VAT numbers
  * @param addresses addresses and their uses
+ * @param preferences general preferences (§4.22)
  */
 public record Organization(
         PartyIdentifier id,
@@ -23,7 +24,8 @@ public record Organization(
         List<OrganizationName> otherOrganizationNames,
         String description,
         List<RegisteredIdentifier> registeredIdentifiers,
-        List<AddressProperties> addresses)
+        List<AddressProperties> addresses,
+        List<Preference> preferences)
         implements Party {
 
     public Organization {
@@ -33,6 +35,18 @@ public record Organization(
         Preconditions.requireNullOrNonBlank(description, "description");
         registeredIdentifiers = copy(registeredIdentifiers, "registeredIdentifiers");
         addresses = copy(addresses, "addresses");
+        preferences = copy(preferences, "preferences");
+    }
+
+    /** An organization with no preferences. */
+    public Organization(
+            PartyIdentifier id,
+            OrganizationName organizationName,
+            List<OrganizationName> otherOrganizationNames,
+            String description,
+            List<RegisteredIdentifier> registeredIdentifiers,
+            List<AddressProperties> addresses) {
+        this(id, organizationName, otherOrganizationNames, description, registeredIdentifiers, addresses, List.of());
     }
 
     /** An organization with just an identifier and a name. */

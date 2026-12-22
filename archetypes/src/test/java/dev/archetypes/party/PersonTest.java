@@ -95,4 +95,27 @@ class PersonTest {
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("addresses");
     }
+
+    @Test
+    @DisplayName("§4.22 a person holds their general preferences, which don't change who they are")
+    void generalPreferences() {
+        Preference vegetarian = new Preference(PreferenceTest.MEAL, PreferenceTest.VEGETARIAN);
+        List<Preference> preferences = new ArrayList<>(List.of(vegetarian));
+        Person alice = new Person(ID, PersonName.of("Alice", "Smith"), List.of(), IsoGender.FEMALE, null, null,
+                List.of(), List.of(), preferences);
+        preferences.clear();
+
+        Party party = alice;
+        assertThat(party.preferences()).containsExactly(vegetarian);
+        assertThat(alice).isEqualTo(Person.of(ID, PersonName.of("Alice", "Smith")));
+        assertThat(Person.of(ID, PersonName.of("Alice", "Smith")).preferences()).isEmpty();
+        assertThat(new Person(ID, PersonName.of("Alice", "Smith"), List.of(), IsoGender.FEMALE, null, null,
+                List.of(), List.of(), null).preferences()).isEmpty();
+        List<Preference> withNull = new ArrayList<>();
+        withNull.add(null);
+        assertThatThrownBy(() -> new Person(ID, PersonName.of("Alice", "Smith"), List.of(), IsoGender.FEMALE, null,
+                        null, List.of(), List.of(), withNull))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("preferences");
+    }
 }
