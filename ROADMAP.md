@@ -7,12 +7,9 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 7 (Extras). Phases 0–6 done and on `main`. 7a (rule literals) and 7b (cost per unit)
-  committed and on `main` 2026-12-21 (`f339f7b`, `eb4bdce`); 7c (Batch) committed and on `main` 2026-12-21;
-  7d (discounts) and 7e (sales tax policy)
-  committed and on `main` 2026-12-22; 7f (customer roles within an order) committed
-  and on `main` 2026-12-22; 7g (ProductRelationship) committed and on
-  `main` 2026-12-22; batches 1–3 (7h–7x) planned, batch 1 under way
+- **Current phase:** 7 (Extras) is complete. Phases 0–6 and every extra, 7a–7x, are done and on `main`
+  (7a–7c 2026-12-21; 7d–7x 2026-12-22). Open follow-ups: `OrderManager` can't save back an order changed
+  after the fact (see 7n); services and party preferences aren't stored by the Spring app (see 7v, 7q)
 - **Last updated:** 2026-12-22
 
 ## Ground rules for agents
