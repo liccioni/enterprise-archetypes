@@ -68,7 +68,8 @@ class SchemaMigrationTest {
                 "party_role_type", "party_role_type_constraint", "party_relationship_type",
                 "party_relationship_type_constraint", "party_role", "party_relationship",
                 "inventory_entry", "inventory_entry_purchase_order", "inventory_stock", "reservation_request",
-                "used_reservation_identifier");
+                "used_reservation_identifier",
+                "customer_service_case", "used_communication_identifier");
     }
 
     @Test

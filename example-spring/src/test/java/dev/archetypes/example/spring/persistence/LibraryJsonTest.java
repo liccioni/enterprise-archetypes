@@ -5,12 +5,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.archetypes.example.spring.party.AppAuthentication.CertificateCheck;
 import dev.archetypes.example.spring.party.AppAuthentication.PasswordCheck;
+import dev.archetypes.common.IsoCountryCode;
+import dev.archetypes.common.ValidityPeriod;
+import dev.archetypes.party.Address;
+import dev.archetypes.party.EmailAddress;
+import dev.archetypes.party.GeographicAddress;
 import dev.archetypes.party.PartyAuthentication;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartySignature;
+import dev.archetypes.party.TelecomAddress;
+import dev.archetypes.party.WebPageAddress;
 import dev.archetypes.partyrelationship.PartyRoleIdentifier;
 import dev.archetypes.partyrelationship.PartySummary;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -97,5 +105,47 @@ class LibraryJsonTest {
         assertThat(LibraryJson.partySummary((tools.jackson.databind.JsonNode) null)).isNull();
         assertThat(LibraryJson.partySummary(Json.read("null"))).isNull();
         assertThat(LibraryJson.partySummary(Json.read("{}").path("summary"))).isNull();
+    }
+
+    private static Address roundTrip(Address address) {
+        return LibraryJson.address(Json.read(Json.write(LibraryJson.address(address))));
+    }
+
+    @Test
+    @DisplayName("§4.10 every kind of address survives the round trip, with every field and with only the mandatory ones")
+    void roundTripsAddresses() {
+        ValidityPeriod validity = ValidityPeriod.between(WHEN, WHEN.plusSeconds(86_400));
+        List<Address> addresses = List.of(
+                new GeographicAddress(List.of("1 High Street", "Flat 2"), "London", "Greater London", "SW1A 1AA",
+                        new IsoCountryCode("GB", "United Kingdom", "GBR", "826",
+                                "United Kingdom of Great Britain and Northern Ireland", "the UK"),
+                        validity),
+                new GeographicAddress(List.of("Hauptstrasse 1"), null, null, null, new IsoCountryCode("DE", "Germany")),
+                new TelecomAddress("44", "0", "20", "79460000", "12", "mobile", ValidityPeriod.from(WHEN)),
+                new TelecomAddress(null, null, null, "79460000", null, null),
+                new EmailAddress("alice@example.com", validity),
+                new EmailAddress("bob@example.com"),
+                new WebPageAddress("https://acme.example/support", validity),
+                new WebPageAddress("https://acme.example"));
+
+        for (Address address : addresses) {
+            assertThat(roundTrip(address)).isEqualTo(address);
+        }
+    }
+
+    @Test
+    @DisplayName("§4.10 an address's JSON names its kind")
+    void addressJsonNamesItsKind() {
+        assertThat(Json.write(LibraryJson.address(new EmailAddress("alice@example.com"))))
+                .isEqualTo("{\"kind\":\"EMAIL\",\"validFrom\":null,\"validTo\":null,"
+                        + "\"emailAddress\":\"alice@example.com\"}");
+    }
+
+    @Test
+    @DisplayName("an unknown kind of address is refused on load")
+    void refusesAnUnknownAddressKind() {
+        assertThatThrownBy(() -> LibraryJson.address(Json.read("{\"kind\":\"PIGEON\"}")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("unknown address kind PIGEON");
     }
 }

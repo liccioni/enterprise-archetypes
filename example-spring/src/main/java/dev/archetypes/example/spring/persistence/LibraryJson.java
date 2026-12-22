@@ -4,15 +4,25 @@ import dev.archetypes.example.spring.money.CurrencyRegistry;
 import dev.archetypes.example.spring.party.AppAuthentication;
 import dev.archetypes.example.spring.party.AppAuthentication.CertificateCheck;
 import dev.archetypes.example.spring.party.AppAuthentication.PasswordCheck;
+import dev.archetypes.common.IsoCountryCode;
+import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.money.Money;
+import dev.archetypes.party.Address;
+import dev.archetypes.party.EmailAddress;
+import dev.archetypes.party.GeographicAddress;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartySignature;
+import dev.archetypes.party.TelecomAddress;
+import dev.archetypes.party.WebPageAddress;
 import dev.archetypes.partyrelationship.PartyRoleIdentifier;
 import dev.archetypes.partyrelationship.PartySummary;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/** JSON for the small library values more than one archetype's JSON holds: signatures, money and party summaries. */
+/**
+ * JSON for the small library values more than one archetype's JSON holds: signatures, money, party summaries and
+ * addresses.
+ */
 public final class LibraryJson {
 
     private LibraryJson() {}
@@ -106,5 +116,78 @@ public final class LibraryJson {
                 roleIdentifier == null ? null : new PartyRoleIdentifier(roleIdentifier), Json.string(node, "name"),
                 Json.string(node, "address"), Json.string(node, "telephoneNumber"),
                 Json.string(node, "emailAddress"));
+    }
+
+    /**
+     * An address as JSON: its {@code kind} ({@code GEOGRAPHIC}, {@code TELECOM}, {@code EMAIL} or {@code WEB_PAGE}, as
+     * {@code party_address.kind} names them), its validity and the kind's own fields; a geographic address keeps its
+     * whole country.
+     */
+    public static ObjectNode address(Address address) {
+        ObjectNode node = Json.object();
+        node.put("kind", switch (address) {
+            case GeographicAddress a -> "GEOGRAPHIC";
+            case TelecomAddress a -> "TELECOM";
+            case EmailAddress a -> "EMAIL";
+            case WebPageAddress a -> "WEB_PAGE";
+        });
+        Json.putInstant(node, "validFrom", address.validity().validFrom());
+        Json.putInstant(node, "validTo", address.validity().validTo());
+        switch (address) {
+            case GeographicAddress a -> {
+                node.set("addressLines", Json.strings(a.addressLines()));
+                node.put("city", a.city());
+                node.put("regionOrState", a.regionOrState());
+                node.put("zipOrPostCode", a.zipOrPostCode());
+                IsoCountryCode country = a.country();
+                ObjectNode countryNode = node.putObject("country");
+                countryNode.put("alpha2Code", country.alpha2Code());
+                countryNode.put("shortName", country.shortName());
+                countryNode.put("alpha3Code", country.alpha3Code());
+                countryNode.put("numericCode", country.numericCode());
+                countryNode.put("officialName", country.officialName());
+                countryNode.put("description", country.description());
+            }
+            case TelecomAddress a -> {
+                node.put("countryCode", a.countryCode());
+                node.put("nationalDirectDialingPrefix", a.nationalDirectDialingPrefix());
+                node.put("areaCode", a.areaCode());
+                node.put("number", a.number());
+                node.put("extension", a.extension());
+                node.put("physicalType", a.physicalType());
+            }
+            case EmailAddress a -> node.put("emailAddress", a.emailAddress());
+            case WebPageAddress a -> node.put("url", a.url());
+        }
+        return node;
+    }
+
+    /**
+     * The address {@code node} holds.
+     *
+     * @throws IllegalArgumentException if its kind is none of the four
+     */
+    public static Address address(JsonNode node) {
+        ValidityPeriod validity = new ValidityPeriod(Json.instant(node, "validFrom"), Json.instant(node, "validTo"));
+        String kind = Json.requiredString(node, "kind");
+        return switch (kind) {
+            case "GEOGRAPHIC" -> {
+                JsonNode country = node.required("country");
+                yield new GeographicAddress(Json.strings(node.get("addressLines")), Json.string(node, "city"),
+                        Json.string(node, "regionOrState"), Json.string(node, "zipOrPostCode"),
+                        new IsoCountryCode(Json.requiredString(country, "alpha2Code"),
+                                Json.requiredString(country, "shortName"), Json.string(country, "alpha3Code"),
+                                Json.string(country, "numericCode"), Json.string(country, "officialName"),
+                                Json.string(country, "description")),
+                        validity);
+            }
+            case "TELECOM" -> new TelecomAddress(Json.string(node, "countryCode"),
+                    Json.string(node, "nationalDirectDialingPrefix"), Json.string(node, "areaCode"),
+                    Json.requiredString(node, "number"), Json.string(node, "extension"),
+                    Json.string(node, "physicalType"), validity);
+            case "EMAIL" -> new EmailAddress(Json.requiredString(node, "emailAddress"), validity);
+            case "WEB_PAGE" -> new WebPageAddress(Json.requiredString(node, "url"), validity);
+            default -> throw new IllegalArgumentException("unknown address kind " + kind);
+        };
     }
 }
