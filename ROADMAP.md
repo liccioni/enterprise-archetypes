@@ -171,6 +171,11 @@ first. Each is labelled where it goes beyond the book.
       `docs/superpowers/plans/2026-12-22-phase-7h-measured-products.md` (built, reviewed and committed 2026-12-22).
       `MeasuredProductType` wraps a ProductType with a preferred metric and the possible ones;
       `MeasuredProductInstance` is a quantity of it, costed per preferred unit after conversion
+- [x] 7m: outstanding purchase orders and restock policy (§8.5), plan
+      `docs/superpowers/plans/2026-12-22-phase-7m-restock-policy.md` (built, reviewed and committed 2026-12-22).
+      Entries link open purchase orders by identifier; quantity on order and expected by a date; `RestockPolicy`
+      rules over the supplied facts. Amends 5c: inventory may now depend on order (one way; order never on
+      inventory)
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and

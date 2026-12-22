@@ -16,15 +16,22 @@ import java.util.Objects;
  *     meaning anyone may reserve
  * @param cancellationPolicy rules a cancellation's context must satisfy; copied to each reservation made from this
  *     entry; nullable, meaning a reservation may always be cancelled
+ * @param restockPolicy when the stock needs reordering (§8.5); nullable, meaning never
  */
-public record InventoryEntry(ProductType type, RuleSet availabilityPolicy, RuleSet cancellationPolicy) {
+public record InventoryEntry(
+        ProductType type, RuleSet availabilityPolicy, RuleSet cancellationPolicy, RestockPolicy restockPolicy) {
 
     public InventoryEntry {
         Objects.requireNonNull(type, "type");
     }
 
+    /** An entry for {@code type} with no restock policy. */
+    public InventoryEntry(ProductType type, RuleSet availabilityPolicy, RuleSet cancellationPolicy) {
+        this(type, availabilityPolicy, cancellationPolicy, null);
+    }
+
     /** An entry for {@code type} with no policies. */
     public InventoryEntry(ProductType type) {
-        this(type, null, null);
+        this(type, null, null, null);
     }
 }

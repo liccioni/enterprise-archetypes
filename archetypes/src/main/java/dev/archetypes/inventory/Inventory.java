@@ -1,6 +1,9 @@
 package dev.archetypes.inventory;
 
 import dev.archetypes.common.ValidityPeriod;
+import dev.archetypes.order.Order;
+import dev.archetypes.order.OrderIdentifier;
+import dev.archetypes.order.OrderManager;
 import dev.archetypes.product.ProductIdentifier;
 import dev.archetypes.product.ProductInstance;
 import dev.archetypes.product.ProductType;
@@ -22,6 +25,10 @@ import java.util.Optional;
  * <p>Requests that can't be met wait in a list served first come, first served by date received, and in full or not
  * at all: an earlier request that can't be met holds up later ones for the same product type. The list is tried
  * again whenever instances are added or a reservation is cancelled.
+ *
+ * <p>An entry is linked to the purchase orders bringing more of its type (§8.5). It holds their identifiers, not the
+ * orders, since an order changes with every receipt; the queries that need an order's current state take the
+ * {@link OrderManager} that keeps it.
  */
 public interface Inventory {
 
@@ -121,4 +128,46 @@ public interface Inventory {
      * @throws java.util.NoSuchElementException if no instance with that serial number is in stock
      */
     ReservationStatus reservationStatus(SerialNumber serialNumber);
+
+    // ---- purchase orders and restocking (§8.5) ----
+
+    /**
+     * Links a purchase order to the entry of every product type one of its lines orders. Adding it again is harmless,
+     * and links any product types an amendment has added since.
+     *
+     * @throws IllegalArgumentException (§8.5) if it is a sales order
+     * @throws java.util.NoSuchElementException if none of its lines is for a product type with an entry
+     */
+    void addPurchaseOrder(Order purchaseOrder);
+
+    /** The purchase orders linked to the entry for {@code product}, in the order they were first linked. */
+    List<OrderIdentifier> purchaseOrders(ProductIdentifier product);
+
+    /**
+     * The linked purchase orders, current as {@code orders} keeps them, that are OPEN and have a line for
+     * {@code product} not yet fully delivered (§8.5); drafts, closed and cancelled orders, and orders {@code orders}
+     * no longer keeps, are left out.
+     */
+    List<Order> outstandingPurchaseOrders(ProductIdentifier product, OrderManager orders);
+
+    /** Items of {@code product} the outstanding purchase orders still have to bring (§8.5). */
+    int quantityOnOrder(ProductIdentifier product, OrderManager orders);
+
+    /**
+     * Items of {@code product} still to come on outstanding lines expected on or before {@code date} (§8.5); a line
+     * with no expected delivery date isn't counted.
+     */
+    int quantityExpectedBy(ProductIdentifier product, Instant date, OrderManager orders);
+
+    /**
+     * Whether the entry's stock needs reordering: its restock policy's rules evaluated against the policy's context,
+     * {@code context} and the facts named on {@link RestockPolicy} (§8.5). The book's {@code restock(context)}.
+     *
+     * @param context more facts, e.g. a demand forecast; nullable, meaning none
+     * @return {@code false} if the entry has no restock policy
+     * @throws java.util.NoSuchElementException if there is no entry for {@code product}, or the rules need a fact no
+     *     context holds
+     * @throws IllegalArgumentException if {@code context} holds a fact the policy's context or the inventory supplies
+     */
+    boolean needsRestock(ProductIdentifier product, RuleContext context, OrderManager orders);
 }

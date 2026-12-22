@@ -2,23 +2,32 @@ package dev.archetypes.inventory;
 
 import dev.archetypes.common.RuleViolationException;
 import dev.archetypes.common.ValidityPeriod;
+import dev.archetypes.order.Order;
+import dev.archetypes.order.OrderIdentifier;
+import dev.archetypes.order.OrderKind;
+import dev.archetypes.order.OrderLine;
+import dev.archetypes.order.OrderManager;
+import dev.archetypes.order.OrderStatus;
 import dev.archetypes.product.ProductIdentifier;
 import dev.archetypes.product.ProductInstance;
 import dev.archetypes.product.ProductType;
 import dev.archetypes.product.SerialNumber;
 import dev.archetypes.rule.RuleContext;
 import dev.archetypes.rule.RuleSet;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** An {@link Inventory} held in memory. Not thread-safe. */
 public final class InMemoryInventory implements Inventory {
@@ -36,6 +45,8 @@ public final class InMemoryInventory implements Inventory {
     private final List<ReservationRequest> waiting = new ArrayList<>();
     /** Every request identifier ever used, so one is never reused after its reservation ends. */
     private final Set<ReservationIdentifier> usedIdentifiers = new HashSet<>();
+    /** Each entry's linked purchase orders, first linked first. */
+    private final Map<ProductIdentifier, Set<OrderIdentifier>> purchaseOrders = new HashMap<>();
 
     @Override
     public void addInventoryEntry(InventoryEntry entry) {
@@ -58,6 +69,7 @@ public final class InMemoryInventory implements Inventory {
         }
         entries.remove(product);
         stock.remove(product);
+        purchaseOrders.remove(product);
     }
 
     @Override
@@ -215,6 +227,90 @@ public final class InMemoryInventory implements Inventory {
         Objects.requireNonNull(serialNumber, "serialNumber");
         requireInStock(serialNumber);
         return reservedBy.containsKey(serialNumber) ? ReservationStatus.RESERVED : ReservationStatus.AVAILABLE;
+    }
+
+    @Override
+    public void addPurchaseOrder(Order purchaseOrder) {
+        Objects.requireNonNull(purchaseOrder, "purchaseOrder");
+        if (purchaseOrder.kind() != OrderKind.PURCHASE) {
+            throw new IllegalArgumentException("§8.5 only a purchase order brings stock, not sales order "
+                    + purchaseOrder.id().identifier());
+        }
+        List<ProductIdentifier> stocked = purchaseOrder.lines().stream()
+                .map(OrderLine::productType)
+                .distinct()
+                .filter(entries::containsKey)
+                .toList();
+        if (stocked.isEmpty()) {
+            throw new NoSuchElementException("the inventory has no entry for any product type on purchase order "
+                    + purchaseOrder.id().identifier());
+        }
+        stocked.forEach(product ->
+                purchaseOrders.computeIfAbsent(product, p -> new LinkedHashSet<>()).add(purchaseOrder.id()));
+    }
+
+    @Override
+    public List<OrderIdentifier> purchaseOrders(ProductIdentifier product) {
+        Objects.requireNonNull(product, "product");
+        return List.copyOf(purchaseOrders.getOrDefault(product, Set.of()));
+    }
+
+    @Override
+    public List<Order> outstandingPurchaseOrders(ProductIdentifier product, OrderManager orders) {
+        Objects.requireNonNull(product, "product");
+        Objects.requireNonNull(orders, "orders");
+        return purchaseOrders.getOrDefault(product, Set.of()).stream()
+                .flatMap(id -> orders.findOrder(id).stream())
+                .filter(order -> order.status() == OrderStatus.OPEN)
+                .filter(order -> outstandingLines(order, product).findAny().isPresent())
+                .toList();
+    }
+
+    @Override
+    public int quantityOnOrder(ProductIdentifier product, OrderManager orders) {
+        return quantityExpected(product, null, orders);
+    }
+
+    @Override
+    public int quantityExpectedBy(ProductIdentifier product, Instant date, OrderManager orders) {
+        return quantityExpected(product, Objects.requireNonNull(date, "date"), orders);
+    }
+
+    @Override
+    public boolean needsRestock(ProductIdentifier product, RuleContext context, OrderManager orders) {
+        Objects.requireNonNull(product, "product");
+        Objects.requireNonNull(orders, "orders");
+        InventoryEntry entry = entries.get(product);
+        if (entry == null) {
+            throw new NoSuchElementException("the inventory has no entry for " + product.identifier());
+        }
+        RestockPolicy policy = entry.restockPolicy();
+        if (policy == null) {
+            return false;
+        }
+        RuleContext supplied = RuleContext.named("inventory of " + product.identifier())
+                .withVariable(RestockPolicy.NUMBER_AVAILABLE, BigDecimal.valueOf(numberAvailable(product)))
+                .withVariable(RestockPolicy.NUMBER_RESERVED, BigDecimal.valueOf(numberReserved(product)))
+                .withVariable(RestockPolicy.QUANTITY_ON_ORDER, BigDecimal.valueOf(quantityOnOrder(product, orders)));
+        RuleContext facts = policy.restockContext().append(context == null ? NO_FACTS : context).append(supplied);
+        return policy.restockRules().evaluate(facts).value();
+    }
+
+    /** Items still to come on outstanding lines for {@code product} expected by {@code date}; any date if null. */
+    private int quantityExpected(ProductIdentifier product, Instant date, OrderManager orders) {
+        return outstandingPurchaseOrders(product, orders).stream()
+                .mapToInt(order -> outstandingLines(order, product)
+                        .filter(line -> date == null
+                                || line.expectedDeliveryDate() != null && !line.expectedDeliveryDate().isAfter(date))
+                        .mapToInt(line -> order.numberOutstanding(line.id()))
+                        .sum())
+                .sum();
+    }
+
+    private static Stream<OrderLine> outstandingLines(Order order, ProductIdentifier product) {
+        return order.lines().stream()
+                .filter(line -> line.productType().equals(product))
+                .filter(line -> order.numberOutstanding(line.id()) > 0);
     }
 
     /** Meets waiting requests for {@code product} in order, stopping at the first that can't be met in full. */
