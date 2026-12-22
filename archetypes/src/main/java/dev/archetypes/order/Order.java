@@ -140,6 +140,30 @@ public record Order(
         return total;
     }
 
+    /**
+     * The discounts in force (§9.17): those of the discount event with the most recent {@code dateAuthorized}, or
+     * none if that event withdraws them or there is none.
+     */
+    public List<Discount> discounts() {
+        DiscountEvent inForce = null;
+        for (OrderEvent event : events) {
+            if (event instanceof DiscountEvent discount && (inForce == null
+                    || !discount.authorization().dateAuthorized().isBefore(inForce.authorization().dateAuthorized()))) {
+                inForce = discount;
+            }
+        }
+        return inForce == null || !inForce.add() ? List.of() : inForce.discounts();
+    }
+
+    /** The {@link #total()} with the discounts in force applied in turn; unrounded (§9.17). */
+    public Money discountedTotal() {
+        Money total = total();
+        for (Discount discount : discounts()) {
+            total = discount.apply(total);
+        }
+        return total;
+    }
+
     // ---- assembly while INITIALIZING (§9.13) ----
 
     /** A copy with {@code line} added at the end. */
@@ -246,6 +270,10 @@ public record Order(
                 yield appended(receipt);
             }
             case PaymentEvent payment -> acceptPayment(payment);
+            case DiscountEvent discount -> {
+                requireStatus("§9.17", "discounted", OrderStatus.OPEN);
+                yield appended(discount);
+            }
         };
     }
 
@@ -307,9 +335,9 @@ public record Order(
         return total;
     }
 
-    /** The total less the amount paid; negative when overpaid. */
+    /** The discounted total less the amount paid; negative when overpaid. */
     public Money balance() {
-        return total().subtract(amountPaid());
+        return discountedTotal().subtract(amountPaid());
     }
 
     /**
@@ -639,6 +667,13 @@ public record Order(
         for (OrderEvent event : events) {
             if (event instanceof PaymentEvent payment) {
                 amounts.add(payment.payment().payment().amount());
+            }
+            if (event instanceof DiscountEvent discount) {
+                discount.discounts().forEach(d -> {
+                    if (d instanceof MonetaryDiscount monetary) {
+                        amounts.add(monetary.amount());
+                    }
+                });
             }
         }
         for (Money amount : amounts) {

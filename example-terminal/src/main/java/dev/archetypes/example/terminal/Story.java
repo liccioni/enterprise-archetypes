@@ -221,7 +221,7 @@ public final class Story {
                 Instant.parse("2028-12-31T23:59:59Z"), "2 Mill Road, Manchester", null, null, null);
         order = order.accept(new AcceptPaymentEvent(Authorization.NONE, null, null,
                 new OrderPayment(new Payment(due, shipped, shipped, null, null, card))));
-        Money balance = order.total().round(pence).subtract(order.amountPaid());
+        Money balance = order.discountedTotal().round(pence).subtract(order.amountPaid());
         out.println("14. Despatched " + order.numberDespatched(line.id()) + " widgets; " + bob.name() + " paid "
                 + money(order.amountPaid()) + " by card; balance " + money(balance));
 

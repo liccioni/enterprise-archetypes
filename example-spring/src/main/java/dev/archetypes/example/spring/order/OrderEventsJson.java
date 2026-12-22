@@ -23,9 +23,12 @@ import dev.archetypes.order.CloseEvent;
 import dev.archetypes.order.DeliveryReceiver;
 import dev.archetypes.order.DespatchEvent;
 import dev.archetypes.order.DespatchLine;
+import dev.archetypes.order.Discount;
+import dev.archetypes.order.DiscountEvent;
 import dev.archetypes.order.InvoiceEvent;
 import dev.archetypes.order.MakePaymentEvent;
 import dev.archetypes.order.MakeRefundEvent;
+import dev.archetypes.order.MonetaryDiscount;
 import dev.archetypes.order.OpenEvent;
 import dev.archetypes.order.OrderEvent;
 import dev.archetypes.order.OrderLine;
@@ -33,6 +36,7 @@ import dev.archetypes.order.OrderLineIdentifier;
 import dev.archetypes.order.OrderPayment;
 import dev.archetypes.order.PartySummaryRoleInOrder;
 import dev.archetypes.order.PaymentEvent;
+import dev.archetypes.order.PercentageDiscount;
 import dev.archetypes.order.ReceiptEvent;
 import dev.archetypes.order.ReceiptLine;
 import dev.archetypes.order.RejectedItem;
@@ -132,6 +136,10 @@ public final class OrderEventsJson {
                     node.put("despatchIdentifier", invoice.despatchIdentifier());
                 }
             }
+            case DiscountEvent e -> {
+                node.set("discounts", Json.array(e.discounts(), d -> discount(d, currencies)));
+                node.put("add", e.add());
+            }
         }
         return node;
     }
@@ -171,6 +179,8 @@ public final class OrderEventsJson {
                     Json.string(node, "invoiceIdentifier"), orderPayment(node, currencies));
             case "MakeRefundEvent" -> new MakeRefundEvent(authorization, lineId(node, "line"),
                     Json.string(node, "invoiceIdentifier"), orderPayment(node, currencies));
+            case "DiscountEvent" -> new DiscountEvent(authorization,
+                    Json.list(node.get("discounts"), d -> discount(d, currencies)), Json.bool(node, "add"));
             default -> throw new IllegalArgumentException("unknown order event type " + type);
         };
     }
@@ -269,6 +279,28 @@ public final class OrderEventsJson {
                 Json.instant(node, "expectedDeliveryDate"), receiver(node.get("receiver")),
                 Json.list(node.get("taxes"), OrderEventsJson::tax),
                 Json.list(node.get("charges"), charge -> charge(charge, currencies)));
+    }
+
+    private static ObjectNode discount(Discount discount, CurrencyRegistry currencies) {
+        ObjectNode node = Json.object();
+        node.put("type", discount.getClass().getSimpleName());
+        node.put("reason", discount.reason());
+        switch (discount) {
+            case MonetaryDiscount d -> node.set("amount", LibraryJson.money(d.amount(), currencies));
+            case PercentageDiscount d -> Json.putDecimal(node, "percentage", d.percentage());
+        }
+        return node;
+    }
+
+    private static Discount discount(JsonNode node, CurrencyRegistry currencies) {
+        String type = Json.requiredString(node, "type");
+        String reason = Json.requiredString(node, "reason");
+        return switch (type) {
+            case "MonetaryDiscount" -> new MonetaryDiscount(LibraryJson.money(node.required("amount"), currencies),
+                    reason);
+            case "PercentageDiscount" -> new PercentageDiscount(Json.decimal(node, "percentage"), reason);
+            default -> throw new IllegalArgumentException("unknown discount type " + type);
+        };
     }
 
     private static ObjectNode charge(ChargeLine charge, CurrencyRegistry currencies) {

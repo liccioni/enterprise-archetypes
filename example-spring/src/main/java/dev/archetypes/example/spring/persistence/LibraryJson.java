@@ -1,6 +1,5 @@
 package dev.archetypes.example.spring.persistence;
 
-import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.example.spring.money.CurrencyRegistry;
 import dev.archetypes.money.Money;
 import dev.archetypes.party.PartyIdentifier;
@@ -8,7 +7,7 @@ import dev.archetypes.party.PartySignature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/** JSON for the small library values more than one archetype's JSON holds: signatures, money and validity. */
+/** JSON for the small library values more than one archetype's JSON holds: signatures and money. */
 public final class LibraryJson {
 
     private LibraryJson() {}
@@ -45,16 +44,5 @@ public final class LibraryJson {
 
     public static Money money(JsonNode node, CurrencyRegistry currencies) {
         return new Money(Json.decimal(node, "amount"), currencies.currency(Json.requiredString(node, "currency")));
-    }
-
-    public static ObjectNode validity(ValidityPeriod validity) {
-        ObjectNode node = Json.object();
-        Json.putInstant(node, "validFrom", validity.validFrom());
-        Json.putInstant(node, "validTo", validity.validTo());
-        return node;
-    }
-
-    public static ValidityPeriod validity(JsonNode node) {
-        return new ValidityPeriod(Json.instant(node, "validFrom"), Json.instant(node, "validTo"));
     }
 }

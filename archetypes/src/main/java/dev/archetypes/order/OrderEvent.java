@@ -16,7 +16,8 @@ public sealed interface OrderEvent
                 AmendTermsAndConditionsEvent,
                 DespatchEvent,
                 ReceiptEvent,
-                PaymentEvent {
+                PaymentEvent,
+                DiscountEvent {
 
     /** Who authorized the event; {@link Authorization#NONE} if no one needed to. */
     Authorization authorization();

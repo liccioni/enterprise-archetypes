@@ -144,7 +144,7 @@ public class WidgetSaleRunner implements CommandLineRunner {
         orders.process(orderId, new CloseEvent(Authorization.NONE));
 
         Order reloaded = orders.findOrder(orderId).orElseThrow();
-        Money balance = reloaded.total().round(PENCE).subtract(reloaded.amountPaid());
+        Money balance = reloaded.discountedTotal().round(PENCE).subtract(reloaded.amountPaid());
         System.out.println("4. Reloaded order: " + reloaded.status().name().toLowerCase(java.util.Locale.ROOT) + ", "
                 + reloaded.numberOutstanding(line.id()) + " outstanding, balance " + money(balance));
     }

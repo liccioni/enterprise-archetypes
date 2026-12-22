@@ -11,10 +11,13 @@ import dev.archetypes.money.Cash;
 import dev.archetypes.money.Payment;
 import dev.archetypes.order.AcceptPaymentEvent;
 import dev.archetypes.order.Authorization;
+import dev.archetypes.order.DiscountEvent;
 import dev.archetypes.order.MakePaymentEvent;
 import dev.archetypes.order.OpenEvent;
 import dev.archetypes.order.OrderEvent;
 import dev.archetypes.order.OrderPayment;
+import dev.archetypes.order.PercentageDiscount;
+import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -53,6 +56,26 @@ class OrderEventsJsonTest {
         assertThatThrownBy(() -> OrderEventsJson.fromJson(json, CURRENCIES))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("unknown order event type ReopenEvent");
+    }
+
+    @Test
+    void aDiscountKeepsItsAmountsScaleAndKind() {
+        String json = OrderEventsJson.toJson(List.of(new DiscountEvent(new Authorization(List.of(), OrderFixtures.T2),
+                List.of(new PercentageDiscount(new BigDecimal("12.50"), "trade")), true)), CURRENCIES);
+
+        assertThat(json).contains("\"type\":\"PercentageDiscount\"").contains("\"percentage\":\"12.50\"")
+                .contains("\"add\":true");
+    }
+
+    @Test
+    void anUnknownDiscountTypeIsRefused() {
+        String json = OrderEventsJson.toJson(List.of(new DiscountEvent(new Authorization(List.of(), OrderFixtures.T2),
+                List.of(new PercentageDiscount(BigDecimal.TEN, "trade")), true)), CURRENCIES)
+                .replace("\"PercentageDiscount\"", "\"LoyaltyDiscount\"");
+
+        assertThatThrownBy(() -> OrderEventsJson.fromJson(json, CURRENCIES))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("unknown discount type LoyaltyDiscount");
     }
 
     @Test

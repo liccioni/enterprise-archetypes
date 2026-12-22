@@ -21,9 +21,11 @@ import dev.archetypes.order.CloseEvent;
 import dev.archetypes.order.DeliveryReceiver;
 import dev.archetypes.order.DespatchEvent;
 import dev.archetypes.order.DespatchLine;
+import dev.archetypes.order.DiscountEvent;
 import dev.archetypes.order.InvoiceEvent;
 import dev.archetypes.order.MakePaymentEvent;
 import dev.archetypes.order.MakeRefundEvent;
+import dev.archetypes.order.MonetaryDiscount;
 import dev.archetypes.order.OpenEvent;
 import dev.archetypes.order.Order;
 import dev.archetypes.order.OrderEvent;
@@ -33,6 +35,7 @@ import dev.archetypes.order.OrderLine;
 import dev.archetypes.order.OrderLineIdentifier;
 import dev.archetypes.order.OrderPayment;
 import dev.archetypes.order.PartySummaryRoleInOrder;
+import dev.archetypes.order.PercentageDiscount;
 import dev.archetypes.order.ReceiptEvent;
 import dev.archetypes.order.ReceiptLine;
 import dev.archetypes.order.RejectedItem;
@@ -243,6 +246,10 @@ final class OrderFixtures {
                         new OrderPayment(new Payment(gbp("31.73"), T3, T3, null, null, card()))),
                 new MakeRefundEvent(Authorization.NONE, id(1), null,
                         new OrderPayment(new Payment(gbp("0.50"), T3, null, null, null, new PaymentCard("Amex",
-                                "378282246310005", "B JONES", LATER, "2 Mill Road", null, null, null)))));
+                                "378282246310005", "B JONES", LATER, "2 Mill Road", null, null, null)))),
+                new DiscountEvent(SIGNED, List.of(new MonetaryDiscount(gbp("5.00"), "goodwill"),
+                        new PercentageDiscount(new BigDecimal("12.50"), "trade customer")), true),
+                new DiscountEvent(new Authorization(List.of(), LATER),
+                        List.of(new MonetaryDiscount(gbp("5.00"), "goodwill")), false));
     }
 }
