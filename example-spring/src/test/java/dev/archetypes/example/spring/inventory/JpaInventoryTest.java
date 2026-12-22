@@ -26,15 +26,12 @@ import dev.archetypes.inventory.ReservationOutcome;
 import dev.archetypes.inventory.ReservationRequest;
 import dev.archetypes.inventory.ReservationStatus;
 import dev.archetypes.inventory.RestockPolicy;
-import dev.archetypes.inventory.ServiceInventoryEntry;
 import dev.archetypes.partyrelationship.PartyRoleIdentifier;
 import dev.archetypes.partyrelationship.PartySummary;
 import dev.archetypes.product.ProductIdentifier;
 import dev.archetypes.product.ProductInstance;
 import dev.archetypes.product.ProductType;
 import dev.archetypes.product.SerialNumber;
-import dev.archetypes.product.ServiceInstance;
-import dev.archetypes.product.ServiceType;
 import dev.archetypes.rule.Operator;
 import dev.archetypes.rule.Rule;
 import dev.archetypes.rule.RuleContext;
@@ -55,11 +52,11 @@ import org.springframework.context.annotation.Import;
 
 /**
  * The goods cases of the library's {@code InventoryTest} and {@code ReservationTest}, against the database: every
- * call goes through {@link Reloading}, so each one reads what the previous ones left in the tables. Plus round trips
- * and the service operations this phase doesn't support.
+ * call goes through {@link Reloading}, so each one reads what the previous ones left in the tables. Plus round trips.
+ * The service cases are {@link JpaServiceInventoryTest}'s; this context registers no capacity managers at all.
  */
 @DataJpaTest
-@Import({JpaInventory.class, CurrencyRegistry.class})
+@Import({JpaInventory.class, CurrencyRegistry.class, CapacityManagers.class})
 class JpaInventoryTest {
 
     @Autowired
@@ -543,7 +540,7 @@ class JpaInventoryTest {
         assertThat(inventory.findReservation(waiting.id()).orElseThrow().dateActioned()).isEqualTo(T3);
     }
 
-    // ---- round trips and what this phase leaves out ----
+    // ---- round trips ----
 
     @Test
     void everyFieldSurvivesTheDatabase() {
@@ -583,34 +580,6 @@ class JpaInventoryTest {
         inventory.makeReservation(request, T2);
 
         assertSameFields(inventory.waitingList(), List.of(request));
-    }
-
-    @Test
-    @DisplayName("services aren't stored in this phase (Decision 8)")
-    void servicesAreNotSupported() {
-        ProductType tour = InventoryFixtures.type("tour", "City tour", "20.00");
-        ServiceType tours = new ServiceType(tour);
-        ServiceInstance slot = ServiceInstance.schedule(tours, instance(tour, "tour-1"), T2, T3);
-
-        assertThatThrownBy(() -> inventory.addServiceInventoryEntry(new ServiceInventoryEntry(tours)))
-                .isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("Decision 8");
-        assertThatThrownBy(() -> inventory.addServiceInstance(slot, T1))
-                .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> inventory.updateServiceInstance(slot))
-                .isInstanceOf(UnsupportedOperationException.class);
-        stock(inventory, WIDGET, 1, 1, T1);
-        assertThat(inventory.findServiceInventoryEntry(WIDGET.id())).isEmpty();
-        assertThat(inventory.findServiceInstance(new SerialNumber("widget-1"))).isEmpty();
-        assertThat(inventory.serviceInstances(WIDGET.id())).isEmpty();
-        assertThat(inventory.serviceInstances(WIDGET.id(), ValidityPeriod.ALWAYS)).isEmpty();
-        assertThat(inventory.availableServiceInstances(WIDGET.id(), ValidityPeriod.ALWAYS, T1)).isEmpty();
-        assertThatThrownBy(() -> inventory.findServiceInventoryEntry(null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> inventory.findServiceInstance(null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> inventory.serviceInstances(null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> inventory.serviceInstances(WIDGET.id(), null))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> inventory.availableServiceInstances(WIDGET.id(), ValidityPeriod.ALWAYS, null))
-                .isInstanceOf(NullPointerException.class);
     }
 
     @Test

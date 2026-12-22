@@ -62,7 +62,7 @@ import org.springframework.context.annotation.Import;
  * the inventory keeps only their identifiers.
  */
 @DataJpaTest
-@Import({JpaInventory.class, CurrencyRegistry.class})
+@Import({JpaInventory.class, CurrencyRegistry.class, CapacityManagers.class})
 class JpaInventoryPurchaseOrdersTest {
 
     @Autowired

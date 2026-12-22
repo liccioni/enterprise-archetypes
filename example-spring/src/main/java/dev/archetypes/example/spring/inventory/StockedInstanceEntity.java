@@ -36,6 +36,13 @@ public class StockedInstanceEntity {
     @Column(nullable = false)
     String instance;
 
+    /**
+     * For a delivery of a service, the rest of its {@link dev.archetypes.product.ServiceInstance} as
+     * {@code ProductJson} writes it (service type, status and times); {@code null} for goods.
+     */
+    @Lob
+    String serviceInstance;
+
     /** The identifier of the reservation holding the instance; {@code null} while it is available. */
     @Column(length = 100)
     String reservedBy;

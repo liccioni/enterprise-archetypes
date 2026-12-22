@@ -11,6 +11,16 @@ import dev.archetypes.party.OrganizationName;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.Person;
 import dev.archetypes.party.PersonName;
+import dev.archetypes.party.Preference;
+import dev.archetypes.party.PreferenceOption;
+import dev.archetypes.party.PreferenceType;
+import dev.archetypes.partyrelationship.PartyRoleIdentifier;
+import dev.archetypes.product.ProductIdentifier;
+import dev.archetypes.quantity.DerivedUnit;
+import dev.archetypes.quantity.DerivedUnitTerm;
+import dev.archetypes.quantity.Quantity;
+import dev.archetypes.quantity.Units;
+import java.math.BigDecimal;
 import dev.archetypes.party.RegisteredIdentifier;
 import dev.archetypes.party.TelecomAddress;
 import dev.archetypes.party.WebPageAddress;
@@ -61,7 +71,24 @@ final class PartyFixtures {
                 IsoGender.FEMALE, LocalDate.of(1985, 3, 14), "our best customer",
                 List.of(new RegisteredIdentifier("AB123456C", "NINO", "HMRC", ValidityPeriod.from(FROM)),
                         new RegisteredIdentifier("123456789", null, "UKPA", ValidityPeriod.ALWAYS)),
-                everyAddressKind());
+                everyAddressKind(), everyPreferenceShape());
+    }
+
+    /** Preferences with and without descriptions, things and weights, weighed in base and derived units. */
+    static List<Preference> everyPreferenceShape() {
+        PreferenceOption vegetarian = new PreferenceOption("vegetarian", "no meat or fish");
+        PreferenceOption vegan = new PreferenceOption("vegan", null);
+        PreferenceType meal = new PreferenceType("meal", "the meal served on a flight", List.of(vegetarian, vegan),
+                new ProductIdentifier("flight-123"));
+        PreferenceOption email = new PreferenceOption("email", null);
+        PreferenceType contact = new PreferenceType("contact by", null, List.of(email), null);
+        PreferenceOption brisk = new PreferenceOption("brisk", null);
+        PreferenceType pace = new PreferenceType("walking pace", null, List.of(brisk), null);
+        DerivedUnit metersPerSecond = (DerivedUnit) DerivedUnit.of(List.of(new DerivedUnitTerm(Units.METER, 1),
+                new DerivedUnitTerm(Units.SECOND, -1)));
+        return List.of(new Preference(meal, vegan, new Quantity(new BigDecimal("8.50"), Units.ONE)),
+                new Preference(contact, email),
+                new Preference(pace, brisk, new Quantity(new BigDecimal("1.4"), metersPerSecond)));
     }
 
     static Person sparsePerson() {
@@ -76,7 +103,10 @@ final class PartyFixtures {
                         OrganizationName.of("Acme Widgets")),
                 "makes widgets",
                 List.of(new RegisteredIdentifier("GB123456789", "VAT", "HMRC", ValidityPeriod.between(FROM, TO))),
-                everyAddressKind());
+                everyAddressKind(),
+                List.of(new Preference(new PreferenceType("account manager", null,
+                        List.of(new PreferenceOption("named", null)), new PartyRoleIdentifier("acme-as-customer")),
+                        new PreferenceOption("named", null), new Quantity(BigDecimal.TEN, Units.MAN_HOUR))));
     }
 
     static Organization sparseOrganization() {

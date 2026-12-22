@@ -10,6 +10,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Lob;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
@@ -42,6 +43,10 @@ public class PartyEntity {
 
     @Column(length = 2000)
     String description;
+
+    /** {@link PreferenceJson} of the party's general preferences (§4.22); {@code null} if it has none. */
+    @Lob
+    String preferences;
 
     /** A person's; {@code null} for an organization. */
     @Enumerated(EnumType.STRING)

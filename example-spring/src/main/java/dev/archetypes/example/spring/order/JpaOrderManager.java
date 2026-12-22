@@ -3,25 +3,31 @@ package dev.archetypes.example.spring.order;
 import dev.archetypes.common.RuleViolationException;
 import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.order.AmendOrderLineEvent;
+import dev.archetypes.order.CancelEvent;
 import dev.archetypes.order.Order;
 import dev.archetypes.order.OrderEvent;
 import dev.archetypes.order.OrderIdentifier;
+import dev.archetypes.order.OrderLineIdentifier;
 import dev.archetypes.order.OrderManager;
 import dev.archetypes.order.OrderStatus;
 import dev.archetypes.order.PartySummaryRoleInOrder;
+import dev.archetypes.order.RejectedItem;
+import dev.archetypes.order.ReturnedItem;
 import dev.archetypes.party.PartyIdentifier;
 import java.time.Instant;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * An {@link OrderManager} backed by JPA. It behaves as {@code InMemoryOrderManager} does (Decision 6): the same
- * exceptions for the same misuse, orders listed in the order they were added, and {@link #process} storing the new
- * version only if the order accepts the event. The finders run in SQL.
+ * exceptions for the same misuse, orders listed in the order they were added, and {@link #process} and the
+ * after-the-fact changes storing the new version only if the order accepts the change. The finders run in SQL.
  *
  * <p>Insertion order comes from a {@code seq} column read and incremented without locking, so like the in-memory
  * manager it assumes one writer.
@@ -63,8 +69,35 @@ public class JpaOrderManager implements OrderManager {
 
     @Override
     public Order process(OrderIdentifier orderId, OrderEvent event) {
+        return change(orderId, order -> order.accept(event));
+    }
+
+    @Override
+    public Order rejectItems(OrderIdentifier orderId, String despatchOrDeliveryIdentifier,
+            OrderLineIdentifier lineId, List<RejectedItem> rejectedItems) {
+        return change(orderId, order -> order.rejectItems(despatchOrDeliveryIdentifier, lineId, rejectedItems));
+    }
+
+    @Override
+    public Order markAssessed(OrderIdentifier orderId, String deliveryIdentifier, OrderLineIdentifier lineId) {
+        return change(orderId, order -> order.markAssessed(deliveryIdentifier, lineId));
+    }
+
+    @Override
+    public Order returnItems(OrderIdentifier orderId, CancelEvent cancellation, List<ReturnedItem> returnedItems) {
+        return change(orderId, order -> order.returnItems(cancellation, returnedItems));
+    }
+
+    @Override
+    public Order returnItems(
+            OrderIdentifier orderId, AmendOrderLineEvent amendment, List<ReturnedItem> returnedItems) {
+        return change(orderId, order -> order.returnItems(amendment, returnedItems));
+    }
+
+    /** Stores the order the change makes of the stored one; if the change throws, the stored order is left alone. */
+    private Order change(OrderIdentifier orderId, UnaryOperator<Order> change) {
         OrderEntity stored = require(orderId);
-        Order changed = toOrder(stored).accept(event);
+        Order changed = change.apply(toOrder(stored));
         stored.replaceWith(OrderMapper.toEntity(changed, currencies));
         return changed;
     }

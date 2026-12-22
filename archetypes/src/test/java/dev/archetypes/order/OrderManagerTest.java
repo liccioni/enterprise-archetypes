@@ -116,4 +116,82 @@ class OrderManagerTest {
         assertThat(manager.findOrder(draft)).isEmpty();
         assertThat(manager.removeOrder(draft)).isFalse();
     }
+
+    @Test
+    @DisplayName("§9.18–9.19 rejections and assessments made after the fact are stored")
+    void deliveriesChangedAfterTheFact() {
+        OrderManager sales = new InMemoryOrderManager();
+        sales.addOrder(Fixtures.open(OrderKind.SALES, line(1, 5, "10"))
+                .accept(new DespatchEvent(Authorization.NONE, "D-1", T2, null,
+                        List.of(new DespatchLine(id(1), 5, List.of())))));
+        OrderManager purchases = new InMemoryOrderManager();
+        purchases.addOrder(Fixtures.open(OrderKind.PURCHASE, line(1, 5, "10"))
+                .accept(new ReceiptEvent(Authorization.NONE, "R-1", T2,
+                        List.of(new ReceiptLine(id(1), 5, false, List.of())))));
+        OrderIdentifier oid = new OrderIdentifier("order-1");
+        Order despatched = sales.findOrder(oid).orElseThrow();
+
+        Order rejected = sales.rejectItems(oid, "D-1", id(1), List.of(new RejectedItem("broken")));
+        Order received = purchases.rejectItems(oid, "R-1", id(1), List.of(new RejectedItem("damaged")));
+        Order assessed = purchases.markAssessed(oid, "R-1", id(1));
+
+        assertThat(rejected).isEqualTo(despatched.rejectItems("D-1", id(1), List.of(new RejectedItem("broken"))));
+        assertThat(sales.findOrder(oid)).contains(rejected);
+        assertThat(received.numberAccepted(id(1))).isEqualTo(4);
+        assertThat(purchases.findOrder(oid)).contains(assessed);
+        assertThat(((ReceiptEvent) assessed.events().getLast()).lines().getFirst().isAssessed()).isTrue();
+        assertThat(assessed.numberAccepted(id(1))).isEqualTo(4);
+        assertThatThrownBy(() -> sales.rejectItems(oid, "D-9", id(1), List.of(new RejectedItem(null))))
+                .isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> sales.rejectItems(oid, "D-1", id(1), java.util.Collections.nCopies(5,
+                new RejectedItem(null))))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> purchases.markAssessed(oid, "R-9", id(1)))
+                .isInstanceOf(NoSuchElementException.class);
+        assertThat(sales.findOrder(oid)).contains(rejected);
+        assertThat(purchases.findOrder(oid)).contains(assessed);
+        OrderIdentifier unknown = new OrderIdentifier("o-9");
+        assertThatThrownBy(() -> sales.rejectItems(unknown, "D-1", id(1), List.of(new RejectedItem(null))))
+                .isInstanceOf(NoSuchElementException.class).hasMessage("no order o-9");
+        assertThatThrownBy(() -> purchases.markAssessed(unknown, "R-1", id(1)))
+                .isInstanceOf(NoSuchElementException.class).hasMessage("no order o-9");
+    }
+
+    @Test
+    @DisplayName("§9.25.4 returns added to a cancellation or amendment after the fact are stored")
+    void returnsAddedAfterTheFact() {
+        OrderManager purchases = new InMemoryOrderManager();
+        purchases.addOrder(Fixtures.open(OrderKind.PURCHASE, line(1, 5, "10"))
+                .accept(new CancelEvent(Authorization.NONE, "supplier closing", List.of())));
+        OrderManager sales = new InMemoryOrderManager();
+        Order open = Fixtures.open(OrderKind.SALES, line(1, 10, "10"));
+        sales.addOrder(open.accept(new AmendOrderLineEvent(Authorization.NONE, "fewer", id(1),
+                open.line(id(1)).orElseThrow().withNumberOrdered(6), null, List.of())));
+        OrderIdentifier oid = new OrderIdentifier("order-1");
+        CancelEvent cancel = (CancelEvent) purchases.findOrder(oid).orElseThrow().events().getLast();
+        AmendOrderLineEvent amend = (AmendOrderLineEvent) sales.findOrder(oid).orElseThrow().events().getLast();
+        ReturnedItem unwanted = new ReturnedItem(id(1), "unwanted");
+
+        Order cancelled = purchases.returnItems(oid, cancel, List.of(unwanted));
+        Order amended = sales.returnItems(oid, amend, List.of(unwanted, unwanted));
+
+        assertThat(((CancelEvent) cancelled.events().getLast()).returnedItems()).containsExactly(unwanted);
+        assertThat(purchases.findOrder(oid)).contains(cancelled);
+        assertThat(((AmendOrderLineEvent) amended.events().getLast()).returnedItems())
+                .containsExactly(unwanted, unwanted);
+        assertThat(sales.findOrder(oid)).contains(amended);
+        assertThatThrownBy(() -> purchases.returnItems(oid, cancel, List.of(unwanted)))
+                .isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> sales.returnItems(oid, amend, List.of(unwanted)))
+                .isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> purchases.returnItems(oid, (CancelEvent) cancelled.events().getLast(), List.of()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(purchases.findOrder(oid)).contains(cancelled);
+        assertThat(sales.findOrder(oid)).contains(amended);
+        OrderIdentifier unknown = new OrderIdentifier("o-9");
+        assertThatThrownBy(() -> purchases.returnItems(unknown, cancel, List.of(unwanted)))
+                .isInstanceOf(NoSuchElementException.class).hasMessage("no order o-9");
+        assertThatThrownBy(() -> sales.returnItems(unknown, amend, List.of(unwanted)))
+                .isInstanceOf(NoSuchElementException.class).hasMessage("no order o-9");
+    }
 }

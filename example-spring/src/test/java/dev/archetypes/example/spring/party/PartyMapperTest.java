@@ -4,6 +4,7 @@ import static dev.archetypes.example.spring.FieldByField.assertSameFields;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.archetypes.common.UniqueIdentifier;
 import dev.archetypes.party.Organization;
 import dev.archetypes.party.OrganizationName;
 import dev.archetypes.party.Party;
@@ -41,15 +42,24 @@ class PartyMapperTest {
     }
 
     @Test
-    void refusesPreferencesItCannotStore() {
+    void refusesAPreferenceAboutAThingItCannotName() {
         PreferenceOption email = new PreferenceOption("email", null);
+        UniqueIdentifier hostThing = () -> "thing-1";
         Party withPreferences = new Organization(new PartyIdentifier("acme"), OrganizationName.of("Acme Ltd"),
                 List.of(), null, List.of(), List.of(),
-                List.of(new Preference(new PreferenceType("contact by", null, List.of(email), null), email)));
+                List.of(new Preference(new PreferenceType("contact by", null, List.of(email), hostThing), email)));
 
         assertThatThrownBy(() -> PartyMapper.toEntity(withPreferences))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("preferences")
+                .hasMessageContaining("contact by")
                 .hasMessageContaining("acme");
+    }
+
+    @Test
+    void noStoredPreferencesReadsAsNone() {
+        PartyEntity entity = PartyMapper.toEntity(PartyFixtures.sparseOrganization());
+        entity.preferences = null;
+
+        assertThat(PartyMapper.toParty(entity).preferences()).isEmpty();
     }
 }

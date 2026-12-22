@@ -13,6 +13,7 @@ import dev.archetypes.party.Party;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.Person;
 import dev.archetypes.party.PersonName;
+import dev.archetypes.party.Preference;
 import dev.archetypes.party.RegisteredIdentifier;
 import dev.archetypes.party.TelecomAddress;
 import dev.archetypes.party.WebPageAddress;
@@ -30,17 +31,14 @@ public final class PartyMapper {
     /**
      * A new entity holding every field of {@code party}; its {@code seq} is left for the manager to set.
      *
-     * @throws IllegalArgumentException if the party has preferences: this app doesn't store them yet (Phase 7q),
-     *     and refuses rather than drop them
+     * @throws IllegalArgumentException if a preference concerns a thing named by an identifier type other than the
+     *     library's own, which {@link PreferenceJson} can't read back
      */
     public static PartyEntity toEntity(Party party) {
         Objects.requireNonNull(party, "party");
-        if (!party.preferences().isEmpty()) {
-            throw new IllegalArgumentException("can't store the preferences of party " + party.id().identifier()
-                    + ": this app doesn't store preferences yet");
-        }
         PartyEntity entity = new PartyEntity(party.id().identifier(), party.kind());
         entity.description = party.description();
+        entity.preferences = PreferenceJson.toJson(party.preferences(), party.id().identifier());
         switch (party) {
             case Person person -> {
                 entity.gender = person.gender();
@@ -71,17 +69,18 @@ public final class PartyMapper {
                         validity(r.validFrom, r.validTo)))
                 .toList();
         List<AddressProperties> addresses = entity.addresses.stream().map(PartyMapper::toAddressProperties).toList();
+        List<Preference> preferences = PreferenceJson.fromJson(entity.preferences);
         return switch (entity.kind) {
             case PERSON -> {
                 List<PersonName> names = entity.personNames.stream().map(PartyMapper::toPersonName).toList();
                 yield new Person(id, names.getFirst(), names.subList(1, names.size()), entity.gender,
-                        entity.dateOfBirth, entity.description, registeredIdentifiers, addresses);
+                        entity.dateOfBirth, entity.description, registeredIdentifiers, addresses, preferences);
             }
             case ORGANIZATION -> {
                 List<OrganizationName> names =
                         entity.organizationNames.stream().map(PartyMapper::toOrganizationName).toList();
                 yield new Organization(id, names.getFirst(), names.subList(1, names.size()), entity.description,
-                        registeredIdentifiers, addresses);
+                        registeredIdentifiers, addresses, preferences);
             }
         };
     }

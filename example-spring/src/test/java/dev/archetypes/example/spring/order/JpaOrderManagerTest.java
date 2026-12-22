@@ -23,7 +23,9 @@ import dev.archetypes.example.spring.party.AppAuthentication.CertificateCheck;
 import dev.archetypes.example.spring.party.AppAuthentication.PasswordCheck;
 import dev.archetypes.money.Payment;
 import dev.archetypes.order.AcceptPaymentEvent;
+import dev.archetypes.order.AmendOrderLineEvent;
 import dev.archetypes.order.Authorization;
+import dev.archetypes.order.CancelEvent;
 import dev.archetypes.order.CloseEvent;
 import dev.archetypes.order.DespatchEvent;
 import dev.archetypes.order.DespatchLine;
@@ -38,6 +40,10 @@ import dev.archetypes.order.OrderManager;
 import dev.archetypes.order.OrderPayment;
 import dev.archetypes.order.OrderStatus;
 import dev.archetypes.order.PartySummaryRoleInOrder;
+import dev.archetypes.order.ReceiptEvent;
+import dev.archetypes.order.ReceiptLine;
+import dev.archetypes.order.RejectedItem;
+import dev.archetypes.order.ReturnedItem;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartySignature;
 import dev.archetypes.partyrelationship.PartySummary;
@@ -281,5 +287,86 @@ class JpaOrderManagerTest {
         assertThat(reloaded.dateCreated()).isEqualTo(T2);
         assertThat(manager.findOrders(ValidityPeriod.between(T1, T2))).isEmpty();
         assertThat(manager.findOrders(ValidityPeriod.from(T2))).containsExactly(changed);
+    }
+
+    /** An open order {@code orderId} of {@code kind} with five widgets on line 1. */
+    private static Order open(String orderId, OrderKind kind) {
+        Order order = kind == OrderKind.SALES
+                ? Order.salesOrder(new OrderIdentifier(orderId), T1, "web")
+                : Order.purchaseOrder(new OrderIdentifier(orderId), T1, "web");
+        Order sales = order(orderId, T1);
+        for (var party : sales.parties().entrySet()) {
+            order = order.withParty(party.getKey(), party.getValue());
+        }
+        return order.withOrderReceiver(sales.orderReceiver()).withLine(line(1, 5, "10")).accept(OPEN);
+    }
+
+    @Test
+    @DisplayName("§9.18–9.19 rejections and assessments made after the fact survive the database")
+    void deliveriesChangedAfterTheFact() {
+        OrderIdentifier sold = new OrderIdentifier("o-sold");
+        OrderIdentifier bought = new OrderIdentifier("o-bought");
+        manager.addOrder(open("o-sold", OrderKind.SALES).accept(new DespatchEvent(Authorization.NONE, "D-1", T2, null,
+                List.of(new DespatchLine(id(1), 5, List.of())))));
+        manager.addOrder(open("o-bought", OrderKind.PURCHASE).accept(new ReceiptEvent(Authorization.NONE, "R-1", T2,
+                List.of(new ReceiptLine(id(1), 5, false, List.of())))));
+        flushAndClear();
+
+        Order rejected = manager.rejectItems(sold, "D-1", id(1), List.of(new RejectedItem("broken")));
+        manager.rejectItems(bought, "R-1", id(1), List.of(new RejectedItem("damaged")));
+        flushAndClear();
+        Order assessed = manager.markAssessed(bought, "R-1", id(1));
+        flushAndClear();
+
+        assertSameFields(manager.findOrder(sold).orElseThrow(), rejected);
+        Order back = manager.findOrder(bought).orElseThrow();
+        assertSameFields(back, assessed);
+        assertThat(((ReceiptEvent) back.events().getLast()).lines().getFirst().isAssessed()).isTrue();
+        assertThat(back.numberAccepted(id(1))).isEqualTo(4);
+        assertThatThrownBy(() -> manager.rejectItems(sold, "D-9", id(1), List.of(new RejectedItem(null))))
+                .isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> manager.markAssessed(bought, "R-9", id(1)))
+                .isInstanceOf(NoSuchElementException.class);
+        flushAndClear();
+        assertSameFields(manager.findOrder(sold).orElseThrow(), rejected);
+        assertSameFields(manager.findOrder(bought).orElseThrow(), assessed);
+        assertThatThrownBy(() -> manager.markAssessed(new OrderIdentifier("o-9"), "R-1", id(1)))
+                .isInstanceOf(NoSuchElementException.class).hasMessage("no order o-9");
+    }
+
+    @Test
+    @DisplayName("§9.25.4 returns added to a cancellation or amendment after the fact survive the database")
+    void returnsAddedAfterTheFact() {
+        OrderIdentifier cancelled = new OrderIdentifier("o-cancelled");
+        OrderIdentifier amended = new OrderIdentifier("o-amended");
+        manager.addOrder(open("o-cancelled", OrderKind.PURCHASE)
+                .accept(new CancelEvent(Authorization.NONE, "supplier closing", List.of())));
+        manager.addOrder(open("o-amended", OrderKind.SALES).accept(new AmendOrderLineEvent(Authorization.NONE,
+                "fewer", id(1), line(1, 3, "10"), null, List.of())));
+        flushAndClear();
+        CancelEvent cancel = (CancelEvent) manager.findOrder(cancelled).orElseThrow().events().getLast();
+        AmendOrderLineEvent amend = (AmendOrderLineEvent) manager.findOrder(amended).orElseThrow().events().getLast();
+        ReturnedItem unwanted = new ReturnedItem(id(1), "unwanted");
+
+        Order withReturns = manager.returnItems(cancelled, cancel, List.of(unwanted));
+        Order withSurplus = manager.returnItems(amended, amend, List.of(unwanted, unwanted));
+        flushAndClear();
+
+        Order cancelledBack = manager.findOrder(cancelled).orElseThrow();
+        Order amendedBack = manager.findOrder(amended).orElseThrow();
+        assertSameFields(cancelledBack, withReturns);
+        assertSameFields(amendedBack, withSurplus);
+        assertThat(((CancelEvent) cancelledBack.events().getLast()).returnedItems()).containsExactly(unwanted);
+        assertThat(((AmendOrderLineEvent) amendedBack.events().getLast()).returnedItems())
+                .containsExactly(unwanted, unwanted);
+        assertThatThrownBy(() -> manager.returnItems(cancelled, cancel, List.of(unwanted)))
+                .isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> manager.returnItems(amended, amend, List.of(unwanted)))
+                .isInstanceOf(NoSuchElementException.class);
+        flushAndClear();
+        assertSameFields(manager.findOrder(cancelled).orElseThrow(), withReturns);
+        assertSameFields(manager.findOrder(amended).orElseThrow(), withSurplus);
+        assertThatThrownBy(() -> manager.returnItems(new OrderIdentifier("o-9"), cancel, List.of(unwanted)))
+                .isInstanceOf(NoSuchElementException.class).hasMessage("no order o-9");
     }
 }

@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /** An {@link OrderManager} held in memory, keeping orders in the order they were added. Not thread-safe. */
@@ -40,7 +41,33 @@ public final class InMemoryOrderManager implements OrderManager {
 
     @Override
     public Order process(OrderIdentifier orderId, OrderEvent event) {
-        Order changed = require(orderId).accept(event);
+        return change(orderId, order -> order.accept(event));
+    }
+
+    @Override
+    public Order rejectItems(OrderIdentifier orderId, String despatchOrDeliveryIdentifier,
+            OrderLineIdentifier lineId, List<RejectedItem> rejectedItems) {
+        return change(orderId, order -> order.rejectItems(despatchOrDeliveryIdentifier, lineId, rejectedItems));
+    }
+
+    @Override
+    public Order markAssessed(OrderIdentifier orderId, String deliveryIdentifier, OrderLineIdentifier lineId) {
+        return change(orderId, order -> order.markAssessed(deliveryIdentifier, lineId));
+    }
+
+    @Override
+    public Order returnItems(OrderIdentifier orderId, CancelEvent cancellation, List<ReturnedItem> returnedItems) {
+        return change(orderId, order -> order.returnItems(cancellation, returnedItems));
+    }
+
+    @Override
+    public Order returnItems(
+            OrderIdentifier orderId, AmendOrderLineEvent amendment, List<ReturnedItem> returnedItems) {
+        return change(orderId, order -> order.returnItems(amendment, returnedItems));
+    }
+
+    private Order change(OrderIdentifier orderId, UnaryOperator<Order> change) {
+        Order changed = change.apply(require(orderId));
         orders.put(orderId, changed);
         return changed;
     }

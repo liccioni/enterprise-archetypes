@@ -27,6 +27,29 @@ public interface OrderManager {
     Order process(OrderIdentifier orderId, OrderEvent event);
 
     /**
+     * Records items rejected from an earlier despatch or delivery of a stored order (§9.18–9.19), as {@link
+     * Order#rejectItems} does, and stores the result, which it returns. These after-the-fact changes are an
+     * extension: the book's order manager lists none. A refusal leaves the stored order unchanged.
+     */
+    Order rejectItems(OrderIdentifier orderId, String despatchOrDeliveryIdentifier, OrderLineIdentifier lineId,
+            List<RejectedItem> rejectedItems);
+
+    /** Records a delivery line as checked (§9.19), as {@link Order#markAssessed} does, and stores the result. */
+    Order markAssessed(OrderIdentifier orderId, String deliveryIdentifier, OrderLineIdentifier lineId);
+
+    /**
+     * Adds returned items to a cancellation in the stored order's trail (§9.25.4), as {@link
+     * Order#returnItems(CancelEvent, List)} does, and stores the result.
+     */
+    Order returnItems(OrderIdentifier orderId, CancelEvent cancellation, List<ReturnedItem> returnedItems);
+
+    /**
+     * Adds returned items to a line amendment in the stored order's trail (§9.28.5), as {@link
+     * Order#returnItems(AmendOrderLineEvent, List)} does, and stores the result.
+     */
+    Order returnItems(OrderIdentifier orderId, AmendOrderLineEvent amendment, List<ReturnedItem> returnedItems);
+
+    /**
      * Discards a draft order.
      *
      * @return {@code false} if no such order is kept

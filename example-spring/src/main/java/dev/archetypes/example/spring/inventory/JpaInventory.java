@@ -9,6 +9,7 @@ import dev.archetypes.example.spring.persistence.LibraryJson;
 import dev.archetypes.example.spring.product.ProductJson;
 import dev.archetypes.example.spring.rule.RuleContextJson;
 import dev.archetypes.example.spring.rule.RuleSetJson;
+import dev.archetypes.inventory.CapacityManager;
 import dev.archetypes.inventory.Inventory;
 import dev.archetypes.inventory.InventoryEntry;
 import dev.archetypes.inventory.Reservation;
@@ -29,7 +30,9 @@ import dev.archetypes.product.ProductIdentifier;
 import dev.archetypes.product.ProductInstance;
 import dev.archetypes.product.ProductType;
 import dev.archetypes.product.SerialNumber;
+import dev.archetypes.product.ServiceDeliveryStatus;
 import dev.archetypes.product.ServiceInstance;
+import dev.archetypes.product.ServiceType;
 import dev.archetypes.rule.RuleContext;
 import dev.archetypes.rule.RuleSet;
 import java.math.BigDecimal;
@@ -38,18 +41,25 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * An {@link Inventory} of goods backed by JPA. It behaves as {@code InMemoryInventory} does for goods, as
- * {@code JpaInventoryTest} checks by rerunning the in-memory inventory's test cases against it: the same exceptions for the same misuse, stock oldest arrival first, the waiting list served first come, first
- * served and in full or not at all, reservations listed in the order made, and a request identifier never reused.
+ * An {@link Inventory} of goods and services backed by JPA. It behaves as {@code InMemoryInventory} does, as
+ * {@code JpaInventoryTest}, {@code JpaInventoryPurchaseOrdersTest} and {@code JpaServiceInventoryTest} check by
+ * rerunning the in-memory inventory's test cases against it: the same exceptions for the same misuse, stock oldest
+ * arrival first, the waiting list served first come, first served and in full or not at all, reservations listed in
+ * the order made, and a request identifier never reused.
  *
- * <p>Services are not stored (Phase 7v plan, Decision 8): a {@link dev.archetypes.inventory.CapacityManager} is behaviour, not data.
- * The service queries answer as for an inventory with no service entries, and the operations that would add or change
- * one throw {@link UnsupportedOperationException}.
+ * <p>Services are stored beside goods (§8.6–8.7): a service entry is an entry row that also holds its
+ * {@link ServiceType}, and a delivery in stock is a stock row that also holds the rest of its {@link ServiceInstance}
+ * (its service type, status and times). An entry is for goods or for services, never both, as in memory. A
+ * {@link CapacityManager} is behaviour, not data, so an entry keeps the bean name of one of the app's
+ * {@link CapacityManagers}: an entry whose capacity manager isn't one of those beans is refused with
+ * {@link IllegalArgumentException}, and reading an entry whose capacity manager's name is no longer registered throws
+ * {@link IllegalStateException}.
  *
  * <p>Known gaps against the in-memory inventory, which accepts all of these:
  * <ul>
@@ -59,7 +69,10 @@ import org.springframework.transaction.annotation.Transactional;
  *       {@link dev.archetypes.party.PartyAuthentication} other than the app's own {@code AppAuthentication} is
  *       refused with {@link IllegalArgumentException}, as {@link LibraryJson#signature} refuses it;
  *   <li>the {@code seq} counters are read and incremented without locking, so like it this assumes one writer;
- *   <li>{@code findReservations} loads every current reservation and filters in Java.
+ *   <li>{@code findReservations} loads every current reservation and filters in Java, and so do the service
+ *       queries and {@code numberAvailable} for a service with the entry's deliveries;
+ *   <li>an update of a delivery keeps the product instance it was stocked with, so a copy whose product type differs
+ *       in anything but its identifier (which the in-memory inventory accepts and keeps) reads back with the original.
  * </ul>
  */
 @Component
@@ -67,28 +80,39 @@ import org.springframework.transaction.annotation.Transactional;
 public class JpaInventory implements Inventory {
 
     private static final RuleContext NO_FACTS = RuleContext.named("no facts");
-    private static final String NO_SERVICES = "services aren't stored in this app yet (Phase 7v, Decision 8): a"
-            + " capacity manager is behaviour, not data";
 
     private final InventoryEntryRepository entries;
     private final StockRepository stock;
     private final ReservationRequestRepository requests;
     private final UsedReservationIdentifierRepository usedIdentifiers;
     private final CurrencyRegistry currencies;
+    private final CapacityManagers capacityManagers;
 
     JpaInventory(InventoryEntryRepository entries, StockRepository stock, ReservationRequestRepository requests,
-            UsedReservationIdentifierRepository usedIdentifiers, CurrencyRegistry currencies) {
+            UsedReservationIdentifierRepository usedIdentifiers, CurrencyRegistry currencies,
+            CapacityManagers capacityManagers) {
         this.entries = entries;
         this.stock = stock;
         this.requests = requests;
         this.usedIdentifiers = usedIdentifiers;
         this.currencies = currencies;
+        this.capacityManagers = capacityManagers;
     }
 
     @Override
     public void addInventoryEntry(InventoryEntry entry) {
         Objects.requireNonNull(entry, "entry");
-        InventoryEntryEntity entity = entries.findById(entry.type().id().identifier()).orElseGet(() -> {
+        Optional<InventoryEntryEntity> stored = entries.findById(entry.type().id().identifier());
+        if (stored.isPresent() && isService(stored.get())) {
+            throw new IllegalArgumentException("§8.6 " + entry.type().id().identifier()
+                    + " has a service entry; replace it with addServiceInventoryEntry");
+        }
+        entries.save(putEntry(stored, entry));
+    }
+
+    /** Writes {@code entry} over the stored row, or onto a new one after the last, and returns the row to save. */
+    private InventoryEntryEntity putEntry(Optional<InventoryEntryEntity> stored, InventoryEntry entry) {
+        InventoryEntryEntity entity = stored.orElseGet(() -> {
             InventoryEntryEntity added = new InventoryEntryEntity(entry.type().id().identifier());
             added.seq = entries.lastSeq() + 1;
             return added;
@@ -99,7 +123,7 @@ public class JpaInventory implements Inventory {
         RestockPolicy restock = entry.restockPolicy();
         entity.restockRules = restock == null ? null : RuleSetJson.toJson(restock.restockRules());
         entity.restockContext = restock == null ? null : RuleContextJson.toJson(restock.restockContext());
-        entries.save(entity);
+        return entity;
     }
 
     @Override
@@ -139,11 +163,25 @@ public class JpaInventory implements Inventory {
             throw new IllegalArgumentException(
                     "§8.9 an instance numbered " + serial.identifier() + " is already in stock");
         }
-        if (!entries.existsById(instance.type().id().identifier())) {
-            addInventoryEntry(new InventoryEntry(instance.type()));
+        Optional<InventoryEntryEntity> entry = entries.findById(instance.type().id().identifier());
+        if (entry.isPresent() && isService(entry.get())) {
+            throw new IllegalArgumentException("§8.6 " + instance.type().id().identifier()
+                    + " is a service; add its deliveries with addServiceInstance");
         }
-        stock.save(new StockedInstanceEntity(serial.identifier(), instance.type().id().identifier(),
-                stock.lastSeq() + 1, at, Json.write(ProductJson.productInstance(instance, currencies))));
+        if (entry.isEmpty()) {
+            entries.save(putEntry(entry, new InventoryEntry(instance.type())));
+        }
+        stock(instance, null, at);
+    }
+
+    /** Puts an instance whose serial number and entry have been checked in stock, then serves the waiting list. */
+    private void stock(ProductInstance instance, ServiceInstance delivery, Instant at) {
+        StockedInstanceEntity stocked = new StockedInstanceEntity(instance.serialNumber().identifier(),
+                instance.type().id().identifier(), stock.lastSeq() + 1, at,
+                Json.write(ProductJson.productInstance(instance, currencies)));
+        stocked.serviceInstance =
+                delivery == null ? null : Json.write(ProductJson.serviceInstance(delivery, currencies));
+        stock.save(stocked);
         serveWaitingList(instance.type().id().identifier(), at);
     }
 
@@ -170,6 +208,10 @@ public class JpaInventory implements Inventory {
     @Transactional(readOnly = true)
     public int numberAvailable(ProductIdentifier product) {
         Objects.requireNonNull(product, "product");
+        Optional<InventoryEntryEntity> entry = entries.findById(product.identifier());
+        if (entry.isPresent() && isService(entry.get())) {
+            return available(entry.get(), null).size();
+        }
         return stock.countByProductIdAndReservedByIsNull(product.identifier());
     }
 
@@ -347,49 +389,125 @@ public class JpaInventory implements Inventory {
         return policy.restockRules().evaluate(facts).value();
     }
 
-    // ---- services (§8.6–8.7): not stored in this phase ----
+    // ---- services (§8.6–8.7) ----
 
     @Override
     public void addServiceInventoryEntry(ServiceInventoryEntry entry) {
-        throw new UnsupportedOperationException(NO_SERVICES);
+        Objects.requireNonNull(entry, "entry");
+        ProductIdentifier product = entry.serviceType().id();
+        Optional<InventoryEntryEntity> stored = entries.findById(product.identifier());
+        if (stored.isPresent() && !isService(stored.get())) {
+            throw new IllegalArgumentException("§8.6 " + product.identifier() + " has an entry for goods");
+        }
+        String capacityManager = capacityManagers.nameOf(entry.capacityManager());
+        InventoryEntryEntity entity = putEntry(stored, entry.entry());
+        entity.serviceType = Json.write(ProductJson.serviceType(entry.serviceType(), currencies));
+        entity.capacityManager = capacityManager;
+        entries.save(entity);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<ServiceInventoryEntry> findServiceInventoryEntry(ProductIdentifier product) {
         Objects.requireNonNull(product, "product");
-        return Optional.empty();
+        return entries.findById(product.identifier()).filter(JpaInventory::isService).map(this::toServiceEntry);
     }
 
     @Override
     public void addServiceInstance(ServiceInstance serviceInstance, Instant at) {
-        throw new UnsupportedOperationException(NO_SERVICES);
+        Objects.requireNonNull(serviceInstance, "serviceInstance");
+        Objects.requireNonNull(at, "at");
+        SerialNumber serial = serviceInstance.serialNumber();
+        ProductIdentifier product = serviceInstance.serviceType().id();
+        if (serviceInstance.status() != ServiceDeliveryStatus.SCHEDULED) {
+            throw new IllegalArgumentException("§8.6 only a scheduled delivery goes into stock, not "
+                    + serial.identifier() + ", which is " + serviceInstance.status());
+        }
+        if (stock.existsById(serial.identifier())) {
+            throw new IllegalArgumentException(
+                    "§8.9 an instance numbered " + serial.identifier() + " is already in stock");
+        }
+        Optional<InventoryEntryEntity> entry = entries.findById(product.identifier());
+        if (entry.isPresent() && !isService(entry.get())) {
+            throw new IllegalArgumentException("§8.6 " + product.identifier() + " has an entry for goods");
+        }
+        if (entry.isEmpty()) {
+            addServiceInventoryEntry(new ServiceInventoryEntry(serviceInstance.serviceType()));
+        }
+        stock(serviceInstance.instance(), serviceInstance, at);
     }
 
     @Override
     public void updateServiceInstance(ServiceInstance serviceInstance) {
-        throw new UnsupportedOperationException(NO_SERVICES);
+        Objects.requireNonNull(serviceInstance, "serviceInstance");
+        SerialNumber serial = serviceInstance.serialNumber();
+        StockedInstanceEntity stocked = stock.findById(serial.identifier())
+                .filter(row -> row.serviceInstance != null)
+                .orElseThrow(() -> new NoSuchElementException(
+                        "no delivery numbered " + serial.identifier() + " is in stock"));
+        ServiceInstance stored = toServiceInstance(stocked);
+        if (!stored.serviceType().equals(serviceInstance.serviceType())) {
+            throw new IllegalArgumentException("delivery " + serial.identifier() + " is of "
+                    + stored.serviceType().id().identifier() + ", not "
+                    + serviceInstance.serviceType().id().identifier());
+        }
+        if (!sameInstance(stored.instance(), serviceInstance.instance())) {
+            throw new IllegalArgumentException("§8.6 an update of delivery " + serial.identifier()
+                    + " can't change its product instance");
+        }
+        if (!reachable(stored.status(), serviceInstance.status())) {
+            throw new RuleViolationException("§7.26", "delivery " + serial.identifier() + " can't go from "
+                    + stored.status() + " to " + serviceInstance.status());
+        }
+        if (serviceInstance.status() != ServiceDeliveryStatus.SCHEDULED
+                && (!Objects.equals(stored.scheduledStart(), serviceInstance.scheduledStart())
+                        || !Objects.equals(stored.scheduledEnd(), serviceInstance.scheduledEnd()))) {
+            throw new RuleViolationException("§7.26", "delivery " + serial.identifier()
+                    + " can be rescheduled only while it is SCHEDULED");
+        }
+        stocked.serviceInstance = Json.write(ProductJson.serviceInstance(serviceInstance, currencies));
+    }
+
+    /**
+     * Whether two versions of an instance agree in every field; {@code ProductInstance} equality is by serial. Their
+     * types already agree: each is its delivery's service type's, and the service types have been compared.
+     */
+    private static boolean sameInstance(ProductInstance stored, ProductInstance copy) {
+        return Set.copyOf(stored.features()).equals(Set.copyOf(copy.features()))
+                && Objects.equals(stored.salePrice(), copy.salePrice())
+                && Objects.equals(stored.batch(), copy.batch());
+    }
+
+    /** Whether Figure 7.25 can lead from {@code from} to {@code to}, staying put included, in one or more steps. */
+    private static boolean reachable(ServiceDeliveryStatus from, ServiceDeliveryStatus to) {
+        return switch (from) {
+            case SCHEDULED -> true;
+            case EXECUTING -> to != ServiceDeliveryStatus.SCHEDULED;
+            case CANCELLED, COMPLETED -> false;
+        };
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<ServiceInstance> findServiceInstance(SerialNumber serialNumber) {
         Objects.requireNonNull(serialNumber, "serialNumber");
-        return Optional.empty();
+        return stock.findById(serialNumber.identifier())
+                .filter(row -> row.serviceInstance != null)
+                .map(this::toServiceInstance);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ServiceInstance> serviceInstances(ProductIdentifier product) {
         Objects.requireNonNull(product, "product");
-        return List.of();
+        return deliveries(product).stream().map(Delivery::delivery).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ServiceInstance> serviceInstances(ProductIdentifier product, ValidityPeriod period) {
         Objects.requireNonNull(period, "period");
-        return serviceInstances(product);
+        return serviceInstances(product).stream().filter(delivery -> during(delivery, period)).toList();
     }
 
     @Override
@@ -397,8 +515,71 @@ public class JpaInventory implements Inventory {
     public List<ServiceInstance> availableServiceInstances(
             ProductIdentifier product, ValidityPeriod period, Instant at) {
         Objects.requireNonNull(at, "at");
-        return serviceInstances(product, period);
+        Objects.requireNonNull(period, "period");
+        List<Delivery> deliveries = deliveries(product);
+        if (deliveries.isEmpty()) {
+            return List.of();
+        }
+        CapacityManager manager = capacityManagers.named(requireEntry(product).capacityManager);
+        return deliveries.stream()
+                .filter(delivery -> delivery.stocked().reservedBy == null)
+                .map(Delivery::delivery)
+                .filter(delivery -> during(delivery, period))
+                .filter(delivery -> onSale(delivery, manager, at))
+                .toList();
     }
+
+    /** The deliveries in stock of {@code product}, in stock order; none if it has no service entry. */
+    private List<Delivery> deliveries(ProductIdentifier product) {
+        Objects.requireNonNull(product, "product");
+        if (entries.findById(product.identifier()).filter(JpaInventory::isService).isEmpty()) {
+            return List.of();
+        }
+        return stock.findByProductIdOrderByArrivedAscSeqAsc(product.identifier()).stream()
+                .map(stocked -> new Delivery(stocked, toServiceInstance(stocked)))
+                .toList();
+    }
+
+    /**
+     * Whether a delivery's time overlaps {@code period}: its scheduled times if it has any, otherwise its actual
+     * times, ongoing if it is still executing; a delivery with neither has no time.
+     */
+    private static boolean during(ServiceInstance delivery, ValidityPeriod period) {
+        if (delivery.scheduledStart() != null || delivery.scheduledEnd() != null) {
+            return spans(delivery.scheduledStart(), delivery.scheduledEnd(), period);
+        }
+        if (delivery.start() == null) {
+            return false;
+        }
+        return delivery.end() == null
+                ? ValidityPeriod.from(delivery.start()).overlaps(period)
+                : spans(delivery.start(), delivery.end(), period);
+    }
+
+    /** Whether {@code from}–{@code to} overlaps {@code period}; one time, or two equal ones, is an instant. */
+    private static boolean spans(Instant from, Instant to, ValidityPeriod period) {
+        if (from == null) {
+            return period.contains(to);
+        }
+        if (to == null || !to.isAfter(from)) {
+            return period.contains(from);
+        }
+        return ValidityPeriod.between(from, to).overlaps(period);
+    }
+
+    /**
+     * Whether an unreserved delivery can be sold at {@code at}: it is scheduled and {@code manager}, if any, releases
+     * it then. If {@code at} is null, whether it is scheduled.
+     */
+    private static boolean onSale(ServiceInstance delivery, CapacityManager manager, Instant at) {
+        if (delivery.status() != ServiceDeliveryStatus.SCHEDULED) {
+            return false;
+        }
+        return at == null || manager == null || manager.releaseServiceInstance(delivery, at);
+    }
+
+    /** A delivery in stock: its row, for what holds it, and the delivery read from it. */
+    private record Delivery(StockedInstanceEntity stocked, ServiceInstance delivery) {}
 
     // ---- the waiting list ----
 
@@ -411,19 +592,35 @@ public class JpaInventory implements Inventory {
                 return;
             }
             ReservationRequestEntity request = next.get();
-            List<StockedInstanceEntity> free =
-                    stock.findByProductIdAndReservedByIsNullOrderByArrivedAscSeqAsc(productId);
+            InventoryEntryEntity entry = entries.findById(productId).orElseThrow();
+            // Calls may arrive out of time order; a reservation is never actioned before its request was received,
+            // and the capacity manager is asked about the time it is actioned.
+            Instant actioned = at.isBefore(request.dateReceived) ? request.dateReceived : at;
+            List<StockedInstanceEntity> free = available(entry, actioned);
             if (free.size() < request.numberRequested) {
                 return;
             }
-            // Calls may arrive out of time order; a reservation is never actioned before its request was received.
-            request.dateActioned = at.isBefore(request.dateReceived) ? request.dateReceived : at;
+            request.dateActioned = actioned;
             request.status = Status.RESERVED;
             request.reservedSeq = requests.lastReservedSeq() + 1;
-            request.cancellationPolicy = entries.findById(productId).orElseThrow().cancellationPolicy;
+            request.cancellationPolicy = entry.cancellationPolicy;
             free.subList(0, request.numberRequested).forEach(stocked -> stocked.reservedBy = request.id);
             requests.saveAndFlush(request);
         }
+    }
+
+    /**
+     * The unreserved instances of {@code entry} that can be reserved, in stock order: for a service, SCHEDULED
+     * deliveries its capacity manager releases at {@code at}, or all SCHEDULED ones if {@code at} is null.
+     */
+    private List<StockedInstanceEntity> available(InventoryEntryEntity entry, Instant at) {
+        List<StockedInstanceEntity> free =
+                stock.findByProductIdAndReservedByIsNullOrderByArrivedAscSeqAsc(entry.productId);
+        if (!isService(entry)) {
+            return free;
+        }
+        CapacityManager manager = at == null ? null : capacityManagers.named(entry.capacityManager);
+        return free.stream().filter(stocked -> onSale(toServiceInstance(stocked), manager, at)).toList();
     }
 
     private int quantityExpected(ProductIdentifier product, Instant date, OrderManager orders) {
@@ -478,6 +675,21 @@ public class JpaInventory implements Inventory {
     }
 
     // ---- mapping ----
+
+    private static boolean isService(InventoryEntryEntity entity) {
+        return entity.serviceType != null;
+    }
+
+    private ServiceInventoryEntry toServiceEntry(InventoryEntryEntity entity) {
+        return new ServiceInventoryEntry(ProductJson.serviceType(Json.read(entity.serviceType), currencies),
+                fromJson(entity.availabilityPolicy), fromJson(entity.cancellationPolicy),
+                capacityManagers.named(entity.capacityManager));
+    }
+
+    private ServiceInstance toServiceInstance(StockedInstanceEntity stocked) {
+        return ProductJson.serviceInstance(Json.read(stocked.serviceInstance),
+                ProductJson.productInstance(Json.read(stocked.instance), currencies), currencies);
+    }
 
     private ProductType typeOf(InventoryEntryEntity entity) {
         return ProductJson.productType(Json.read(entity.productType), currencies);

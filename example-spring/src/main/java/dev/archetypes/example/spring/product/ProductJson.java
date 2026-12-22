@@ -16,6 +16,9 @@ import dev.archetypes.product.ProductInstance;
 import dev.archetypes.product.ProductType;
 import dev.archetypes.product.SalePrice;
 import dev.archetypes.product.SerialNumber;
+import dev.archetypes.product.ServiceDeliveryStatus;
+import dev.archetypes.product.ServiceInstance;
+import dev.archetypes.product.ServiceType;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import tools.jackson.databind.JsonNode;
@@ -24,7 +27,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Product types and product instances as JSON and back, written by hand, for the archetypes that keep a snapshot of a
  * type rather than a reference to the catalog's current one (an instance keeps the version of its type it was made
- * with). A sale price is tagged {@code "Price"} or {@code "ArbitraryPrice"}; a feature value is stored by its feature's
+ * with), and service types and deliveries of services. A sale price is tagged {@code "Price"} or {@code "ArbitraryPrice"}; a feature value is stored by its feature's
  * name and read back against the instance's type.
  */
 public final class ProductJson {
@@ -86,6 +89,51 @@ public final class ProductJson {
                         Json.requiredString(feature, "value"))),
                 isNull(salePrice) ? null : salePrice(salePrice, currencies),
                 isNull(batch) ? null : batch(batch));
+    }
+
+    /**
+     * {@code type} as JSON: the whole of its product type and its period of operation.
+     *
+     * @throws java.util.NoSuchElementException if a price is in a currency {@code currencies} doesn't know
+     */
+    public static ObjectNode serviceType(ServiceType type, CurrencyRegistry currencies) {
+        Objects.requireNonNull(type, "type");
+        ObjectNode node = Json.object();
+        node.set("type", productType(type.type(), currencies));
+        Json.putInstant(node, "validFrom", type.periodOfOperation().validFrom());
+        Json.putInstant(node, "validTo", type.periodOfOperation().validTo());
+        return node;
+    }
+
+    public static ServiceType serviceType(JsonNode node, CurrencyRegistry currencies) {
+        return new ServiceType(productType(node.required("type"), currencies),
+                new ValidityPeriod(Json.instant(node, "validFrom"), Json.instant(node, "validTo")));
+    }
+
+    /**
+     * {@code delivery} as JSON without its product instance, which is stored on its own: the whole of its service
+     * type, its status, and its scheduled and actual times.
+     *
+     * @throws java.util.NoSuchElementException if a price is in a currency {@code currencies} doesn't know
+     */
+    public static ObjectNode serviceInstance(ServiceInstance delivery, CurrencyRegistry currencies) {
+        Objects.requireNonNull(delivery, "delivery");
+        ObjectNode node = Json.object();
+        node.set("serviceType", serviceType(delivery.serviceType(), currencies));
+        node.put("status", delivery.status().name());
+        Json.putInstant(node, "scheduledStart", delivery.scheduledStart());
+        Json.putInstant(node, "scheduledEnd", delivery.scheduledEnd());
+        Json.putInstant(node, "start", delivery.start());
+        Json.putInstant(node, "end", delivery.end());
+        return node;
+    }
+
+    /** The delivery {@code node} describes, of {@code instance}, the product instance stored beside it. */
+    public static ServiceInstance serviceInstance(JsonNode node, ProductInstance instance, CurrencyRegistry currencies) {
+        return new ServiceInstance(serviceType(node.required("serviceType"), currencies), instance,
+                ServiceDeliveryStatus.valueOf(Json.requiredString(node, "status")),
+                Json.instant(node, "scheduledStart"), Json.instant(node, "scheduledEnd"),
+                Json.instant(node, "start"), Json.instant(node, "end"));
     }
 
     private static ObjectNode feature(ProductFeatureType feature) {

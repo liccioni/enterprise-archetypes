@@ -8,8 +8,8 @@ Tick items off as they land, so this file shows where the project stands.
 ## Status
 
 - **Current phase:** 7 (Extras) is complete. Phases 0–6 and every extra, 7a–7x, are done and on `main`
-  (7a–7c 2026-12-21; 7d–7x 2026-12-22). Open follow-ups: `OrderManager` can't save back an order changed
-  after the fact (see 7n); services and party preferences aren't stored by the Spring app (see 7v, 7q)
+  (7a–7c 2026-12-21; 7d–7x 2026-12-22). 7y closed Phase 7's open follow-ups (2026-12-22). No phase after 7 is
+  planned yet
 - **Last updated:** 2026-12-22
 
 ## Ground rules for agents
@@ -227,6 +227,10 @@ first. Each is labelled where it goes beyond the book.
 - [x] 7x: web endpoints and the H2 console, plan `docs/superpowers/plans/2026-12-22-phase-7x-web-endpoints.md` (built,
       reviewed and committed 2026-12-22). Eight endpoints under `/api` (one write: adding a party); console only
       under the `dev` profile on 127.0.0.1; no Spring Security (a localhost example)
+- [x] 7y: the open follow-ups, plan `docs/superpowers/plans/2026-12-22-phase-7y-follow-ups.md` (built and
+      committed 2026-12-22). `OrderManager` stores rejections, assessments and returns made after the fact; the
+      Spring app stores party preferences (V5) and services in its inventory (V6), with capacity managers as named
+      beans
 - Batches for the remaining 17 (planned 2026-12-22), each phase planned, built test-first, reviewed, committed on
   its own branch and fast-forwarded onto `main`:
   - Batch 1, Product (5): 7h measured products; 7i services and their delivery lifecycle; 7j service inventory and

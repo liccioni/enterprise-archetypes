@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.archetypes.example.spring.money.CurrencyRegistry;
 import dev.archetypes.example.spring.party.AppAuthentication.PasswordCheck;
 import dev.archetypes.example.spring.persistence.Json;
+import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartySignature;
 import dev.archetypes.product.ArbitraryPrice;
@@ -16,6 +17,9 @@ import dev.archetypes.product.ProductFeatureInstance;
 import dev.archetypes.product.ProductInstance;
 import dev.archetypes.product.ProductType;
 import dev.archetypes.product.SerialNumber;
+import dev.archetypes.product.ServiceDeliveryStatus;
+import dev.archetypes.product.ServiceInstance;
+import dev.archetypes.product.ServiceType;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -115,5 +119,70 @@ class ProductJsonTest {
         assertThatThrownBy(() -> ProductJson.productInstance(node, CURRENCIES))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Barter");
+    }
+
+    // ---- services ----
+
+    private static ServiceType serviceTypeRoundTrip(ServiceType type) {
+        return ProductJson.serviceType(Json.read(Json.write(ProductJson.serviceType(type, CURRENCIES))), CURRENCIES);
+    }
+
+    private static ServiceInstance deliveryRoundTrip(ServiceInstance delivery) {
+        return ProductJson.serviceInstance(Json.read(Json.write(ProductJson.serviceInstance(delivery, CURRENCIES))),
+                delivery.instance(), CURRENCIES);
+    }
+
+    @Test
+    void roundTripsAServiceTypeWithAPeriodOfOperation() {
+        ServiceType type =
+                new ServiceType(ProductFixtures.karlanda(), ValidityPeriod.between(WHEN, WHEN.plusSeconds(60)));
+
+        ServiceType back = serviceTypeRoundTrip(type);
+
+        assertSameFields(back, type);
+    }
+
+    @Test
+    void roundTripsAServiceTypeThatIsAlwaysAvailable() {
+        ServiceType always = new ServiceType(ProductFixtures.type("haircut", "Haircut", "20.00"));
+        ServiceType fromNow = new ServiceType(always.type(), ValidityPeriod.from(WHEN));
+
+        assertSameFields(serviceTypeRoundTrip(always), always);
+        assertThat(serviceTypeRoundTrip(always).periodOfOperation()).isEqualTo(ValidityPeriod.ALWAYS);
+        assertSameFields(serviceTypeRoundTrip(fromNow), fromNow);
+    }
+
+    @Test
+    void roundTripsADeliveryInEveryStatus() {
+        ServiceType haircut = new ServiceType(ProductFixtures.type("haircut", "Haircut", "20.00"),
+                ValidityPeriod.from(WHEN.minusSeconds(3600)));
+        ServiceInstance scheduled = ServiceInstance.schedule(haircut,
+                new ProductInstance(new SerialNumber("cut-1"), haircut.type(), null, null), WHEN,
+                WHEN.plusSeconds(1800));
+        ServiceInstance walkIn = ServiceInstance.schedule(haircut,
+                new ProductInstance(new SerialNumber("cut-2"), haircut.type(), null, null), null, null);
+        ServiceInstance executing = scheduled.execute(WHEN.plusNanos(5));
+        ServiceInstance completed = executing.complete(WHEN.plusSeconds(1700));
+        ServiceInstance cancelledEarly = walkIn.cancel(WHEN);
+        ServiceInstance cancelledLate = walkIn.execute(WHEN).cancel(WHEN.plusSeconds(60));
+
+        for (ServiceInstance delivery
+                : List.of(scheduled, walkIn, executing, completed, cancelledEarly, cancelledLate)) {
+            assertSameFields(deliveryRoundTrip(delivery), delivery);
+        }
+        assertThat(deliveryRoundTrip(completed).status()).isEqualTo(ServiceDeliveryStatus.COMPLETED);
+    }
+
+    @Test
+    void aDeliveryKeepsItsOwnVersionOfItsServiceTypeButNotItsProductInstance() {
+        ServiceType haircut = new ServiceType(ProductFixtures.type("haircut", "Haircut", "20.00"),
+                ValidityPeriod.from(WHEN));
+        ServiceInstance delivery = ServiceInstance.schedule(haircut,
+                new ProductInstance(new SerialNumber("cut-1"), haircut.type(), null, null), WHEN, null);
+
+        var node = ProductJson.serviceInstance(delivery, CURRENCIES);
+
+        assertThat(node.has("instance")).isFalse();
+        assertThat(node.get("serviceType").get("validFrom").stringValue()).isEqualTo(WHEN.toString());
     }
 }
