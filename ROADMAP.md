@@ -11,7 +11,8 @@ Tick items off as they land, so this file shows where the project stands.
   committed and on `main` 2026-12-21 (`f339f7b`, `eb4bdce`); 7c (Batch) committed and on `main` 2026-12-21;
   7d (discounts) and 7e (sales tax policy)
   committed and on `main` 2026-12-22; 7f (customer roles within an order) committed
-  and on `main` 2026-12-22; 7g (ProductRelationship) next
+  and on `main` 2026-12-22; 7g (ProductRelationship) committed and on
+  `main` 2026-12-22; 7h (measured products) planned
 - **Last updated:** 2026-12-22
 
 ## Ground rules for agents
@@ -109,7 +110,7 @@ Too big for one plan (four chapters, ~160 diagrams and tables), so it is three, 
 - Extras identified, not scheduled: preferences on a customer (a ch 4 extra); customer roles within an order (§9.6, with 5c)
 - [x] Product (ch 7), plan 5b: product types and instances, identifiers, features, rule-based and arbitrary prices,
       the product catalog; terminal story v4 (Acme lists a widget with a volume price)
-- Product extras identified, not scheduled, in this order: Batch (§7.9, done in Phase 7c); ProductRelationship (§7.20); measured
+- Product extras identified, not scheduled, in this order: Batch (§7.9, done in Phase 7c); ProductRelationship (§7.20, done in Phase 7g); measured
   products (§7.24); services and their delivery lifecycle (§7.25–7.26); packages, product sets, propositions of
   inclusion and PricingStrategy (§7.14–7.19, §7.23); feature- and price-range catalog search. The pleomorph
   variants (§7.27) are alternatives to this model and won't be built
@@ -162,12 +163,16 @@ first. Each is labelled where it goes beyond the book.
       `docs/superpowers/plans/2026-12-22-phase-7f-customer-roles-in-order.md` (built, reviewed and committed 2026-12-22).
       Buying and selling sides for each role, `Order.rolesOf(party)`, and no party on both sides of an order (an
       extension: the book only calls that hard to imagine)
+- [x] 7g: ProductRelationship (§7.20–7.21, Figure 7.19, Table 7.8), plan
+      `docs/superpowers/plans/2026-12-22-phase-7g-product-relationship.md` (built, reviewed and committed 2026-12-22).
+      The six kinds of relationship between product types in a `ProductRelationships` registry, with up-sell,
+      cross-sell, substitute and replacement queries; compatibility checked both ways and never contradicted
 - Order of the remaining extras (agreed 2026-12-21; 7d above is #1). Orders first, since they build on what
   just landed; Product in its agreed order; the example-only Spring work last:
   1. Discounts (§9.17), as 7d
   2. SalesTaxPolicy (§9.9), beside discounts on order lines, as 7e
   3. Customer roles within an order (§9.6), as 7f
-  4. ProductRelationship (§7.20)
+  4. ProductRelationship (§7.20), as 7g
   5. Measured products (§7.24), using 7b's cost per unit
   6. Services and their delivery lifecycle (§7.25–7.26)
   7. Service inventory and the capacity manager (§8.6–8.7); needs #6
