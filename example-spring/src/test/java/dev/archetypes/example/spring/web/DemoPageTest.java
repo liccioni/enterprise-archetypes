@@ -61,7 +61,9 @@ class DemoPageTest {
         }
 
         assertThat(called).containsExactlyInAnyOrder("/api/about", "/api/parties", "/api/parties/", "/api/orders",
-                "/api/orders/", "/api/products", "/api/products/", "/api/role-types/", "/api/roles/");
+                "/api/orders/", "/api/products", "/api/products/", "/api/products/WIDGET-1", "/api/role-types/",
+                "/api/role-types/Employee", "/api/roles/", "/api/rules/parse",
+                "/api/rules/evaluate", "/api/rule-sets", "/api/rule-sets/");
         String acme = URLEncoder.encode("Acme Ltd", StandardCharsets.UTF_8);
         assertThat(get("/api/parties?name=" + acme).body()).contains("\"name\":\"Acme Ltd\"");
         assertThat(get("/api/products?name=Widget").body()).contains("\"id\":\"WIDGET-1\"");
@@ -69,6 +71,13 @@ class DemoPageTest {
         HttpResponse<String> noOrder = get("/api/orders/no-such-order");
         assertThat(noOrder.statusCode()).isEqualTo(404);
         assertThat(noOrder.headers().firstValue("Content-Type")).contains("application/problem+json");
+    }
+
+    @Test
+    void hasARulesTab() throws Exception {
+        assertThat(page()).contains("data-tab=\"rules\"", "data-panel=\"rules\"", "// ---- rule blocks (pure) ----");
+        assertThat(get("/api/rule-sets").body()).contains("\"name\":\"weekday member\"");
+        assertThat(get("/api/role-types/Employee").statusCode()).isEqualTo(200);
     }
 
     @Test

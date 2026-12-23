@@ -45,8 +45,19 @@ public record Rule(String name, List<RuleTerm> terms) {
      *     proposition should be, or two variables of different kinds compared
      */
     public Proposition evaluate(RuleContext context) {
+        return explain(context).result();
+    }
+
+    /**
+     * Evaluates the rule as {@link #evaluate} does, recording each term's value on the way.
+     *
+     * @throws MissingFactException if the context has no fact a term names
+     * @throws IllegalArgumentException as {@link #evaluate} does
+     */
+    public RuleExplanation explain(RuleContext context) {
         Objects.requireNonNull(context, "context");
         Deque<RuleElement> stack = new ArrayDeque<>();
+        List<RuleExplanation.Step> steps = new ArrayList<>(terms.size());
         for (RuleTerm term : terms) {
             switch (term) {
                 case PropositionName(String factName) -> stack.push(fact(context, factName, Proposition.class));
@@ -59,8 +70,9 @@ public record Rule(String name, List<RuleTerm> terms) {
                     stack.push(apply(operator, lhs, rhs));
                 }
             }
+            steps.add(new RuleExplanation.Step(steps.size() + 1, term, stack.peek()));
         }
-        return new Proposition(name, ((Proposition) stack.pop()).value());
+        return new RuleExplanation(new Proposition(name, ((Proposition) stack.pop()).value()), steps);
     }
 
     private static Proposition apply(Operator operator, RuleElement lhs, RuleElement rhs) {

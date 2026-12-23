@@ -2,6 +2,7 @@ package dev.archetypes.example.spring.persistence;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -92,9 +93,24 @@ public final class Json {
         node.put(field, value == null ? null : value.toString());
     }
 
+    /** The field as an ISO-8601 instant, or null if absent; a malformed one is an {@link IllegalArgumentException}. */
     public static Instant instant(JsonNode node, String field) {
         String value = string(node, field);
-        return value == null ? null : Instant.parse(value);
+        return value == null ? null : parseInstant(value, field);
+    }
+
+    /** The field as an ISO-8601 instant, which must be there. */
+    public static Instant requiredInstant(JsonNode node, String field) {
+        return parseInstant(requiredString(node, field), field);
+    }
+
+    private static Instant parseInstant(String value, String field) {
+        try {
+            return Instant.parse(value);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException(field + " should be an ISO-8601 instant, e.g. 2027-01-01T00:00:00Z, but is "
+                    + value, e);
+        }
     }
 
     public static void putDecimal(ObjectNode node, String field, BigDecimal value) {
