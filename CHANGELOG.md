@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.2.0...v0.3.0) (2026-12-23)
+
+
+### Features
+
+* addresses on Add a party (Phase 12) ([73a3dd3](https://github.com/liccioni/enterprise-archetypes/commit/73a3dd337c0b1ab0c8a098b5d003ba23935e59e1))
+
 ## [0.2.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.1.1...v0.2.0) (2026-12-23)
 
 
