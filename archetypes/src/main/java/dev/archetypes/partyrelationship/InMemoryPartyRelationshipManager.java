@@ -1,11 +1,15 @@
 package dev.archetypes.partyrelationship;
 
 import dev.archetypes.common.RuleViolationException;
+import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.party.Party;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartyManager;
+import dev.archetypes.party.PartySignature;
 import dev.archetypes.rule.RuleContext;
 import dev.archetypes.rule.RuleSet;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -29,6 +33,8 @@ public final class InMemoryPartyRelationshipManager implements PartyRelationship
     private final Set<PartyRelationship> relationships = new LinkedHashSet<>();
     private final Map<String, PartyRoleType> roleTypes = new HashMap<>();
     private final Map<String, PartyRelationshipType> relationshipTypes = new HashMap<>();
+    private final Map<PartyIdentifier, Capabilities> capabilities = new HashMap<>();
+    private final Map<PartyRoleIdentifier, List<AssignedResponsibility>> responsibilities = new HashMap<>();
 
     public InMemoryPartyRelationshipManager(PartyManager parties) {
         this.parties = Objects.requireNonNull(parties, "parties");
@@ -47,9 +53,17 @@ public final class InMemoryPartyRelationshipManager implements PartyRelationship
                     + type.name());
         }
         requireMet(type.requirementsForRole(), facts, type.name());
+        List<Responsibility> mandatory = type.mandatoryResponsibilities().stream()
+                .sorted(Comparator.comparing(Responsibility::name))
+                .toList();
+        mandatory.forEach(responsibility -> requireMet(responsibility, facts, type));
         PartyRole role = new PartyRole(PartyRoleIdentifier.random(), partyId, type);
         roleTypes.putIfAbsent(type.name(), type);
         roles.put(role.id(), role);
+        responsibilities.put(role.id(), new ArrayList<>(mandatory.stream()
+                .map(responsibility -> new AssignedResponsibility(
+                        responsibility, role.id(), true, ValidityPeriod.ALWAYS, null))
+                .toList()));
         return role;
     }
 
@@ -82,6 +96,77 @@ public final class InMemoryPartyRelationshipManager implements PartyRelationship
     }
 
     @Override
+    public PartyRoleType defineRoleType(PartyRoleType type) {
+        Objects.requireNonNull(type, "type");
+        requireSameDefinition(roleTypes, type.name(), type, "role");
+        return roleTypes.computeIfAbsent(type.name(), name -> type);
+    }
+
+    @Override
+    public Optional<PartyRoleType> findRoleType(String name) {
+        Objects.requireNonNull(name, "name");
+        return Optional.ofNullable(roleTypes.get(name));
+    }
+
+    @Override
+    public PartyRelationshipType defineRelationshipType(PartyRelationshipType type) {
+        Objects.requireNonNull(type, "type");
+        requireSameDefinition(relationshipTypes, type.name(), type, "relationship");
+        return relationshipTypes.computeIfAbsent(type.name(), name -> type);
+    }
+
+    @Override
+    public Optional<PartyRelationshipType> findRelationshipType(String name) {
+        Objects.requireNonNull(name, "name");
+        return Optional.ofNullable(relationshipTypes.get(name));
+    }
+
+    @Override
+    public void recordCapabilities(Capabilities recorded) {
+        Objects.requireNonNull(recorded, "capabilities");
+        requireParty(recorded.party());
+        capabilities.put(recorded.party(), recorded);
+    }
+
+    @Override
+    public Capabilities capabilitiesOf(PartyIdentifier party) {
+        requireParty(party);
+        return capabilities.getOrDefault(party, Capabilities.none(party));
+    }
+
+    @Override
+    public AssignedResponsibility assignResponsibility(
+            PartyRoleIdentifier roleId,
+            String name,
+            ValidityPeriod period,
+            PartySignature assignedBy,
+            RuleContext facts) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(period, "period");
+        Objects.requireNonNull(facts, "facts");
+        PartyRole role = requireRole(roleId, "");
+        PartyRoleType type = role.type();
+        Responsibility responsibility = type.findResponsibility(name)
+                .filter(found -> !type.isMandatory(name))
+                .orElseThrow(() -> new RuleViolationException("§5.8", type.name() + " has no optional responsibility "
+                        + name + (type.isMandatory(name) ? "; it comes with the role" : "")));
+        List<AssignedResponsibility> held = responsibilities.get(roleId);
+        if (held.stream().anyMatch(assigned -> assigned.name().equals(name))) {
+            throw new IllegalArgumentException("role " + roleId.identifier() + " already has responsibility " + name);
+        }
+        requireMet(responsibility, facts, type);
+        AssignedResponsibility assigned = new AssignedResponsibility(responsibility, roleId, false, period, assignedBy);
+        held.add(assigned);
+        return assigned;
+    }
+
+    @Override
+    public List<AssignedResponsibility> responsibilitiesOf(PartyRoleIdentifier role) {
+        requireRole(role, "");
+        return List.copyOf(responsibilities.get(role));
+    }
+
+    @Override
     public Optional<PartyRole> findRole(PartyRoleIdentifier id) {
         Objects.requireNonNull(id, "id");
         return Optional.ofNullable(roles.get(id));
@@ -105,8 +190,24 @@ public final class InMemoryPartyRelationshipManager implements PartyRelationship
     }
 
     private PartyRole requireRole(PartyRoleIdentifier id, String side) {
-        Objects.requireNonNull(id, side);
-        return findRole(id).orElseThrow(() -> new NoSuchElementException("no " + side + " role " + id.identifier()));
+        Objects.requireNonNull(id, side.isEmpty() ? "role" : side);
+        String label = side.isEmpty() ? "role " : side + " role ";
+        return findRole(id).orElseThrow(() -> new NoSuchElementException("no " + label + id.identifier()));
+    }
+
+    private void requireParty(PartyIdentifier party) {
+        Objects.requireNonNull(party, "party");
+        if (parties.findPartyByPartyIdentifier(party).isEmpty()) {
+            throw new NoSuchElementException("no party " + party.identifier());
+        }
+    }
+
+    private static void requireMet(Responsibility responsibility, RuleContext facts, PartyRoleType type) {
+        RuleSet requirements = responsibility.requirementsForResponsibility();
+        if (requirements != null && !requirements.evaluate(facts).value()) {
+            throw new RuleViolationException("§5.8", type.name() + " responsibility " + responsibility.name()
+                    + " requirements not met: " + requirements.name());
+        }
     }
 
     private void requirePartyOf(PartyRole role, String side) {

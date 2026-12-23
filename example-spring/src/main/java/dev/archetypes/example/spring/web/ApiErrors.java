@@ -8,9 +8,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Turns what a bad request makes the library throw into a 400 {@link ProblemDetail}, so nothing a client sends gives a
- * 500. Spring's own 400s (a missing parameter, a type mismatch, unreadable JSON) come from Boot's problem-details
- * handler. Scoped to this package's controllers.
+ * Turns what a bad request makes the library throw into a {@link ProblemDetail} (400, 404 or 409), so nothing a
+ * client sends gives a 500. Spring's own 400s (a missing parameter, a type mismatch, unreadable JSON) come from Boot's problem-details
+ * handler. Scoped to this package's controllers; {@link RoleApiErrors} adds what only the role controllers turn
+ * into client errors.
  */
 @RestControllerAdvice(basePackageClasses = ApiErrors.class)
 class ApiErrors {

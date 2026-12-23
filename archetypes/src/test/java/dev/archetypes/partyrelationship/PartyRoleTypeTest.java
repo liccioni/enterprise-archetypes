@@ -80,4 +80,78 @@ class PartyRoleTypeTest {
         assertThatThrownBy(() -> new PartyRoleIdentifier(" ")).isInstanceOf(IllegalArgumentException.class);
         assertThat(PartyRoleIdentifier.random()).isNotEqualTo(PartyRoleIdentifier.random());
     }
+
+    private static final Set<PartyRoleConstraint> PERSONS = Set.of(new PartyRoleConstraint(PartyKind.PERSON));
+    private static final Responsibility TIMESHEETS = new Responsibility("Keep timesheets", null,
+            ResponsibilityTest.rules("on time", "timesheetsLate = 0"), null);
+    private static final Responsibility REVIEWS = new Responsibility("Review juniors", null,
+            ResponsibilityTest.rules("enough reviews", "reviewsDone >= 4"),
+            ResponsibilityTest.rules("senior", "seniority >= 3"));
+
+    private static PartyRoleType employee(Set<Responsibility> mandatory, Set<Responsibility> optional) {
+        return new PartyRoleType("Employee", null, PERSONS, null, mandatory, optional);
+    }
+
+    @Test
+    @DisplayName("§5.8 a role type finds its mandatory and optional responsibilities by name")
+    void findsResponsibilities() {
+        PartyRoleType type = employee(Set.of(TIMESHEETS), Set.of(REVIEWS));
+
+        assertThat(type.findResponsibility("Review juniors")).contains(REVIEWS);
+        assertThat(type.findResponsibility("Keep timesheets")).contains(TIMESHEETS);
+        assertThat(type.findResponsibility("Fly planes")).isEmpty();
+        assertThat(type.isMandatory("Keep timesheets")).isTrue();
+        assertThat(type.isMandatory("Review juniors")).isFalse();
+    }
+
+    @Test
+    void responsibilitiesAreCopied() {
+        Set<Responsibility> mandatory = new HashSet<>(Set.of(TIMESHEETS));
+        PartyRoleType type = employee(mandatory, Set.of());
+        mandatory.add(REVIEWS);
+
+        assertThat(type.mandatoryResponsibilities()).containsExactly(TIMESHEETS);
+    }
+
+    @Test
+    @DisplayName("§5.8 a responsibility is mandatory or optional, not both")
+    void notBothMandatoryAndOptional() {
+        assertThatThrownBy(() -> employee(Set.of(TIMESHEETS), Set.of(TIMESHEETS)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Keep timesheets");
+    }
+
+    @Test
+    void responsibilityNamesAreUnique() {
+        Responsibility otherTimesheets = new Responsibility("Keep timesheets", "monthly");
+
+        assertThatThrownBy(() -> employee(Set.of(TIMESHEETS, otherTimesheets), Set.of()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Keep timesheets");
+        assertThatThrownBy(() -> employee(Set.of(TIMESHEETS), Set.of(otherTimesheets)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Keep timesheets");
+    }
+
+    @Test
+    void responsibilitySetsAreRequired() {
+        assertThatThrownBy(() -> employee(null, Set.of())).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> employee(Set.of(), null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void theShorterConstructorsHaveNoResponsibilities() {
+        assertThat(EMPLOYEE.mandatoryResponsibilities()).isEmpty();
+        assertThat(EMPLOYEE.optionalResponsibilities()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("role types that differ in one responsibility's rules are different")
+    void equalityComparesResponsibilities() {
+        Responsibility laxTimesheets = new Responsibility("Keep timesheets", null,
+                ResponsibilityTest.rules("on time", "timesheetsLate <= 1"), null);
+
+        assertThat(employee(Set.of(TIMESHEETS), Set.of())).isNotEqualTo(employee(Set.of(laxTimesheets), Set.of()));
+        assertThat(employee(Set.of(TIMESHEETS), Set.of())).isEqualTo(employee(Set.of(TIMESHEETS), Set.of()));
+    }
 }

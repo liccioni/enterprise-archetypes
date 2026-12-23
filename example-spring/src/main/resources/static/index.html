@@ -54,6 +54,10 @@
   #status.error { color: var(--bad); }
   #status.ok { color: var(--good); }
   [hidden] { display: none !important; }
+  .role { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin-top: 10px; }
+  .role h4 { margin: 0 0 8px; font-size: 14px; }
+  .verdict.yes { color: var(--good); font-weight: 600; }
+  .verdict.no { color: var(--bad); font-weight: 600; }
   footer { max-width: 960px; margin: 0 auto 24px; padding: 0 24px; color: var(--muted); font-size: 12px; }
 </style>
 </head>
@@ -163,7 +167,7 @@
 
 const ROLES = ["PURCHASER", "VENDOR", "ORDER_INITIATOR", "PAYMENT_RECEIVER", "ORDER_RECEIVER",
   "ORDER_LINE_RECEIVER", "SALES_AGENT"];
-const PARTY_EXAMPLES = ["Acme Ltd", "Bob Jones"];
+const PARTY_EXAMPLES = ["Acme Ltd", "Bob Jones", "Alice Smith"];
 const PRODUCT_EXAMPLES = [["name", "Widget"], ["catalogIdentifier", "WIDGET-1"]];
 
 // ---- small DOM helpers: every piece of data goes in as text, never as markup ----
@@ -261,6 +265,8 @@ async function api(path, options) {
 
 const post = (path, body) => api(path, {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const put = (path, body) => api(path, {
+  method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 async function attempt(work) {
   say("");
@@ -304,6 +310,7 @@ function openParty(id) {
     const role = el("select", { "aria-label": "Role in the order" },
       ROLES.map(r => el("option", { value: r }, words(r))));
     const orders = el("div");
+    const roles = el("div");
     shownOrders = () => listOrders(party.id, role.value, orders);
     role.addEventListener("change", shownOrders);
     const identifiers = party.registeredIdentifiers.length === 0
@@ -318,10 +325,141 @@ function openParty(id) {
         el("dt", {}, "Identifier"), el("dd", {}, el("code", {}, party.id)),
         el("dt", {}, "Description"), el("dd", {}, party.description || "—")),
       el("h3", {}, "Registered identifiers"), identifiers,
+      el("h3", {}, "Roles and responsibilities"), roles,
       el("h3", {}, "Orders where this party is the ", role), orders);
     orderDetail.hidden = true;
-    await listOrders(party.id, role.value, orders);
+    await Promise.all([listOrders(party.id, role.value, orders), showRoles(party.id, roles)]);
   });
+}
+
+// ---- roles and responsibilities (§5.8–5.9) ----
+
+/** Facts typed as "age=34, driver=true, hired=2026-01-01T00:00:00Z": numbers, true/false or ISO date-times. */
+function parseFacts(text) {
+  const facts = {};
+  for (const pair of text.split(",").map(p => p.trim()).filter(p => p)) {
+    const [name, ...rest] = pair.split("=");
+    const value = rest.join("=").trim();
+    if (!name.trim() || !value) throw new Error(`write each fact as name=value: “${pair}”`);
+    facts[name.trim()] = value === "true" ? true : value === "false" ? false
+      : /^-?\d+(\.\d+)?$/.test(value) ? Number(value) : value;
+  }
+  return facts;
+}
+
+function factsText(facts) {
+  return Object.entries(facts).map(([name, value]) => `${name}=${value}`).join(", ");
+}
+
+function period(assigned) {
+  if (!assigned.validFrom && !assigned.validTo) return "always";
+  return `${assigned.validFrom ? when(assigned.validFrom) : "…"} to ${assigned.validTo ? when(assigned.validTo) : "…"}`;
+}
+
+/** The party's capabilities and roles, each role with its responsibilities and relationships. */
+async function showRoles(partyId, container) {
+  const [capabilities, roles] = await Promise.all([
+    api("/api/parties/" + enc(partyId) + "/capabilities"),
+    api("/api/parties/" + enc(partyId) + "/roles")]);
+  const refresh = () => attempt(() => showRoles(partyId, container));
+
+  const facts = el("input", { "aria-label": "Capabilities", size: "40", placeholder: "e.g. age=34, seniority=5" });
+  facts.value = factsText(capabilities);
+  const capabilityForm = el("form", { className: "inline" }, "Capabilities ", facts, " ",
+    el("button", { className: "secondary" }, "Save"));
+  capabilityForm.addEventListener("submit", e => {
+    e.preventDefault();
+    attempt(async () => {
+      await put("/api/parties/" + enc(partyId) + "/capabilities", parseFacts(facts.value));
+      say("Capabilities saved.", "ok");
+      await showRoles(partyId, container);
+    });
+  });
+
+  const roleType = el("input", { "aria-label": "Role type", value: "Employee", size: "14" });
+  const giveForm = el("form", { className: "inline" }, "Give the role ", roleType, " ",
+    el("button", { className: "primary" }, "Give role"));
+  giveForm.addEventListener("submit", e => {
+    e.preventDefault();
+    attempt(async () => {
+      await post("/api/parties/" + enc(partyId) + "/roles", { type: roleType.value.trim() });
+      say(`${roleType.value.trim()} role given, with its mandatory responsibilities.`, "ok");
+      await showRoles(partyId, container);
+    });
+  });
+
+  show(container,
+    el("p", { className: "muted" }, "A role's requirements and each responsibility's requirements are rules "
+      + "checked against the party's capabilities; a responsibility is assessed against an outcome."),
+    capabilityForm,
+    roles.length === 0 ? el("p", { className: "muted" }, "Plays no roles.") : roles.map(r => roleCard(r, refresh)),
+    el("div", { className: "actions" }, giveForm));
+}
+
+/** A span showing the party's identifier until its name arrives. */
+function partyName(id) {
+  const span = el("span", {}, id);
+  api("/api/parties/" + enc(id)).then(party => { span.textContent = party.name; }, () => {});
+  return span;
+}
+
+function roleCard(role, refresh) {
+  const rows = role.responsibilities.map(assigned => {
+    const outcome = el("input", { "aria-label": `Outcome for ${assigned.name}`, size: "18",
+      placeholder: "e.g. reviewsDone=4" });
+    const verdict = el("span", { className: "verdict" });
+    const assess = el("form", { className: "inline" }, outcome, " ", el("button", { className: "secondary" }, "Assess"),
+      " ", verdict);
+    assess.addEventListener("submit", e => {
+      e.preventDefault();
+      attempt(async () => {
+        const result = await post("/api/roles/" + enc(role.id) + "/responsibilities/" + enc(assigned.name)
+          + "/assessment", parseFacts(outcome.value));
+        verdict.textContent = result.satisfied ? "Satisfied" : "Not satisfied";
+        verdict.className = "verdict " + (result.satisfied ? "yes" : "no");
+      });
+    });
+    return el("tr", {},
+      el("td", {}, assigned.name, assigned.description ? el("div", { className: "muted" }, assigned.description) : null),
+      el("td", {}, assigned.mandatory ? "comes with the role" : "given"),
+      el("td", {}, period(assigned)),
+      el("td", {}, assigned.signedBy ? [partyName(assigned.signedBy), assigned.reason ? ` (${assigned.reason})` : ""]
+        : "—"),
+      el("td", {}, assess));
+  });
+
+  const optional = el("select", { "aria-label": `Optional responsibility for ${role.type}` });
+  const assignForm = el("form", { className: "inline" }, "Give the responsibility ", optional, " ",
+    el("button", { className: "secondary" }, "Give"));
+  assignForm.hidden = true;
+  // Not through attempt(): that clears the status line, and this runs after the message saying what just changed.
+  api("/api/role-types/" + enc(role.type)).then(type => {
+    const held = new Set(role.responsibilities.map(r => r.name));
+    const open = type.optional.filter(r => !held.has(r.name));
+    optional.replaceChildren(...open.map(r => el("option", { value: r.name }, r.name)));
+    assignForm.hidden = open.length === 0;
+  }, error => say(error.message, "error"));
+  assignForm.addEventListener("submit", e => {
+    e.preventDefault();
+    attempt(async () => {
+      await post("/api/roles/" + enc(role.id) + "/responsibilities", { name: optional.value });
+      say(`${optional.value} given.`, "ok");
+      await refresh();
+    });
+  });
+
+  const relationships = role.relationships.length === 0 ? null
+    : el("p", { className: "muted" }, "In: ", role.relationships.map(r =>
+        `${r.type} (as ${r.supplier === role.id ? "supplier" : "client"})`).join(", "));
+
+  return el("div", { className: "role" },
+    el("h4", {}, role.type, " ", el("span", { className: "muted" }, el("code", {}, role.id))),
+    rows.length === 0 ? el("p", { className: "muted" }, "No responsibilities.")
+      : el("table", {},
+          el("thead", {}, el("tr", {}, el("th", {}, "Responsibility"), el("th", {}, "How"), el("th", {}, "Applies"),
+            el("th", {}, "Signed by"), el("th", {}, "Assess against an outcome"))),
+          el("tbody", {}, rows)),
+    relationships, assignForm);
 }
 
 /** Re-lists the open party's orders, so a status the page changed shows there too. */

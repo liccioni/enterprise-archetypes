@@ -2,6 +2,8 @@ package dev.archetypes.example.spring.web;
 
 import dev.archetypes.example.spring.money.CurrencyRegistry;
 import dev.archetypes.money.Currency;
+import dev.archetypes.rule.RuleParser;
+import dev.archetypes.rule.RuleSet;
 import java.util.NoSuchElementException;
 
 /** Checks shared by the request records: what a client got wrong is an {@link IllegalArgumentException}, a 400. */
@@ -23,5 +25,14 @@ final class Requests {
         } catch (NoSuchElementException e) {
             throw new IllegalArgumentException("no currency " + code, e);
         }
+    }
+
+    /** A one-rule set named as the rule, read from its infix condition (§12.16); null when {@code rule} is. */
+    static RuleSet ruleSet(NewProduct.NewRule rule, String field) {
+        if (rule == null) {
+            return null;
+        }
+        String name = required(rule.name(), field + ".name");
+        return RuleSet.of(name, RuleParser.parse(name, required(rule.condition(), field + ".condition")));
     }
 }

@@ -1,21 +1,28 @@
 package dev.archetypes.example.spring.partyrelationship;
 
 import dev.archetypes.common.RuleViolationException;
+import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.party.Party;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartyManager;
+import dev.archetypes.party.PartySignature;
+import dev.archetypes.partyrelationship.AssignedResponsibility;
+import dev.archetypes.partyrelationship.Capabilities;
 import dev.archetypes.partyrelationship.PartyRelationship;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRelationshipType;
 import dev.archetypes.partyrelationship.PartyRole;
 import dev.archetypes.partyrelationship.PartyRoleIdentifier;
 import dev.archetypes.partyrelationship.PartyRoleType;
+import dev.archetypes.partyrelationship.Responsibility;
 import dev.archetypes.rule.RuleContext;
 import dev.archetypes.rule.RuleSet;
+import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,15 +44,46 @@ public class JpaPartyRelationshipManager implements PartyRelationshipManager {
     private final PartyRelationshipRepository relationships;
     private final PartyRoleTypeRepository roleTypes;
     private final PartyRelationshipTypeRepository relationshipTypes;
+    private final PartyCapabilitiesRepository capabilities;
+    private final AssignedResponsibilityRepository responsibilities;
 
     JpaPartyRelationshipManager(PartyManager parties, PartyRoleRepository roles,
             PartyRelationshipRepository relationships, PartyRoleTypeRepository roleTypes,
-            PartyRelationshipTypeRepository relationshipTypes) {
+            PartyRelationshipTypeRepository relationshipTypes, PartyCapabilitiesRepository capabilities,
+            AssignedResponsibilityRepository responsibilities) {
         this.parties = parties;
         this.roles = roles;
         this.relationships = relationships;
         this.roleTypes = roleTypes;
         this.relationshipTypes = relationshipTypes;
+        this.capabilities = capabilities;
+        this.responsibilities = responsibilities;
+    }
+
+    // The interface's default overloads, overridden only so they run in this class's transaction: a default method
+    // isn't covered by the class-level @Transactional, and its call to the full overload wouldn't pass the proxy.
+
+    @Override
+    public PartyRole assignRole(PartyIdentifier party, PartyRoleType type) {
+        return PartyRelationshipManager.super.assignRole(party, type);
+    }
+
+    @Override
+    public PartyRelationship formRelationship(
+            PartyRoleIdentifier client, PartyRoleIdentifier supplier, PartyRelationshipType type) {
+        return PartyRelationshipManager.super.formRelationship(client, supplier, type);
+    }
+
+    @Override
+    public AssignedResponsibility assignResponsibility(
+            PartyRoleIdentifier role, String name, ValidityPeriod period, PartySignature assignedBy) {
+        return PartyRelationshipManager.super.assignResponsibility(role, name, period, assignedBy);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean assess(PartyRoleIdentifier role, String responsibilityName, RuleContext outcome) {
+        return PartyRelationshipManager.super.assess(role, responsibilityName, outcome);
     }
 
     @Override
@@ -64,11 +102,20 @@ public class JpaPartyRelationshipManager implements PartyRelationshipManager {
                     + type.name());
         }
         requireMet(type.requirementsForRole(), facts, type.name());
+        List<Responsibility> mandatory = type.mandatoryResponsibilities().stream()
+                .sorted(Comparator.comparing(Responsibility::name))
+                .toList();
+        mandatory.forEach(responsibility -> requireMet(responsibility, facts, type));
         PartyRole role = new PartyRole(PartyRoleIdentifier.random(), partyId, type);
         PartyRoleEntity entity = PartyRelationshipMapper.toEntity(role,
                 storedType.orElseGet(() -> roleTypes.save(PartyRelationshipMapper.toEntity(type))));
         entity.seq = roles.lastSeq() + 1;
-        roles.save(entity);
+        roles.saveAndFlush(entity);
+        long seq = responsibilities.lastSeq();
+        for (Responsibility responsibility : mandatory) {
+            responsibilities.save(PartyRelationshipMapper.toEntity(new AssignedResponsibility(
+                    responsibility, role.id(), true, ValidityPeriod.ALWAYS, null), ++seq));
+        }
         return role;
     }
 
@@ -106,6 +153,102 @@ public class JpaPartyRelationshipManager implements PartyRelationshipManager {
     }
 
     @Override
+    public PartyRoleType defineRoleType(PartyRoleType type) {
+        Objects.requireNonNull(type, "type");
+        Optional<PartyRoleTypeEntity> stored = roleTypes.findById(type.name());
+        if (stored.isEmpty()) {
+            roleTypes.save(PartyRelationshipMapper.toEntity(type));
+            return type;
+        }
+        PartyRoleType known = PartyRelationshipMapper.toRoleType(stored.get());
+        if (!known.equals(type)) {
+            throw differentType("role", type.name());
+        }
+        return known;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<PartyRoleType> findRoleType(String name) {
+        Objects.requireNonNull(name, "name");
+        return roleTypes.findById(name).map(PartyRelationshipMapper::toRoleType);
+    }
+
+    @Override
+    public PartyRelationshipType defineRelationshipType(PartyRelationshipType type) {
+        Objects.requireNonNull(type, "type");
+        Optional<PartyRelationshipTypeEntity> stored = relationshipTypes.findById(type.name());
+        if (stored.isEmpty()) {
+            relationshipTypes.save(PartyRelationshipMapper.toEntity(type));
+            return type;
+        }
+        PartyRelationshipType known = PartyRelationshipMapper.toRelationshipType(stored.get());
+        if (!known.equals(type)) {
+            throw differentType("relationship", type.name());
+        }
+        return known;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<PartyRelationshipType> findRelationshipType(String name) {
+        Objects.requireNonNull(name, "name");
+        return relationshipTypes.findById(name).map(PartyRelationshipMapper::toRelationshipType);
+    }
+
+    @Override
+    public void recordCapabilities(Capabilities recorded) {
+        Objects.requireNonNull(recorded, "capabilities");
+        requireParty(recorded.party());
+        capabilities.save(PartyRelationshipMapper.toEntity(recorded));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Capabilities capabilitiesOf(PartyIdentifier party) {
+        requireParty(party);
+        return capabilities.findById(party.identifier())
+                .map(PartyRelationshipMapper::toCapabilities)
+                .orElseGet(() -> Capabilities.none(party));
+    }
+
+    @Override
+    public AssignedResponsibility assignResponsibility(
+            PartyRoleIdentifier roleId,
+            String name,
+            ValidityPeriod period,
+            PartySignature assignedBy,
+            RuleContext facts) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(period, "period");
+        Objects.requireNonNull(facts, "facts");
+        PartyRole role = requireRole(roleId, "");
+        PartyRoleType type = role.type();
+        Responsibility responsibility = type.findResponsibility(name)
+                .filter(found -> !type.isMandatory(name))
+                .orElseThrow(() -> new RuleViolationException("§5.8", type.name() + " has no optional responsibility "
+                        + name + (type.isMandatory(name) ? "; it comes with the role" : "")));
+        if (responsibilities.existsByRoleIdAndName(roleId.identifier(), name)) {
+            throw new IllegalArgumentException("role " + roleId.identifier() + " already has responsibility " + name);
+        }
+        requireMet(responsibility, facts, type);
+        AssignedResponsibility assigned = new AssignedResponsibility(responsibility, roleId, false, period, assignedBy);
+        responsibilities.save(PartyRelationshipMapper.toEntity(assigned, responsibilities.lastSeq() + 1));
+        return assigned;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AssignedResponsibility> responsibilitiesOf(PartyRoleIdentifier roleId) {
+        PartyRole role = requireRole(roleId, "");
+        List<AssignedResponsibility> held = responsibilities.findByRoleIdOrderBySeq(roleId.identifier()).stream()
+                .map(entity -> PartyRelationshipMapper.toAssignedResponsibility(entity, role.type()))
+                .toList();
+        return Stream.concat(held.stream().filter(AssignedResponsibility::mandatory),
+                held.stream().filter(assigned -> !assigned.mandatory())).toList();
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Optional<PartyRole> findRole(PartyRoleIdentifier id) {
         Objects.requireNonNull(id, "id");
@@ -135,8 +278,24 @@ public class JpaPartyRelationshipManager implements PartyRelationshipManager {
     }
 
     private PartyRole requireRole(PartyRoleIdentifier id, String side) {
-        Objects.requireNonNull(id, side);
-        return findRole(id).orElseThrow(() -> new NoSuchElementException("no " + side + " role " + id.identifier()));
+        Objects.requireNonNull(id, side.isEmpty() ? "role" : side);
+        String label = side.isEmpty() ? "role " : side + " role ";
+        return findRole(id).orElseThrow(() -> new NoSuchElementException("no " + label + id.identifier()));
+    }
+
+    private void requireParty(PartyIdentifier party) {
+        Objects.requireNonNull(party, "party");
+        if (parties.findPartyByPartyIdentifier(party).isEmpty()) {
+            throw new NoSuchElementException("no party " + party.identifier());
+        }
+    }
+
+    private static void requireMet(Responsibility responsibility, RuleContext facts, PartyRoleType type) {
+        RuleSet requirements = responsibility.requirementsForResponsibility();
+        if (requirements != null && !requirements.evaluate(facts).value()) {
+            throw new RuleViolationException("§5.8", type.name() + " responsibility " + responsibility.name()
+                    + " requirements not met: " + requirements.name());
+        }
     }
 
     private void requirePartyOf(PartyRole role, String side) {

@@ -5,8 +5,10 @@ import dev.archetypes.partyrelationship.PartyRelationshipConstraint;
 import dev.archetypes.partyrelationship.PartyRelationshipType;
 import dev.archetypes.partyrelationship.PartyRoleConstraint;
 import dev.archetypes.partyrelationship.PartyRoleType;
+import dev.archetypes.partyrelationship.Responsibility;
 import dev.archetypes.rule.Operator;
 import dev.archetypes.rule.Rule;
+import dev.archetypes.rule.RuleParser;
 import dev.archetypes.rule.RuleSet;
 import java.util.Set;
 
@@ -40,6 +42,19 @@ final class RelationshipFixtures {
     static final PartyRelationshipType PARTNERSHIP = new PartyRelationshipType("Partnership",
             "a signed partnership", Set.of(new PartyRelationshipConstraint("Employer", "Employee"),
                     new PartyRelationshipConstraint("Employee", "Employer")), SIGNED);
+
+    static final Responsibility TIMESHEETS = new Responsibility("Keep timesheets", "every Friday",
+            rules("on time", "timesheetsLate = 0"), null);
+    static final Responsibility REVIEWS = new Responsibility("Review juniors", "twice a year",
+            rules("enough reviews", "reviewsDone >= 4"), rules("senior", "seniority >= 3"));
+    /** An Employee type that must be adult, keeps timesheets, and may review juniors (§5.8). */
+    static final PartyRoleType RESPONSIBLE_EMPLOYEE = new PartyRoleType("Employee", "works for an employer",
+            Set.of(new PartyRoleConstraint(PartyKind.PERSON)), rules("adult", "age >= 18"), Set.of(TIMESHEETS),
+            Set.of(REVIEWS));
+
+    static RuleSet rules(String name, String condition) {
+        return RuleSet.of(name, RuleParser.parse(name, condition));
+    }
 
     private RelationshipFixtures() {}
 }
