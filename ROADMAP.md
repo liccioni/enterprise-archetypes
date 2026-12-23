@@ -11,14 +11,14 @@ Tick items off as they land, so this file shows where the project stands.
   (7a–7c 2026-12-21; 7d–7x 2026-12-22). 7y closed Phase 7's open follow-ups (2026-12-22). Phase 8, a demo page for
   the Spring app, is on `main` (2026-12-22). Phase 9, end-to-end Cucumber scenarios over the API and database, is
   complete and on `main` (2026-12-22). Phase 10, the order flow on the demo page, is complete and on `main`
-  (2026-12-22). Phase 11, roles and responsibilities (§5.8–5.9) through the Spring app, is built on the
-  `roles-and-responsibilities` branch (2026-12-23), awaiting review
+  (2026-12-22). Phase 11, roles and responsibilities (§5.8–5.9) through the Spring app, is complete and on
+  `main` (2026-12-23, PR #27)
 - **Released:** v0.1.1 (2026-12-22), the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
   for the GitHub Actions
-- **Next:** merge Phase 11, then Phases 12–17 (GitHub milestones: addresses on Add a party, a rule playground,
+- **Next:** Phases 12–17 (GitHub milestones: addresses on Add a party, a rule playground,
   CRM, inventory, the rest of the order events, quantity and money), each shown through the Spring app. Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
   as it stood before release-please (`23005c3`), so `CHANGELOG.md`'s first compare link works
 - **Last updated:** 2026-12-23
