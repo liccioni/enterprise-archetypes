@@ -118,4 +118,22 @@ class PersonTest {
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("preferences");
     }
+
+    @Test
+    @DisplayName("§4.13 withAddress appends an address and keeps everything else")
+    void withAddressAppendsAndKeepsTheRest() {
+        AddressProperties home = new AddressProperties(new EmailAddress("bob@home.example"), Set.of("home"));
+        AddressProperties work = new AddressProperties(new EmailAddress("bob@work.example"), Set.of("work"));
+        Person bob = new Person(new PartyIdentifier("bob"), PersonName.of("Bob", "Jones"), List.of(), IsoGender.MALE,
+                null, "a customer", List.of(), List.of(home), List.of());
+
+        Person moved = (Person) bob.withAddress(work);
+
+        assertThat(moved.addresses()).containsExactly(home, work);
+        assertThat(moved).isEqualTo(new Person(bob.id(), bob.personName(), bob.otherPersonNames(), bob.gender(),
+                bob.dateOfBirth(), bob.description(), bob.registeredIdentifiers(), List.of(home, work),
+                bob.preferences()));
+        assertThat(bob.addresses()).containsExactly(home);
+        assertThatThrownBy(() -> bob.withAddress(null)).isInstanceOf(NullPointerException.class).hasMessage("address");
+    }
 }

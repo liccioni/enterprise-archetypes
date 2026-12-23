@@ -132,7 +132,7 @@ public final class PartyMapper {
         return new OrganizationName(name.name, name.use, validity(name.validFrom, name.validTo));
     }
 
-    private static AddressEmbeddable toEmbeddable(AddressProperties properties) {
+    static AddressEmbeddable toEmbeddable(AddressProperties properties) {
         Address address = properties.address();
         Kind kind = switch (address) {
             case GeographicAddress a -> Kind.GEOGRAPHIC;

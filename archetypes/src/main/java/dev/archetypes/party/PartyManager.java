@@ -23,6 +23,14 @@ public interface PartyManager {
 
     Optional<Party> findPartyByPartyIdentifier(PartyIdentifier id);
 
+    /**
+     * Adds an address to a stored party (§4.13) and returns the party as now stored, the address after its others.
+     *
+     * @throws java.util.NoSuchElementException if no party has this identifier, including a deleted one
+     * @throws IllegalArgumentException if the party already has an equal address
+     */
+    Party addAddress(PartyIdentifier id, AddressProperties address);
+
     /** Every party holding this registered identifier from this authority; such identifiers aren't unique (§4.7). */
     List<Party> findPartiesByRegisteredIdentifier(String identifier, String registrationAuthority);
 

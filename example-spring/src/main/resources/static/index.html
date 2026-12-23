@@ -136,8 +136,8 @@
   <div data-panel="add" hidden>
     <section class="card">
       <h2>Add a party</h2>
-      <p class="muted">The server picks the identifier; the new party can then be found by name. To place orders for it,
-        add it a postal address through the API.</p>
+      <p class="muted">The server picks the identifier; the new party can then be found by name. Addresses are optional,
+        but an order needs a postal address for each party in it.</p>
       <form id="add-party">
         <dl>
           <dt><label for="kind">Kind</label></dt>
@@ -153,6 +153,17 @@
           <dd data-for="ORGANIZATION" hidden><input id="orgName" name="name"></dd>
           <dt><label for="description">Description</label></dt>
           <dd><input id="description" name="description" size="40"></dd>
+          <dt><label for="line">Postal address</label></dt>
+          <dd><input id="line" name="line" size="30" placeholder="Street and number" aria-label="Address line">
+            <input name="city" size="14" placeholder="City" aria-label="City">
+            <input name="postCode" size="9" placeholder="Post code" aria-label="Post code">
+            <input name="country" size="3" value="GB" aria-label="Country code (ISO, two letters)"></dd>
+          <dt><label for="phoneNumber">Phone</label></dt>
+          <dd>+<input name="phoneCountry" size="3" value="44" aria-label="Phone country code">
+            <input name="phoneArea" size="5" placeholder="Area" aria-label="Area code">
+            <input id="phoneNumber" name="phoneNumber" size="12" placeholder="Number" aria-label="Phone number"></dd>
+          <dt><label for="email">Email</label></dt>
+          <dd><input id="email" name="email" type="email" size="30"></dd>
           <dt></dt>
           <dd><button class="primary">Add</button></dd>
         </dl>
@@ -325,11 +336,83 @@ function openParty(id) {
         el("dt", {}, "Identifier"), el("dd", {}, el("code", {}, party.id)),
         el("dt", {}, "Description"), el("dd", {}, party.description || "—")),
       el("h3", {}, "Registered identifiers"), identifiers,
+      el("h3", {}, "Addresses"), addressesSection(party),
       el("h3", {}, "Roles and responsibilities"), roles,
       el("h3", {}, "Orders where this party is the ", role), orders);
     orderDetail.hidden = true;
     await Promise.all([listOrders(party.id, role.value, orders), showRoles(party.id, roles)]);
   });
+}
+
+// ---- addresses (§4.11–4.15) ----
+
+/**
+ * The addresses a form's values describe, as POST /api/parties takes them: postal when its line, city or post code
+ * is filled, phone when its number is, email when given. Blank parts are left out, so the server says what is
+ * missing rather than a half-filled address being dropped.
+ */
+function addressesFrom(values, uses) {
+  const text = value => (value || "").trim() || null;
+  const addresses = [];
+  if (text(values.line) || text(values.city) || text(values.postCode)) {
+    addresses.push({ kind: "GEOGRAPHIC", lines: text(values.line) ? [text(values.line)] : [], city: text(values.city),
+      zipOrPostCode: text(values.postCode), country: text(values.country)?.toUpperCase() ?? null, uses });
+  }
+  if (text(values.phoneNumber)) {
+    addresses.push({ kind: "TELECOM", countryCode: text(values.phoneCountry), nationalDirectDialingPrefix: "0",
+      areaCode: text(values.phoneArea), number: text(values.phoneNumber), uses });
+  }
+  if (text(values.email)) addresses.push({ kind: "EMAIL", emailAddress: text(values.email), uses });
+  return addresses;
+}
+
+/** The party's addresses, and a form to add one; re-opens the party once one is added. */
+function addressesSection(party) {
+  const list = party.addresses.length === 0
+    ? el("p", { className: "muted" }, "None. An order needs a postal address for each of its parties.")
+    : el("table", {},
+        el("thead", {}, el("tr", {}, el("th", {}, "Kind"), el("th", {}, "Address"), el("th", {}, "Used for"),
+          el("th", {}, "Applies"))),
+        el("tbody", {}, party.addresses.map(a => el("tr", {},
+          el("td", {}, { GEOGRAPHIC: "postal", TELECOM: "phone", EMAIL: "email", WEB_PAGE: "web page" }[a.kind]),
+          el("td", {}, a.text), el("td", {}, a.uses.join(", ")), el("td", {}, period(a))))));
+
+  const input = (name, attrs) => el("input", { name, "aria-label": attrs.label, size: attrs.size || "12",
+    placeholder: attrs.placeholder || "", value: attrs.value || "" });
+  const groups = {
+    GEOGRAPHIC: [input("line", { label: "Address line", placeholder: "Street and number", size: "24" }),
+      input("city", { label: "City", placeholder: "City" }),
+      input("postCode", { label: "Post code", placeholder: "Post code", size: "8" }),
+      input("country", { label: "Country code", value: "GB", size: "3" })],
+    TELECOM: ["+", input("phoneCountry", { label: "Phone country code", value: "44", size: "3" }),
+      input("phoneArea", { label: "Area code", placeholder: "Area", size: "5" }),
+      input("phoneNumber", { label: "Phone number", placeholder: "Number" })],
+    EMAIL: [input("email", { label: "Email address", placeholder: "name@example.com", size: "24" })],
+  };
+  const fields = Object.fromEntries(Object.entries(groups).map(([kind, parts]) => [kind, el("span", {}, parts)]));
+  const kind = el("select", { "aria-label": "Kind of address" },
+    el("option", { value: "GEOGRAPHIC" }, "postal"), el("option", { value: "TELECOM" }, "phone"),
+    el("option", { value: "EMAIL" }, "email"));
+  const uses = input("uses", { label: "Used for (comma-separated)", value: party.kind === "PERSON" ? "home" : "head office",
+    size: "12" });
+  const showFields = () => Object.entries(fields).forEach(([k, span]) => { span.hidden = k !== kind.value; });
+  kind.addEventListener("change", showFields);
+  showFields();
+  const form = el("form", { className: "inline" }, "Add ", kind, " ", Object.values(fields), " used for ", uses, " ",
+    el("button", { className: "secondary" }, "Add address"));
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const values = Object.fromEntries([...fields[kind.value].querySelectorAll("input")].map(i => [i.name, i.value]));
+    const usedFor = uses.value.split(",").map(u => u.trim()).filter(u => u);
+    const [address] = addressesFrom(values, usedFor);
+    attempt(async () => {
+      if (!address) throw new Error("Fill in the address first.");
+      await post("/api/parties/" + enc(party.id) + "/addresses", address);
+      await openParty(party.id);
+      say("Address added.", "ok");
+    });
+  });
+  return [list, el("div", { className: "actions" }, form)];
 }
 
 // ---- roles and responsibilities (§5.8–5.9) ----
@@ -695,6 +778,11 @@ addForm.addEventListener("submit", e => {
     familyName: person ? blankIsAbsent(addForm.familyName.value) : null,
     name: person ? null : blankIsAbsent(addForm.name.value),
     description: blankIsAbsent(addForm.description.value),
+    addresses: addressesFrom({
+      line: addForm.line.value, city: addForm.city.value, postCode: addForm.postCode.value,
+      country: addForm.country.value, phoneCountry: addForm.phoneCountry.value, phoneArea: addForm.phoneArea.value,
+      phoneNumber: addForm.phoneNumber.value, email: addForm.email.value,
+    }, [person ? "home" : "head office"]),
   };
   attempt(async () => {
     const party = await api("/api/parties", {

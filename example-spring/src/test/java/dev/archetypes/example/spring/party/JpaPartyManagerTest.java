@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.archetypes.common.RuleViolationException;
 import dev.archetypes.common.ValidityPeriod;
+import dev.archetypes.party.AddressProperties;
+import dev.archetypes.party.EmailAddress;
 import dev.archetypes.party.IsoGender;
 import dev.archetypes.party.Organization;
 import dev.archetypes.party.OrganizationName;
@@ -16,6 +18,8 @@ import dev.archetypes.party.Person;
 import dev.archetypes.party.PersonName;
 import dev.archetypes.party.RegisteredIdentifier;
 import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -168,5 +172,46 @@ class JpaPartyManagerTest {
     void rejectsNullArguments() {
         assertThatThrownBy(() -> parties.addParty(null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> parties.findPartyByPartyIdentifier(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void addsAnAddressThatSurvivesAReload() {
+        AddressProperties first = PartyFixtures.everyAddressKind().getFirst();
+        AddressProperties email = new AddressProperties(new EmailAddress("hello@acme.example"), Set.of("enquiries"));
+        parties.addParty(acme.withAddress(first));
+        flushAndClear();
+
+        Party returned = parties.addAddress(acme.id(), email);
+        flushAndClear();
+
+        Party reloaded = parties.findPartyByPartyIdentifier(acme.id()).orElseThrow();
+        assertThat(reloaded.addresses()).containsExactly(first, email);
+        assertSameFields(reloaded, returned);
+    }
+
+    @Test
+    void refusesAnAddressForAnUnknownOrDeletedParty() {
+        AddressProperties email = new AddressProperties(new EmailAddress("hello@acme.example"), Set.of("enquiries"));
+        assertThatThrownBy(() -> parties.addAddress(new PartyIdentifier("nobody"), email))
+                .isInstanceOf(NoSuchElementException.class).hasMessage("no party nobody");
+        parties.addParty(acme);
+        parties.deleteParty(acme.id());
+        flushAndClear();
+
+        assertThatThrownBy(() -> parties.addAddress(acme.id(), email))
+                .isInstanceOf(NoSuchElementException.class).hasMessage("no party acme");
+    }
+
+    @Test
+    void refusesAnAddressThePartyAlreadyHasAfterAReload() {
+        AddressProperties email = new AddressProperties(new EmailAddress("hello@acme.example"), Set.of("enquiries"));
+        parties.addParty(acme);
+        parties.addAddress(acme.id(), email);
+        flushAndClear();
+
+        assertThatThrownBy(() -> parties.addAddress(acme.id(), email))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("party acme already has this address");
+        flushAndClear();
+        assertThat(parties.findPartyByPartyIdentifier(acme.id()).orElseThrow().addresses()).containsExactly(email);
     }
 }

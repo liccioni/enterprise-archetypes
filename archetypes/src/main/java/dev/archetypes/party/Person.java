@@ -4,6 +4,7 @@ import dev.archetypes.common.Preconditions;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * A human being (§4.11).
@@ -89,5 +90,12 @@ public record Person(
         }
         list.forEach(element -> Objects.requireNonNull(element, field));
         return List.copyOf(list);
+    }
+
+    @Override
+    public Person withAddress(AddressProperties address) {
+        Objects.requireNonNull(address, "address");
+        return new Person(id, personName, otherPersonNames, gender, dateOfBirth, description, registeredIdentifiers,
+                Stream.concat(addresses.stream(), Stream.of(address)).toList(), preferences);
     }
 }

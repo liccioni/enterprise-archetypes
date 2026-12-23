@@ -1,10 +1,12 @@
 package dev.archetypes.example.spring.party;
 
 import dev.archetypes.common.RuleViolationException;
+import dev.archetypes.party.AddressProperties;
 import dev.archetypes.party.Party;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartyManager;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -44,6 +46,20 @@ public class JpaPartyManager implements PartyManager {
         PartyEntity entity = PartyMapper.toEntity(party);
         entity.seq = parties.lastSeq() + 1;
         parties.save(entity);
+    }
+
+    @Override
+    public Party addAddress(PartyIdentifier id, AddressProperties address) {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(address, "address");
+        PartyEntity entity = parties.findById(id.identifier())
+                .orElseThrow(() -> new NoSuchElementException("no party " + id.identifier()));
+        Party party = PartyMapper.toParty(entity);
+        if (party.addresses().contains(address)) {
+            throw new IllegalArgumentException("party " + id.identifier() + " already has this address");
+        }
+        entity.addresses.add(PartyMapper.toEmbeddable(address));
+        return party.withAddress(address);
     }
 
     @Override
