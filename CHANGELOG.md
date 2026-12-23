@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.1.1...v0.2.0) (2026-12-23)
+
+
+### Features
+
+* roles and responsibilities (Phase 11) ([f442aae](https://github.com/liccioni/enterprise-archetypes/commit/f442aae186e9f3bc31ff880892600b7f60ec6056))
+
 ## [0.1.1](https://github.com/liccioni/enterprise-archetypes/compare/v0.1.0...v0.1.1) (2026-12-22)
 
 
