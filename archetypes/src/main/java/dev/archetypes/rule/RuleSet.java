@@ -73,16 +73,30 @@ public record RuleSet(String name, Set<Rule> rules, List<RuleOverride> ruleOverr
      * @throws MissingFactException if a rule that isn't overridden names a fact the context lacks
      */
     public Proposition evaluate(RuleContext context) {
-        Objects.requireNonNull(context, "context");
-        // Every rule is evaluated, with no short-circuit, so a missing fact is reported whatever the rules' order.
-        List<Boolean> results = rules.stream().map(rule -> resultOf(rule, context)).toList();
-        return new Proposition(name, !results.contains(false));
+        return explain(context).result();
     }
 
-    private boolean resultOf(Rule rule, RuleContext context) {
+    /**
+     * Evaluates the set as {@link #evaluate} does, giving each rule's outcome: its override, or how it was evaluated.
+     *
+     * @throws MissingFactException if a rule that isn't overridden names a fact the context lacks
+     */
+    public RuleSetExplanation explain(RuleContext context) {
+        Objects.requireNonNull(context, "context");
+        // Every rule is evaluated, with no short-circuit, so a missing fact is reported whatever the rules' order.
+        List<RuleSetExplanation.RuleOutcome> outcomes = rules.stream().map(rule -> outcomeOf(rule, context)).toList();
+        boolean holds = outcomes.stream().allMatch(RuleSetExplanation.RuleOutcome::value);
+        return new RuleSetExplanation(new Proposition(name, holds), outcomes);
+    }
+
+    private RuleSetExplanation.RuleOutcome outcomeOf(Rule rule, RuleContext context) {
         Optional<RuleOverride> override = context.findRuleOverride(rule.name())
                 .or(() -> ruleOverrides.stream().filter(o -> o.ruleName().equals(rule.name())).findFirst());
-        return override.map(RuleOverride::override).orElseGet(() -> rule.evaluate(context).value());
+        if (override.isPresent()) {
+            return new RuleSetExplanation.RuleOutcome(rule.name(), override.get().override(), override.get(), null);
+        }
+        RuleExplanation explanation = rule.explain(context);
+        return new RuleSetExplanation.RuleOutcome(rule.name(), explanation.result().value(), null, explanation);
     }
 
     private static void requireUniqueNames(List<String> ruleNames, String setName) {

@@ -13,13 +13,13 @@ Tick items off as they land, so this file shows where the project stands.
   complete and on `main` (2026-12-22). Phase 10, the order flow on the demo page, is complete and on `main`
   (2026-12-22). Phase 11, roles and responsibilities (§5.8–5.9) through the Spring app, is complete and on
   `main` (2026-12-23, PR #27). Phase 12, addresses on Add a party, is complete and on
-  `main` (2026-12-23, PR #37)
+  `main` (2026-12-23, PR #37). Phase 13, the rule playground, is built on the `rule-playground` branch (2026-12-23)
 - **Released:** v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
   for the GitHub Actions
-- **Next:** Phases 13–18 (GitHub milestones: a rule playground, CRM, inventory, the rest of the order events,
+- **Next:** Phases 14–18 (GitHub milestones: CRM, inventory, the rest of the order events,
   quantity and money, and a second example app for kitchen operations), each shown through the Spring app. Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
   as it stood before release-please (`23005c3`), so `CHANGELOG.md`'s first compare link works
 - **Last updated:** 2026-12-23
@@ -368,6 +368,25 @@ address"). Design: `docs/superpowers/specs/2026-12-23-addresses-on-add-a-party-d
 - [x] Demo page: Add a party takes a postal address, a phone number and an email address; a party's page lists its
       addresses and can add one. Checked by hand: a party made on the page, with an address, was ordered for
 - [x] Cucumber journey `journey/addresses.feature`; the e2e coverage floor rose to 0.44/0.28
+
+## Phase 13: Rule playground (2026-12-23)
+
+Asked for by the user ("I would also like to see the rules being used, some kind of visual rule engine"), who chose
+to have both: building rules without typing, and seeing why a rule came out true or false. Design:
+`docs/superpowers/specs/2026-12-23-rule-playground-design.md`; plan:
+`docs/superpowers/plans/2026-12-23-phase-13-rule-playground.md`; GitHub milestone "Phase 13", issues #40–#45.
+
+- [x] Library: `Rule.explain` and `RuleSet.explain` (an extension: the book's evaluate gives only the result) record
+      the value each term left, in RPN order, and each rule's override or explanation; `evaluate` is built on them
+- [x] JPA: Flyway V8 `saved_rule_set` holds rule sets as `RuleSetJson`, with two seeded examples ("volume discount",
+      "weekday member"); a taken name is refused
+- [x] API: `POST /api/rules/parse` (a syntax error is a 400 with its column), `POST /api/rules/evaluate` (steps per
+      rule; a missing fact is a 422), and `/api/rule-sets` to list, open, save, replace and delete
+- [x] Demo page: a Rules tab. One rule tree for everything: rules are built from blocks or typed as text, and either
+      re-draws the other; evaluating labels and colours each block true or false; overrides belong to the rule set
+      and are saved with it; the rules on the widget's prices and the Employee role type open as copies. Checked by
+      hand in a browser
+- [x] Cucumber journey `journey/rule-playground.feature`; the e2e coverage floor rose to 0.46/0.29
 
 ## The container image (2026-12-22)
 

@@ -58,6 +58,21 @@
   .role h4 { margin: 0 0 8px; font-size: 14px; }
   .verdict.yes { color: var(--good); font-weight: 600; }
   .verdict.no { color: var(--bad); font-weight: 600; }
+  .form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; }
+  .rule-card { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin-top: 12px; }
+  .rule-card.overridden .block { opacity: .55; }
+  .block { display: inline-flex; flex-direction: column; vertical-align: top; margin: 4px; padding: 6px 8px;
+    border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+  .block > .head { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+  .block > .args { display: flex; flex-wrap: wrap; align-items: flex-start; }
+  .block.empty { border-style: dashed; color: var(--muted); }
+  .block.true { border-color: var(--good); background: #eaf6ee; }
+  .block.false { border-color: var(--bad); background: #fbeceb; }
+  .block input { font-size: 13px; padding: 3px 6px; }
+  .block select.menu { font-size: 12px; padding: 2px 4px; }
+  .outcome { font-size: 12px; font-weight: 600; }
+  .block.true > .head > .outcome { color: var(--good); }
+  .block.false > .head > .outcome { color: var(--bad); }
   footer { max-width: 960px; margin: 0 auto 24px; padding: 0 24px; color: var(--muted); font-size: 12px; }
 </style>
 </head>
@@ -71,6 +86,7 @@
   <button role="tab" data-tab="products" aria-selected="false">Products</button>
   <button role="tab" data-tab="order" aria-selected="false">Place an order</button>
   <button role="tab" data-tab="add" aria-selected="false">Add a party</button>
+  <button role="tab" data-tab="rules" aria-selected="false">Rules</button>
 </nav>
 <main>
   <div id="status" role="status"></div>
@@ -168,6 +184,19 @@
           <dd><button class="primary">Add</button></dd>
         </dl>
       </form>
+    </section>
+  </div>
+  <div data-panel="rules" hidden>
+    <section class="card">
+      <h2>Rule playground</h2>
+      <p class="muted">Build a rule set from blocks or type a rule as text, give the facts it names, and evaluate it:
+        each block then shows what it came to. A rule set holds when every rule does, unless an override sets a
+        rule's result.</p>
+      <div class="form-row">
+        <label>Open <select id="rule-open"><option value="">Choose…</option></select></label>
+        <button class="secondary" type="button" id="rule-new">New</button>
+      </div>
+      <div id="rule-playground"></div>
     </section>
   </div>
 </main>
@@ -828,6 +857,428 @@ orderForm.addEventListener("submit", e => {
   });
 });
 
+// ---- rule blocks (pure) ----
+// A rule's terms are in Reverse Polish order (§12.6). The Rules tab shows them as a tree of blocks: an operator
+// holds its operands, a name or literal is a leaf, and an empty slot is a block still to fill. Each node remembers
+// the position (from 1) of the term it came from, which is how an evaluation step finds its block.
+
+const QUANTIFIERS = ["EQUAL_TO", "NOT_EQUAL_TO", "GREATER_THAN", "LESS_THAN", "GREATER_THAN_OR_EQUAL_TO",
+  "LESS_THAN_OR_EQUAL_TO"];
+const CONNECTIVES = ["AND", "OR", "XOR"];
+const PARSER_SYMBOLS = { EQUAL_TO: "=", NOT_EQUAL_TO: "!=", GREATER_THAN: ">", LESS_THAN: "<",
+  GREATER_THAN_OR_EQUAL_TO: ">=", LESS_THAN_OR_EQUAL_TO: "<=" };
+
+function treeOf(terms) {
+  const stack = [];
+  terms.forEach((term, index) => {
+    const position = index + 1;
+    if (term.type === "operator") {
+      const arity = term.operator === "NOT" ? 1 : 2;
+      const args = stack.splice(stack.length - arity, arity);
+      stack.push({ kind: "operator", operator: term.operator, args, position });
+    } else if (term.type === "number" || term.type === "date") {
+      stack.push({ kind: term.type, value: term.value, position });
+    } else {
+      stack.push({ kind: term.type, name: term.name, position });
+    }
+  });
+  return stack.length === 1 ? stack[0] : { kind: "empty" };
+}
+
+// Writes the tree back as terms, numbering each node with its term's position on the way.
+function termsOf(tree) {
+  const terms = [];
+  (function walk(node) {
+    if (node.kind === "empty") throw new Error("the rule has an empty block to fill");
+    if (node.kind === "operator") {
+      node.args.forEach(walk);
+      terms.push({ type: "operator", operator: node.operator });
+    } else if (node.kind === "number" || node.kind === "date") {
+      terms.push({ type: node.kind, value: node.value });
+    } else {
+      terms.push({ type: node.kind, name: node.name });
+    }
+    node.position = terms.length;
+  })(tree);
+  return terms;
+}
+
+// The rule as text the server's parser reads back (§12.16): upper-case keywords, ASCII comparisons, @dates, and
+// every AND, OR and XOR in parentheses so no precedence is assumed.
+function ruleText(terms) {
+  const stack = [];
+  for (const term of terms) {
+    if (term.type === "operator") {
+      if (term.operator === "NOT") {
+        stack.push(`NOT ${stack.pop()}`);
+      } else {
+        const right = stack.pop();
+        const left = stack.pop();
+        stack.push(CONNECTIVES.includes(term.operator)
+          ? `(${left} ${term.operator} ${right})`
+          : `${left} ${PARSER_SYMBOLS[term.operator]} ${right}`);
+      }
+    } else if (term.type === "date") {
+      stack.push(`@${term.value}`);
+    } else {
+      stack.push(term.type === "number" ? term.value : term.name);
+    }
+  }
+  const text = stack.join(" ");
+  return text.startsWith("(") && closingOf(text, 0) === text.length - 1 ? text.slice(1, -1) : text;
+}
+
+function closingOf(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    if (text[i] === ")" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+// The facts the rules name: each proposition, and each variable as a date when it is compared with a date literal,
+// a number otherwise. Variables first, then propositions, each in the order first met.
+function factsOf(trees) {
+  const variables = new Map();
+  const propositions = new Map();
+  (function walkAll(nodes) {
+    for (const node of nodes) {
+      if (node.kind === "proposition") propositions.set(node.name, "proposition");
+      if (node.kind === "variable" && !variables.has(node.name)) variables.set(node.name, "number");
+      if (node.kind === "operator") {
+        walkAll(node.args);
+        if (QUANTIFIERS.includes(node.operator) && node.args.some(arg => arg.kind === "date")) {
+          node.args.filter(arg => arg.kind === "variable").forEach(arg => variables.set(arg.name, "date"));
+        }
+      }
+    }
+  })(trees);
+  return [...variables, ...propositions].map(([name, kind]) => ({ name, kind }));
+}
+// Overrides name their rule: when a rule is renamed they follow it, and when it is removed (to is null) they go.
+function retargetOverrides(overrides, from, to) {
+  return overrides.filter(o => to !== null || o.ruleName !== from)
+    .map(o => (o.ruleName === from ? { ...o, ruleName: to } : o));
+}
+// ---- end rule blocks ----
+
+// ---- rules ----
+// The rule playground (Phase 13, ch 12): a rule set built from blocks or text, the facts it names, overrides
+// (§12.20) and an evaluation whose steps colour the blocks they came from.
+
+const playground = { savedId: null, name: "my rules", rules: [], overrides: [], facts: {}, results: null,
+  parties: [], sources: new Map() };
+const EMPTY = () => ({ kind: "empty" });
+const nowInstant = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
+
+function newRule(name) {
+  return { name, tree: EMPTY(), text: "" };
+}
+
+function complete(tree) {
+  try { termsOf(tree); return true; } catch { return false; }
+}
+
+function syncText(rule) {
+  if (complete(rule.tree)) rule.text = ruleText(termsOf(rule.tree));
+}
+
+function edited() {
+  playground.results = null;
+  playground.rules.forEach(syncText);
+  renderPlayground();
+}
+
+function loadRuleSet(rules, savedId) {
+  playground.savedId = savedId;
+  playground.name = rules.name;
+  playground.rules = rules.rules.map(rule => ({ name: rule.name, tree: treeOf(rule.terms), text: "" }));
+  playground.overrides = (rules.ruleOverrides || []).slice();
+  playground.results = null;
+  edited();
+}
+
+function ruleSetJson() {
+  return {
+    name: playground.name,
+    rules: playground.rules.map(rule => ({ name: rule.name, terms: termsOf(rule.tree) })),
+    ruleOverrides: playground.overrides,
+  };
+}
+
+// What a block can become: a slot that wants true or false takes an operator or a proposition; a comparison's
+// slots take a variable or a literal.
+function blockMenu(node, slot, set) {
+  const options = slot === "bool"
+    ? [...CONNECTIVES, "NOT", ...QUANTIFIERS, "proposition"]
+    : ["variable", "number", "date"];
+  const label = choice => QUANTIFIERS.includes(choice) || CONNECTIVES.includes(choice) || choice === "NOT"
+    ? (SYMBOLS[choice] || choice).toUpperCase() : choice;
+  const menu = el("select", { className: "menu", "aria-label": "Change this block" },
+    el("option", { value: "" }, "…"),
+    el("optgroup", { label: "Change to" }, options.map(choice => el("option", { value: `to:${choice}` },
+      label(choice)))),
+    slot === "bool" && node.kind !== "empty"
+      ? el("optgroup", { label: "Wrap in" }, ["AND", "OR", "NOT"].map(op => el("option", { value: `wrap:${op}` }, op)))
+      : null,
+    node.kind !== "empty" ? el("option", { value: "remove" }, "Remove") : null);
+  menu.addEventListener("change", () => {
+    const [action, choice] = menu.value.split(":");
+    if (action === "remove") set(EMPTY());
+    if (action === "wrap") set({ kind: "operator", operator: choice, args: choice === "NOT" ? [node] : [node, EMPTY()] });
+    if (action === "to") set(changed(node, choice));
+    edited();
+  });
+  return menu;
+}
+
+function changed(node, choice) {
+  const sameShape = node.kind === "operator" && (CONNECTIVES.includes(choice)
+    ? CONNECTIVES.includes(node.operator) : QUANTIFIERS.includes(choice) && QUANTIFIERS.includes(node.operator));
+  if (CONNECTIVES.includes(choice) || QUANTIFIERS.includes(choice)) {
+    return { kind: "operator", operator: choice, args: sameShape ? node.args : [EMPTY(), EMPTY()] };
+  }
+  if (choice === "NOT") return { kind: "operator", operator: "NOT", args: [EMPTY()] };
+  if (choice === "proposition") return { kind: "proposition", name: node.name || "isTrue" };
+  if (choice === "variable") return { kind: "variable", name: node.name || "amount" };
+  if (choice === "number") return { kind: "number", value: "0" };
+  return { kind: "date", value: nowInstant() };
+}
+
+function leafInput(node, field, size) {
+  const input = el("input", { value: node[field], size: String(size), "aria-label": node.kind });
+  input.addEventListener("change", () => { node[field] = input.value.trim(); edited(); });
+  return input;
+}
+
+function stepLabel(value) {
+  if (value === true || value === false) return String(value);
+  return /^\d{4}-\d\d-\d\dT/.test(value) ? when(value) : value;
+}
+
+function block(node, slot, set, steps) {
+  const value = steps && node.position ? steps.get(node.position) : undefined;
+  const truth = value === true ? " true" : value === false ? " false" : "";
+  const head = el("div", { className: "head" });
+  if (node.kind === "empty") head.append("?");
+  else if (node.kind === "operator") head.append(el("strong", {}, (SYMBOLS[node.operator] || node.operator).toUpperCase()));
+  else if (node.kind === "number") head.append(leafInput(node, "value", 8));
+  else if (node.kind === "date") head.append(leafInput(node, "value", 21));
+  else head.append(leafInput(node, "name", 12));
+  if (value !== undefined) head.append(el("span", { className: "outcome" }, stepLabel(value)));
+  head.append(blockMenu(node, slot, set));
+  const children = node.kind === "operator"
+    ? el("div", { className: "args" }, node.args.map((arg, i) => block(arg,
+      QUANTIFIERS.includes(node.operator) ? "value" : "bool", replacement => { node.args[i] = replacement; }, steps)))
+    : null;
+  return el("div", { className: `block ${node.kind === "empty" ? "empty" : ""}${truth}` }, head, children);
+}
+
+function ruleCard(rule, index) {
+  const outcome = playground.results && playground.results.rules.find(r => r.name === rule.name);
+  const steps = outcome && outcome.steps ? new Map(outcome.steps.map(s => [s.position, s.value])) : null;
+  const name = el("input", { value: rule.name, size: "16", "aria-label": "Rule name" });
+  name.addEventListener("change", () => {
+    playground.overrides = retargetOverrides(playground.overrides, rule.name, name.value.trim());
+    rule.name = name.value.trim();
+    edited();
+  });
+  const text = el("input", { value: rule.text, size: "50", "aria-label": "Rule as text",
+    placeholder: "e.g. isMember AND quantityOrdered >= 10" });
+  text.addEventListener("input", () => { rule.text = text.value; });
+  const apply = el("button", { className: "secondary", type: "button", onclick: () => attempt(async () => {
+    const parsed = await post("/api/rules/parse", { name: rule.name, condition: rule.text });
+    rule.tree = treeOf(parsed.terms);
+    edited();
+  }) }, "Apply text");
+  const remove = playground.rules.length > 1 ? el("button", { className: "secondary", type: "button", onclick: () => {
+    playground.overrides = retargetOverrides(playground.overrides, rule.name, null);
+    playground.rules.splice(index, 1);
+    edited();
+  } }, "Remove rule") : null;
+  return el("div", { className: `rule-card${outcome && outcome.override ? " overridden" : ""}` },
+    el("div", { className: "form-row" }, el("strong", {}, "Rule "), name, remove),
+    el("div", { className: "form-row" }, text, apply),
+    block(rule.tree, "bool", replacement => { rule.tree = replacement; }, steps),
+    outcome && outcome.override ? el("p", { className: "muted" },
+      `Overridden: ${outcome.value} — ${outcome.override.why} (raised by ${partyName(outcome.override.raisedBy)})`)
+      : outcome ? el("p", { className: `verdict ${outcome.value ? "yes" : "no"}` }, `This rule is ${outcome.value}`)
+        : null);
+}
+
+function partyName(id) {
+  const party = playground.parties.find(p => p.id === id);
+  return party ? party.name : id;
+}
+
+function factsForm(facts) {
+  if (!facts.length) return el("p", { className: "muted" }, "The rules name no facts yet.");
+  return el("dl", {}, facts.map(fact => {
+    const held = playground.facts[fact.name] || (playground.facts[fact.name] = { kind: fact.kind, value: "" });
+    if (fact.kind === "proposition") held.kind = "proposition";
+    else if (held.kind === "proposition") held.kind = fact.kind;
+    let input;
+    if (held.kind === "proposition") {
+      input = el("input", { type: "checkbox", "aria-label": fact.name });
+      input.checked = held.value === true;
+      input.addEventListener("change", () => { held.value = input.checked; playground.results = null; renderPlayground(); });
+    } else {
+      input = el("input", { type: held.kind === "date" ? "datetime-local" : "text", value: held.value, size: "12",
+        "aria-label": fact.name });
+      input.addEventListener("change", () => { held.value = input.value; playground.results = null; renderPlayground(); });
+    }
+    const kind = held.kind === "proposition" ? null : el("select", { "aria-label": `${fact.name} kind` },
+      ["number", "date"].map(k => el("option", k === held.kind ? { value: k, selected: "" } : { value: k }, k)));
+    if (kind) kind.addEventListener("change", () => { held.kind = kind.value; held.value = ""; renderPlayground(); });
+    return [el("dt", {}, fact.name), el("dd", {}, input, " ", kind)];
+  }));
+}
+
+function overridesForm() {
+  const rows = playground.overrides.map((o, i) => el("div", { className: "form-row" },
+    `${o.ruleName} is ${o.override} — ${o.why} (raised by ${partyName(o.raisedBy.partyIdentifier)}) `,
+    el("button", { className: "secondary", type: "button", onclick: () => {
+      playground.overrides.splice(i, 1);
+      edited();
+    } }, "Remove")));
+  const rule = el("select", { "aria-label": "Rule to override" },
+    playground.rules.map(r => el("option", { value: r.name }, r.name)));
+  const result = el("select", { "aria-label": "Result to use" },
+    el("option", { value: "true" }, "true"), el("option", { value: "false" }, "false"));
+  const why = el("input", { size: "20", placeholder: "Why", "aria-label": "Why" });
+  const raisedBy = el("select", { "aria-label": "Raised by" },
+    playground.parties.map(p => el("option", { value: p.id }, p.name)));
+  const add = el("button", { className: "secondary", type: "button", onclick: () => {
+    if (!why.value.trim() || !raisedBy.value) {
+      say("An override needs a reason and who raised it.", "error");
+      return;
+    }
+    const at = nowInstant();
+    playground.overrides = playground.overrides.filter(o => o.ruleName !== rule.value);
+    playground.overrides.push({ ruleName: rule.value, override: result.value === "true", why: why.value.trim(),
+      when: at, raisedBy: { partyIdentifier: raisedBy.value, when: at }, authorizedBy: [] });
+    edited();
+  } }, "Add override");
+  return el("div", {}, rows, el("div", { className: "form-row" }, rule, " is ", result, why, "raised by", raisedBy, add));
+}
+
+function contextJson(facts) {
+  const elements = [];
+  for (const fact of facts) {
+    const held = playground.facts[fact.name];
+    if (held.kind === "proposition") elements.push({ type: "proposition", name: fact.name, value: held.value === true });
+    else if (held.value !== "") {
+      elements.push({ type: held.kind, name: fact.name,
+        value: held.kind === "date" ? new Date(held.value).toISOString() : held.value.trim() });
+    }
+  }
+  return { name: "playground", elements, ruleOverrides: [] };
+}
+
+function renderPlayground() {
+  const container = document.getElementById("rule-playground");
+  const facts = factsOf(playground.rules.map(rule => rule.tree));
+  const ready = playground.rules.every(rule => complete(rule.tree));
+  const name = el("input", { value: playground.name, size: "24", "aria-label": "Rule set name" });
+  name.addEventListener("change", () => { playground.name = name.value.trim(); playground.results = null; });
+  const save = el("button", { className: "primary", type: "button", onclick: () => attempt(async () => {
+    const body = { ruleSet: ruleSetJson() };
+    const stored = playground.savedId
+      ? await put(`/api/rule-sets/${enc(playground.savedId)}`, body)
+      : await post("/api/rule-sets", body);
+    playground.savedId = stored.id;
+    await loadSources();
+    say(`Saved "${stored.name}".`, "ok");
+  }) }, "Save");
+  const remove = playground.savedId ? el("button", { className: "secondary", type: "button",
+    onclick: () => attempt(async () => {
+      await api(`/api/rule-sets/${enc(playground.savedId)}`, { method: "DELETE" });
+      playground.savedId = null;
+      await loadSources();
+      say(`Deleted "${playground.name}".`, "ok");
+      renderPlayground();
+    }) }, "Delete") : null;
+  const evaluate = el("button", { className: "primary", type: "button", onclick: () => attempt(async () => {
+    playground.results = await post("/api/rules/evaluate", { ruleSet: ruleSetJson(), context: contextJson(facts) });
+    renderPlayground();
+  }) }, "Evaluate");
+  if (!ready) evaluate.disabled = true;
+  const results = playground.results;
+  show(container,
+    el("div", { className: "form-row" }, el("label", {}, "Rule set ", name), save, remove),
+    playground.rules.map(ruleCard),
+    el("div", { className: "actions" }, el("button", { className: "secondary", type: "button", onclick: () => {
+      playground.rules.push(newRule(`rule${playground.rules.length + 1}`));
+      edited();
+    } }, "Add rule")),
+    el("h3", {}, "Facts"), factsForm(facts),
+    el("h3", {}, "Overrides"), overridesForm(),
+    el("div", { className: "actions" }, evaluate,
+      ready ? null : el("span", { className: "muted" }, "Fill every ? block to evaluate."),
+      results ? el("span", { className: `verdict ${results.result ? "yes" : "no"}` },
+        `Rule set "${playground.name}" is ${results.result}`) : null));
+}
+
+// The Open menu: saved rule sets, and copies of the rules the demo's prices and role types already hold.
+async function loadSources() {
+  const open = document.getElementById("rule-open");
+  playground.sources.clear();
+  const groups = [];
+  const saved = await api("/api/rule-sets").catch(() => []);
+  groups.push(el("optgroup", { label: "Saved" }, saved.map(s => {
+    playground.sources.set(`saved:${s.id}`, s.id);
+    return el("option", { value: `saved:${s.id}` }, s.name);
+  })));
+  const widget = await api("/api/products/WIDGET-1").catch(() => null);
+  const prices = widget ? widget.prices.filter(p => p.preconditions) : [];
+  if (prices.length) {
+    groups.push(el("optgroup", { label: `${widget.name} prices` }, prices.map((p, i) => {
+      playground.sources.set(`price:${i}`, p.preconditions);
+      return el("option", { value: `price:${i}` }, p.preconditions.name);
+    })));
+  }
+  const employee = await api("/api/role-types/Employee").catch(() => null);
+  if (employee) {
+    const sets = [employee.requirements, ...[...employee.mandatory, ...employee.optional]
+      .flatMap(r => [r.conditions, r.requirements])].filter(Boolean);
+    groups.push(el("optgroup", { label: "Role type Employee" }, sets.map((rules, i) => {
+      playground.sources.set(`role:${i}`, rules);
+      return el("option", { value: `role:${i}` }, rules.name);
+    })));
+  }
+  open.replaceChildren(el("option", { value: "" }, "Choose…"), ...groups);
+}
+
+document.getElementById("rule-open").addEventListener("change", e => attempt(async () => {
+  const source = playground.sources.get(e.target.value);
+  if (e.target.value.startsWith("saved:")) {
+    const stored = await api(`/api/rule-sets/${enc(source)}`);
+    loadRuleSet(stored.ruleSet, stored.id);
+  } else if (source) {
+    loadRuleSet(source, null);
+    say(`Opened a copy of "${source.name}"; saving it saves a new rule set.`, "ok");
+  }
+  e.target.value = "";
+}));
+
+document.getElementById("rule-new").addEventListener("click", () => {
+  playground.savedId = null;
+  playground.name = "my rules";
+  playground.rules = [newRule("rule1")];
+  playground.overrides = [];
+  edited();
+});
+
+async function startPlayground() {
+  const found = await Promise.all(PARTY_EXAMPLES.map(name => api(`/api/parties?${query({ name })}`).catch(() => [])));
+  playground.parties = found.flat();
+  await loadSources();
+  const stored = await api("/api/rule-sets").then(all => all.find(s => s.name === "weekday member")).catch(() => null);
+  if (stored) loadRuleSet((await api(`/api/rule-sets/${enc(stored.id)}`)).ruleSet, stored.id);
+  else document.getElementById("rule-new").click();
+}
+
 // ---- tabs and start-up ----
 
 function selectTab(name) {
@@ -863,6 +1314,7 @@ api("/api/about").then(about => document.getElementById("about").replaceChildren
   .catch(() => {});
 
 searchParties("Bob Jones");
+startPlayground().catch(error => say(error.message, "error"));
 </script>
 </body>
 </html>

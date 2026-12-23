@@ -88,7 +88,7 @@ public final class RuleSetJson {
             case "variable" -> new VariableName(Json.requiredString(node, "name"));
             case "operator" -> Operator.valueOf(Json.requiredString(node, "operator"));
             case "number" -> new NumberLiteral(new BigDecimal(Json.requiredString(node, "value")));
-            case "date" -> new DateLiteral(Instant.parse(Json.requiredString(node, "value")));
+            case "date" -> new DateLiteral(Json.requiredInstant(node, "value"));
             default -> throw new IllegalArgumentException("unknown rule term type " + type);
         };
     }
