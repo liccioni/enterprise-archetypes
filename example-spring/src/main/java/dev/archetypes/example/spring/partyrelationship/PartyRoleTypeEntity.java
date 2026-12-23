@@ -11,7 +11,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -39,6 +41,11 @@ public class PartyRoleTypeEntity {
     /** The requirements' {@link dev.archetypes.rule.RuleSet} as JSON, or {@code null} for none. */
     @Lob
     String requirements;
+
+    /** Its mandatory and optional responsibilities (§5.8). */
+    @ElementCollection
+    @CollectionTable(name = "party_role_type_responsibility", joinColumns = @JoinColumn(name = "role_type_name"))
+    List<ResponsibilityEmbeddable> responsibilities = new ArrayList<>();
 
     protected PartyRoleTypeEntity() {}
 

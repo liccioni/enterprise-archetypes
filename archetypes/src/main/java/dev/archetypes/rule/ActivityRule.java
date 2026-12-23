@@ -29,7 +29,7 @@ public record ActivityRule(Rule rule, Activity activity) {
      * Evaluates the rule and, only if it is true, runs the activity once with {@code context} before returning.
      *
      * @return the rule's result, as {@link Rule#evaluate} gives it
-     * @throws java.util.NoSuchElementException if the context has no fact a term names; the activity doesn't run
+     * @throws MissingFactException if the context has no fact a term names; the activity doesn't run
      * @throws IllegalArgumentException if a fact is not the kind the rule expects; the activity doesn't run
      */
     public Proposition evaluate(RuleContext context) {

@@ -7,7 +7,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Objects;
 
 /**
@@ -41,7 +40,7 @@ public record Rule(String name, List<RuleTerm> terms) {
     /**
      * Evaluates the rule with the facts in {@code context}, giving a proposition named after the rule.
      *
-     * @throws NoSuchElementException if the context has no fact a term names
+     * @throws MissingFactException if the context has no fact a term names
      * @throws IllegalArgumentException if a fact is not the kind the rule expects, e.g. a variable where a
      *     proposition should be, or two variables of different kinds compared
      */
@@ -80,8 +79,7 @@ public record Rule(String name, List<RuleTerm> terms) {
 
     private static <T extends RuleElement> T fact(RuleContext context, String factName, Class<T> kind) {
         RuleElement element = context.findElement(factName)
-                .orElseThrow(() -> new NoSuchElementException(
-                        "context " + context.name() + " has no fact named " + factName));
+                .orElseThrow(() -> new MissingFactException(context.name(), factName));
         if (!kind.isInstance(element)) {
             throw new IllegalArgumentException("fact " + factName + " in context " + context.name()
                     + " should be a " + kind.getSimpleName().toLowerCase() + " but is a "

@@ -134,4 +134,19 @@ class RequirementsTest {
                 SIGNED_EMPLOYMENT, RuleContext.named("hiring").withProposition("contractSigned", true));
         assertThat(relationships.relationshipsOf(employer.id())).containsExactly(employment);
     }
+
+    @Test
+    @DisplayName("§5.9 a relationship's requirements use both parties' capabilities; the supplier's win a clash")
+    void relationshipRequirementsUseBothPartiesCapabilities() {
+        PartyRelationshipType trusted = new PartyRelationshipType("Trusted employment", null,
+                Set.of(new PartyRelationshipConstraint("Employer", "Employee")), Fixtures.rules("trusted", "trust >= 3"));
+        PartyRole employer = relationships.assignRole(acme.id(), EMPLOYER);
+        PartyRole employee = relationships.assignRole(alice.id(), Fixtures.EMPLOYEE);
+        relationships.recordCapabilities(new Capabilities(acme.id(),
+                RuleContext.named("acme").withVariable("trust", BigDecimal.ONE)));
+        relationships.recordCapabilities(new Capabilities(alice.id(),
+                RuleContext.named("alice").withVariable("trust", BigDecimal.valueOf(5))));
+
+        assertThat(relationships.formRelationship(employer.id(), employee.id(), trusted).type()).isEqualTo(trusted);
+    }
 }

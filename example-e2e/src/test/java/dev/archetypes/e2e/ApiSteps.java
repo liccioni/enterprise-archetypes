@@ -50,6 +50,13 @@ public class ApiSteps {
                 .POST(HttpRequest.BodyPublishers.ofString(world.expand(body))));
     }
 
+    @When("I PUT to {string} with:")
+    public void put(String path, String body) throws Exception {
+        send(HttpRequest.newBuilder(uri(path))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(world.expand(body))));
+    }
+
     @When("I DELETE {string}")
     public void delete(String path) throws Exception {
         send(HttpRequest.newBuilder(uri(path)).DELETE());

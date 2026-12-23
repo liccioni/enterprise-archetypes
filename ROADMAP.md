@@ -11,15 +11,17 @@ Tick items off as they land, so this file shows where the project stands.
   (7a–7c 2026-12-21; 7d–7x 2026-12-22). 7y closed Phase 7's open follow-ups (2026-12-22). Phase 8, a demo page for
   the Spring app, is on `main` (2026-12-22). Phase 9, end-to-end Cucumber scenarios over the API and database, is
   complete and on `main` (2026-12-22). Phase 10, the order flow on the demo page, is complete and on `main`
-  (2026-12-22)
+  (2026-12-22). Phase 11, roles and responsibilities (§5.8–5.9) through the Spring app, is built on the
+  `roles-and-responsibilities` branch (2026-12-23), awaiting review
 - **Released:** v0.1.1 (2026-12-22), the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
   for the GitHub Actions
-- **Next:** nothing planned. Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
+- **Next:** merge Phase 11, then Phases 12–17 (GitHub milestones: addresses on Add a party, a rule playground,
+  CRM, inventory, the rest of the order events, quantity and money), each shown through the Spring app. Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
   as it stood before release-please (`23005c3`), so `CHANGELOG.md`'s first compare link works
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-23
 
 ## Ground rules for agents
 
@@ -306,8 +308,8 @@ ratchet, not a target. Run with `./gradlew :example-e2e:test`; the report is in 
   `GET|DELETE /api/parties/{id}`, `POST /api/parties`, `GET /api/parties/{id}/orders?role=`, `GET /api/orders/{id}`,
   `POST /api/orders`, `POST /api/orders/{id}/events`, `GET /api/products` (by name or category),
   `GET /api/products/{id}`, `GET /api/products/{id}/prices?quantity=`, `POST /api/products`
-- Unit-tested only (no end-to-end journey): rules, quantity and money beyond what pricing uses, party relationships,
-  inventory, CRM, and the order events past the demo's lifecycle (amend, returns, rejections, invoices)
+- Unit-tested only (no end-to-end journey): rules, quantity and money beyond what pricing uses, party relationships
+  (until Phase 11 added roles, relationships, responsibilities and capabilities), inventory, CRM, and the order events past the demo's lifecycle (amend, returns, rejections, invoices)
 - Dropped in the rescope: rules, quantity and money endpoints; party relationships; the rest of products and orders;
   inventory; CRM. Each stays covered by its unit and JPA tests
 
@@ -326,6 +328,29 @@ Asked for by the user on 2026-12-22, after Phase 9 added the order-writing API.
 - Checked by hand in a browser: place, open, despatch, pay, close. `DemoPageTest` checks the page calls only
   `/api/orders` and the other existing paths; it can't catch a script error, so the page is also run through
   `node --check` by hand
+
+## Phase 11: Roles and responsibilities (2026-12-23)
+
+Asked for by the user on 2026-12-23: the one gap the library had against the book, §5.8 Responsibilities and
+§5.9 Capabilities, shown through the Spring app like everything else from now on. Design:
+`docs/superpowers/specs/2026-12-23-roles-and-responsibilities-design.md`; plan:
+`docs/superpowers/plans/2026-12-23-phase-11-roles-and-responsibilities.md`; GitHub milestone 1, issues #10–#20.
+
+- [x] Library: `Responsibility` (conditions of satisfaction and requirements, as rule sets), mandatory and optional
+      responsibilities on `PartyRoleType`, `AssignedResponsibility` (period, who assigned it), `Capabilities` (a
+      party's facts), and `MissingFactException` when a rule names a fact the context lacks
+- [x] `PartyRelationshipManager` gained a type registry, capabilities, `assignResponsibility`, `responsibilitiesOf`
+      and `assess`. A role's requirements and its mandatory responsibilities' requirements are checked against the
+      party's capabilities; a relationship's against both parties' (the supplier's win on a clash)
+- [x] JPA: migration V7 (`party_role_type_responsibility`, `party_capabilities`, `assigned_responsibility`)
+- [x] API: `POST|GET /api/role-types[/{name}]`, `POST|GET /api/relationship-types[/{name}]`,
+      `PUT|GET /api/parties/{id}/capabilities`, `POST|GET /api/parties/{id}/roles`, `POST /api/relationships`,
+      `POST|GET /api/roles/{id}/responsibilities`, `POST /api/roles/{id}/responsibilities/{name}/assessment`.
+      Facts are a JSON object: numbers, true/false or ISO date-times. A rule naming a missing fact is a 409
+- [x] Seed: Acme employs Alice Smith, who keeps timesheets and, being senior, reviews juniors
+- [x] Demo page: a party's capabilities, roles, responsibilities and relationships, with forms to give a role or an
+      optional responsibility and to assess a responsibility against an outcome. Checked by hand in a browser
+- [x] Cucumber journey `journey/roles-and-responsibilities.feature`; the e2e coverage floor rose to 0.43/0.27
 
 ## The container image (2026-12-22)
 

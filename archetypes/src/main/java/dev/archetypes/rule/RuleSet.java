@@ -70,7 +70,7 @@ public record RuleSet(String name, Set<Rule> rules, List<RuleOverride> ruleOverr
     /**
      * True, in a proposition named after the set, when every rule holds after overrides.
      *
-     * @throws java.util.NoSuchElementException if a rule that isn't overridden names a fact the context lacks
+     * @throws MissingFactException if a rule that isn't overridden names a fact the context lacks
      */
     public Proposition evaluate(RuleContext context) {
         Objects.requireNonNull(context, "context");

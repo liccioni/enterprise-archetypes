@@ -60,6 +60,7 @@ import org.springframework.stereotype.Component;
  * <p>Runs only when {@value #ENABLED} is {@code true}; {@code ./gradlew :example-spring:bootRun} sets it.
  */
 @Component
+@org.springframework.core.annotation.Order(1)
 @ConditionalOnProperty(name = WidgetSaleRunner.ENABLED, havingValue = "true")
 public class WidgetSaleRunner implements CommandLineRunner {
 

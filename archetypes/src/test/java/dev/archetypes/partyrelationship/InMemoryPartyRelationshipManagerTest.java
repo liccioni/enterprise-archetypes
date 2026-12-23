@@ -15,6 +15,8 @@ import dev.archetypes.party.PartyKind;
 import dev.archetypes.party.PartyManager;
 import dev.archetypes.party.Person;
 import dev.archetypes.party.PersonName;
+import dev.archetypes.rule.RuleContext;
+import java.math.BigDecimal;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -149,7 +151,15 @@ class InMemoryPartyRelationshipManagerTest {
         parties.deleteParty(alice.id());
 
         assertThatThrownBy(() -> relationships.formRelationship(employer.id(), employee.id(), EMPLOYMENT))
-                .isInstanceOf(NoSuchElementException.class);
+                .isInstanceOf(NoSuchElementException.class)
+                .hasMessage("the supplier role's party alice no longer exists");
+        assertThatThrownBy(() -> relationships.formRelationship(employee.id(), employer.id(), EMPLOYMENT))
+                .isInstanceOf(NoSuchElementException.class)
+                .hasMessage("the client role's party alice no longer exists");
+        assertThatThrownBy(() -> relationships.assignResponsibility(employee.id(), "Review juniors",
+                dev.archetypes.common.ValidityPeriod.ALWAYS, null))
+                .isInstanceOf(NoSuchElementException.class)
+                .hasMessage("the role's party alice no longer exists");
         assertThat(relationships.relationshipsOf(employer.id())).isEmpty();
         assertThat(relationships.findPartyByPartyRoleIdentifier(employee.id())).isEmpty();
     }
@@ -178,5 +188,65 @@ class InMemoryPartyRelationshipManagerTest {
     void rejectsNullArguments() {
         assertThatThrownBy(() -> new InMemoryPartyRelationshipManager(null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> relationships.assignRole(alice.id(), null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    @DisplayName("types can be defined before any role uses them, and found by name")
+    void definesAndFindsTypes() {
+        assertThat(relationships.defineRoleType(Fixtures.RESPONSIBLE_EMPLOYEE)).isEqualTo(Fixtures.RESPONSIBLE_EMPLOYEE);
+        assertThat(relationships.defineRelationshipType(EMPLOYMENT)).isEqualTo(EMPLOYMENT);
+
+        assertThat(relationships.findRoleType("Employee")).contains(Fixtures.RESPONSIBLE_EMPLOYEE);
+        assertThat(relationships.findRelationshipType("Employment")).contains(EMPLOYMENT);
+        assertThat(relationships.findRoleType("Pilot")).isEmpty();
+        assertThat(relationships.findRelationshipType("Marriage")).isEmpty();
+        assertThat(relationships.defineRoleType(Fixtures.RESPONSIBLE_EMPLOYEE)).isEqualTo(Fixtures.RESPONSIBLE_EMPLOYEE);
+    }
+
+    @Test
+    @DisplayName("a type used by a role can be found by name")
+    void aTypeInUseCanBeFound() {
+        relationships.assignRole(acme.id(), EMPLOYER);
+
+        assertThat(relationships.findRoleType("Employer")).contains(EMPLOYER);
+    }
+
+    @Test
+    @DisplayName("§5.8 a role type redefined with a changed responsibility is refused")
+    void redefiningWithAChangedResponsibilityIsRefused() {
+        relationships.defineRoleType(Fixtures.RESPONSIBLE_EMPLOYEE);
+        relationships.defineRelationshipType(EMPLOYMENT);
+        PartyRoleType laxer = new PartyRoleType("Employee", "works for an employer",
+                Set.of(new PartyRoleConstraint(PartyKind.PERSON)), Fixtures.rules("adult", "age >= 18"),
+                Set.of(new Responsibility("Keep timesheets", "every Friday",
+                        Fixtures.rules("on time", "timesheetsLate <= 2"), null)),
+                Set.of(Fixtures.REVIEWS));
+
+        assertThatThrownBy(() -> relationships.defineRoleType(laxer)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> relationships.defineRelationshipType(new PartyRelationshipType("Employment", "other",
+                Set.of(new PartyRelationshipConstraint("Employer", "Employee")))))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("§5.9 capabilities are recorded per party; recording again replaces them")
+    void recordsCapabilities() {
+        assertThat(relationships.capabilitiesOf(alice.id())).isEqualTo(Capabilities.none(alice.id()));
+        Capabilities first = new Capabilities(alice.id(), RuleContext.named("a").withVariable("age", BigDecimal.TEN));
+        Capabilities second = new Capabilities(alice.id(), RuleContext.named("b").withVariable("age", BigDecimal.ONE));
+
+        relationships.recordCapabilities(first);
+        relationships.recordCapabilities(second);
+
+        assertThat(relationships.capabilitiesOf(alice.id())).isEqualTo(second);
+    }
+
+    @Test
+    void capabilitiesNeedAKnownParty() {
+        PartyIdentifier nobody = new PartyIdentifier("nobody");
+
+        assertThatThrownBy(() -> relationships.recordCapabilities(Capabilities.none(nobody)))
+                .isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> relationships.capabilitiesOf(nobody)).isInstanceOf(NoSuchElementException.class);
     }
 }
