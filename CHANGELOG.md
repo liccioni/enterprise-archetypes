@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* rule playground (Phase 13) ([1ebf051](https://github.com/liccioni/enterprise-archetypes/commit/1ebf051a7d7727798719b477346b8c260163b9da))
+
 ## [0.3.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.2.0...v0.3.0) (2026-12-23)
 
 
