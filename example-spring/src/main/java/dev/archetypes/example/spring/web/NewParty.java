@@ -140,7 +140,8 @@ record NewParty(
                 orEmpty(suffixes), orEmpty(uses), validity);
     }
 
-    private static AddressProperties address(NewAddress a) {
+    /** The library address a request describes; also used by {@code POST /api/parties/{id}/addresses}. */
+    static AddressProperties address(NewAddress a) {
         ValidityPeriod validity = validity(a.validFrom(), a.validTo());
         Address address = switch (String.valueOf(a.kind())) {
             case "GEOGRAPHIC" -> new GeographicAddress(orEmpty(a.lines()), a.city(), a.regionOrState(),

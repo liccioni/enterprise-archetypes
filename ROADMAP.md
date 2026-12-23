@@ -12,14 +12,15 @@ Tick items off as they land, so this file shows where the project stands.
   the Spring app, is on `main` (2026-12-22). Phase 9, end-to-end Cucumber scenarios over the API and database, is
   complete and on `main` (2026-12-22). Phase 10, the order flow on the demo page, is complete and on `main`
   (2026-12-22). Phase 11, roles and responsibilities (§5.8–5.9) through the Spring app, is complete and on
-  `main` (2026-12-23, PR #27)
-- **Released:** v0.1.1 (2026-12-22), the first release. Releases are cut by release-please (see "Releases")
+  `main` (2026-12-23, PR #27). Phase 12, addresses on Add a party, is built on the `addresses-on-add-a-party`
+  branch (2026-12-23)
+- **Released:** v0.2.0 (2026-12-23); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
   for the GitHub Actions
-- **Next:** Phases 12–17 (GitHub milestones: addresses on Add a party, a rule playground,
-  CRM, inventory, the rest of the order events, quantity and money), each shown through the Spring app. Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
+- **Next:** Phases 13–18 (GitHub milestones: a rule playground, CRM, inventory, the rest of the order events,
+  quantity and money, and a second example app for kitchen operations), each shown through the Spring app. Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
   as it stood before release-please (`23005c3`), so `CHANGELOG.md`'s first compare link works
 - **Last updated:** 2026-12-23
 
@@ -351,6 +352,22 @@ Asked for by the user on 2026-12-23: the one gap the library had against the boo
 - [x] Demo page: a party's capabilities, roles, responsibilities and relationships, with forms to give a role or an
       optional responsibility and to assess a responsibility against an outcome. Checked by hand in a browser
 - [x] Cucumber journey `journey/roles-and-responsibilities.feature`; the e2e coverage floor rose to 0.43/0.27
+
+## Phase 12: Addresses on Add a party (2026-12-23)
+
+Asked for by the user on 2026-12-23, after a party made on the page couldn't be ordered for ("has no postal
+address"). Design: `docs/superpowers/specs/2026-12-23-addresses-on-add-a-party-design.md`; plan:
+`docs/superpowers/plans/2026-12-23-phase-12-addresses-on-add-a-party.md`; GitHub milestone "Phase 12", issues
+#30–#35.
+
+- [x] Library: `Party.withAddress` and `PartyManager.addAddress` (§4.13), in memory and JPA. An unknown or deleted
+      party is "no party X"; an address the party already has is refused
+- [x] API: `PartyView` shows `addresses` (kind, one readable line, uses, validity), and
+      `POST /api/parties/{id}/addresses` adds one. This reverses Phase 7x's rule that responses never show
+      addresses or phone numbers: the user chose to show them on 2026-12-23. Card numbers and payments stay hidden
+- [x] Demo page: Add a party takes a postal address, a phone number and an email address; a party's page lists its
+      addresses and can add one. Checked by hand: a party made on the page, with an address, was ordered for
+- [x] Cucumber journey `journey/addresses.feature`; the e2e coverage floor rose to 0.44/0.28
 
 ## The container image (2026-12-22)
 

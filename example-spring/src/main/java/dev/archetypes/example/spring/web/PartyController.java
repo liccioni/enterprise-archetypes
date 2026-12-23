@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -71,6 +72,17 @@ class PartyController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no party " + id);
         }
         return ResponseEntity.noContent().build();
+    }
+
+    /** Adds an address to a party (§4.13); the request has the shape of one of {@code POST}'s addresses. */
+    @PostMapping("/{id}/addresses")
+    @ResponseStatus(HttpStatus.CREATED)
+    PartyView addAddress(@PathVariable String id, @RequestBody NewParty.NewAddress request) {
+        PartyIdentifier party = new PartyIdentifier(id);
+        if (parties.findPartyByPartyIdentifier(party).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no party " + id);
+        }
+        return PartyView.of(parties.addAddress(party, NewParty.address(request)));
     }
 
     @PostMapping

@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.archetypes.common.RuleViolationException;
 import dev.archetypes.common.ValidityPeriod;
 import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -128,5 +130,55 @@ class InMemoryPartyManagerTest {
     void rejectsNullArguments() {
         assertThatThrownBy(() -> parties.addParty(null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> parties.findPartyByPartyIdentifier(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    private static final AddressProperties ACME_EMAIL =
+            new AddressProperties(new EmailAddress("hello@acme.example"), Set.of("enquiries"));
+
+    @Test
+    @DisplayName("§4.13 an address can be added to a stored party")
+    void addsAnAddressToAStoredParty() {
+        parties.addParty(acme);
+
+        Party updated = parties.addAddress(acme.id(), ACME_EMAIL);
+
+        assertThat(updated.addresses()).containsExactly(ACME_EMAIL);
+        assertThat(parties.findPartyByPartyIdentifier(acme.id())).contains(updated);
+    }
+
+    @Test
+    void refusesAnAddressForAnUnknownParty() {
+        assertThatThrownBy(() -> parties.addAddress(new PartyIdentifier("nobody"), ACME_EMAIL))
+                .isInstanceOf(NoSuchElementException.class).hasMessage("no party nobody");
+    }
+
+    @Test
+    void refusesAnAddressForADeletedParty() {
+        parties.addParty(acme);
+        parties.deleteParty(acme.id());
+
+        assertThatThrownBy(() -> parties.addAddress(acme.id(), ACME_EMAIL))
+                .isInstanceOf(NoSuchElementException.class).hasMessage("no party acme");
+        assertThat(parties.findPartyByPartyIdentifier(acme.id())).isEmpty();
+    }
+
+    @Test
+    void refusesAnAddressThePartyAlreadyHas() {
+        parties.addParty(acme);
+        parties.addAddress(acme.id(), ACME_EMAIL);
+
+        assertThatThrownBy(() -> parties.addAddress(acme.id(), ACME_EMAIL))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("party acme already has this address");
+        assertThat(parties.findPartyByPartyIdentifier(acme.id()).orElseThrow().addresses()).containsExactly(ACME_EMAIL);
+    }
+
+    @Test
+    void refusesANullAddressOrIdentifier() {
+        parties.addParty(acme);
+
+        assertThatThrownBy(() -> parties.addAddress(acme.id(), null))
+                .isInstanceOf(NullPointerException.class).hasMessage("address");
+        assertThatThrownBy(() -> parties.addAddress(null, ACME_EMAIL))
+                .isInstanceOf(NullPointerException.class).hasMessage("id");
     }
 }

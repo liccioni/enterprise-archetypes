@@ -1,6 +1,6 @@
 Feature: Finding parties
   A party (§4.4) is found by any of its names, whole and ignoring case, or by its identifier. Responses say who a
-  party is, never how to reach it.
+  party is and its addresses (§4.11–4.15).
 
   Background:
     Given the widget sale has been recorded
@@ -16,14 +16,15 @@ Feature: Finding parties
       | /0/description  | makes widgets |
     And the response JSON at "/0/registeredIdentifiers" has 0 items
 
-  Scenario: A party is found by its identifier, and its contact details stay on the server
+  Scenario: A party is found by its identifier, with its addresses
     When I GET "/api/parties/<bob>"
     Then the response status is 200
     And the response JSON has:
       | /id   | <bob>     |
       | /kind | PERSON    |
       | /name | Bob Jones |
-    And the response JSON at "" has 5 items
+      | /addresses/0/kind | GEOGRAPHIC |
+    And the response JSON at "" has 6 items
 
   Scenario: Names match whole
     When I GET "/api/parties?name=Acme"

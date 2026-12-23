@@ -1,6 +1,6 @@
 Feature: A party's full details
   A party is added with everything the archetype holds (§4.4–4.22): its names, registered identifiers, addresses
-  and preferences. Responses say who a party is, never how to reach it, so the stored rows are checked for the rest.
+  and preferences. Responses show its names, identifiers and addresses; preferences are checked in the stored rows.
 
   Scenario: A person is added with every detail, and each one is stored
     When I POST to "/api/parties" with:
@@ -42,7 +42,14 @@ Feature: A party's full details
       | /id                             | alice     |
       | /name                           | Ali       |
       | /registeredIdentifiers/0/type   | NINO      |
-    And the response JSON at "" has 5 items
+      | /addresses/0/text               | 2 Mill Road, Manchester, Greater Manchester, M1 1AA, GB |
+      | /addresses/1/text               | +44 0 161 4960123 ext. 12 |
+      | /addresses/2/text               | alice@example.com |
+      | /addresses/3/kind               | WEB_PAGE  |
+      | /addresses/3/text               | https://alice.example |
+      | /addresses/3/validTo            | 2030-01-01T00:00:00Z |
+    And the response JSON at "/addresses/0/uses" has 2 items
+    And the response JSON at "" has 6 items
     And the stored party "alice" has gender "FEMALE"
     And the stored party "alice" has date_of_birth "1985-03-14"
     And the database has 2 rows in party_person_name where party_id is "alice"

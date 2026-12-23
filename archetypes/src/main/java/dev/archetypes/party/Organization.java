@@ -3,6 +3,7 @@ package dev.archetypes.party;
 import dev.archetypes.common.Preconditions;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * An administrative and functional structure, such as a company or a department (§4.16).
@@ -75,5 +76,12 @@ public record Organization(
         }
         list.forEach(element -> Objects.requireNonNull(element, field));
         return List.copyOf(list);
+    }
+
+    @Override
+    public Organization withAddress(AddressProperties address) {
+        Objects.requireNonNull(address, "address");
+        return new Organization(id, organizationName, otherOrganizationNames, description, registeredIdentifiers,
+                Stream.concat(addresses.stream(), Stream.of(address)).toList(), preferences);
     }
 }

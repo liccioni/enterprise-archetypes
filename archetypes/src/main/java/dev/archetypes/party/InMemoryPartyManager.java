@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -43,6 +44,22 @@ public final class InMemoryPartyManager implements PartyManager {
             retired.add(id);
         }
         return removed;
+    }
+
+    @Override
+    public Party addAddress(PartyIdentifier id, AddressProperties address) {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(address, "address");
+        Party party = parties.get(id);
+        if (party == null) {
+            throw new NoSuchElementException("no party " + id.identifier());
+        }
+        if (party.addresses().contains(address)) {
+            throw new IllegalArgumentException("party " + id.identifier() + " already has this address");
+        }
+        Party updated = party.withAddress(address);
+        parties.put(id, updated);
+        return updated;
     }
 
     @Override

@@ -48,7 +48,7 @@ class PartyControllerTest {
     }
 
     @Test
-    void showsAPartyWithoutItsAddresses() throws Exception {
+    void showsAPartyWithItsAddresses() throws Exception {
         Organization acme = acme();
 
         MvcTestResult result = mvc.get().uri("/api/parties/{id}", acme.id().identifier()).exchange();
@@ -56,9 +56,55 @@ class PartyControllerTest {
         assertThat(result).hasStatusOk().bodyJson().isStrictlyEqualTo("""
                 {"id": "%s", "kind": "ORGANIZATION", "name": "%s", "description": "makes widgets",
                  "registeredIdentifiers": [{"identifier": "01234567", "type": "company number",
-                                            "registrationAuthority": "Companies House"}]}
+                                            "registrationAuthority": "Companies House"}],
+                 "addresses": [
+                   {"kind": "GEOGRAPHIC", "text": "1 Factory Lane, Sheffield, S1 2AB, GB", "uses": ["head office"],
+                    "validFrom": null, "validTo": null},
+                   {"kind": "EMAIL", "text": "hello@acme.example", "uses": ["enquiries"],
+                    "validFrom": null, "validTo": null}]}
                 """.formatted(acme.id().identifier(), acme.name()));
-        assertThat(result.getResponse().getContentAsString()).doesNotContain("Factory", "acme.example");
+    }
+
+    @Test
+    void addsAnAddressToAParty() {
+        Organization acme = acme();
+
+        assertThat(mvc.post().uri("/api/parties/{id}/addresses", acme.id().identifier())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"kind": "TELECOM", "countryCode": "44", "nationalDirectDialingPrefix": "0", "areaCode": "114",
+                         "number": "4960000", "physicalType": "landline", "uses": ["switchboard", "enquiries"],
+                         "validFrom": "2027-01-01T00:00:00Z"}
+                        """)).hasStatus(HttpStatus.CREATED).bodyJson().satisfies(json -> {
+                            assertThat(json).extractingPath("$.addresses.length()").isEqualTo(3);
+                            assertThat(json).extractingPath("$.addresses[2].kind").isEqualTo("TELECOM");
+                            assertThat(json).extractingPath("$.addresses[2].text").isEqualTo("+44 0 114 4960000");
+                            assertThat(json).extractingPath("$.addresses[2].uses")
+                                    .isEqualTo(List.of("enquiries", "switchboard"));
+                            assertThat(json).extractingPath("$.addresses[2].validFrom")
+                                    .isEqualTo("2027-01-01T00:00:00Z");
+                        });
+        assertThat(parties.findPartyByPartyIdentifier(acme.id()).orElseThrow().addresses()).hasSize(3);
+    }
+
+    @Test
+    void addressRefusals() {
+        Organization acme = acme();
+        String email = """
+                {"kind": "EMAIL", "emailAddress": "hello@acme.example", "uses": ["enquiries"]}
+                """;
+
+        assertThat(mvc.post().uri("/api/parties/{id}/addresses", acme.id().identifier())
+                .contentType(MediaType.APPLICATION_JSON).content(email)).hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().extractingPath("$.detail").asString().contains("already has this address");
+        assertThat(mvc.post().uri("/api/parties/{id}/addresses", "nobody")
+                .contentType(MediaType.APPLICATION_JSON).content(email)).hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson().extractingPath("$.detail").isEqualTo("no party nobody");
+        assertThat(mvc.post().uri("/api/parties/{id}/addresses", acme.id().identifier())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"kind": "GEOGRAPHIC", "lines": ["2 Mill Road"], "city": "Manchester", "uses": ["home"]}
+                        """)).hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().extractingPath("$.detail").isEqualTo("country is required");
+        assertThat(parties.findPartyByPartyIdentifier(acme.id()).orElseThrow().addresses()).hasSize(2);
     }
 
     @Test
