@@ -12,9 +12,9 @@ Tick items off as they land, so this file shows where the project stands.
   the Spring app, is on `main` (2026-12-22). Phase 9, end-to-end Cucumber scenarios over the API and database, is
   complete and on `main` (2026-12-22). Phase 10, the order flow on the demo page, is complete and on `main`
   (2026-12-22). Phase 11, roles and responsibilities (§5.8–5.9) through the Spring app, is complete and on
-  `main` (2026-12-23, PR #27). Phase 12, addresses on Add a party, is built on the `addresses-on-add-a-party`
-  branch (2026-12-23)
-- **Released:** v0.2.0 (2026-12-23); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
+  `main` (2026-12-23, PR #27). Phase 12, addresses on Add a party, is complete and on
+  `main` (2026-12-23, PR #37)
+- **Released:** v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
