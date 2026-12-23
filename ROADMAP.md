@@ -17,8 +17,8 @@ Tick items off as they land, so this file shows where the project stands.
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
   for the GitHub Actions
-- **Next:** nothing planned. Open ideas: a real database instead of in-memory H2 on Render, and a CHANGELOG entry
-  for 0.1.0 (its compare link in v0.1.1's entry is broken, as no v0.1.0 tag exists)
+- **Next:** nothing planned. Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
+  as it stood before release-please (`23005c3`), so `CHANGELOG.md`'s first compare link works
 - **Last updated:** 2026-12-22
 
 ## Ground rules for agents
