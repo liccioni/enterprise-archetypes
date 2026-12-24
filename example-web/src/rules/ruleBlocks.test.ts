@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { RuleTerm } from "../api/types";
 import { closingOf, factsOf, retargetOverrides, ruleText, termsOf, treeOf, type Node } from "./ruleBlocks";
 
-// The cases of example-spring/src/test/js/rule-blocks.check.mjs, each with the text RuleApiTest.parsesWhatThePageWrites
+// The cases of the old page's node check (since removed), each with the text RuleApiTest.parsesWhatThePageWrites
 // reads back to the same terms (so the page and the server still agree).
 const P = (name: string): RuleTerm => ({ type: "proposition", name });
 const V = (name: string): RuleTerm => ({ type: "variable", name });

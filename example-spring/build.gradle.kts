@@ -17,7 +17,7 @@ repositories {
     mavenCentral()
 }
 
-// The back office (example-web's dist/), served from static/ next to the legacy page.
+// The back office (example-web's dist/), served from static/.
 val web = configurations.create("web") {
     isCanBeConsumed = false
     isCanBeResolved = true
@@ -54,6 +54,8 @@ tasks.processResources {
 
 tasks.test {
     useJUnitPlatform()
+    // DemoPageTest reads the client's API paths from example-web; rerun it when the client changes.
+    inputs.dir(layout.projectDirectory.dir("../example-web/src/api"))
 }
 
 // Boot's executable jar is the artifact to run. The plain jar (classifier "plain") stays enabled because

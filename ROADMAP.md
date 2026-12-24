@@ -13,16 +13,17 @@ Tick items off as they land, so this file shows where the project stands.
   complete and on `main` (2026-12-22). Phase 10, the order flow on the demo page, is complete and on `main`
   (2026-12-22). Phase 11, roles and responsibilities (§5.8–5.9) through the Spring app, is complete and on
   `main` (2026-12-23, PR #27). Phase 12, addresses on Add a party, is complete and on
-  `main` (2026-12-23, PR #37). Phase 13, the rule playground, is built on the `rule-playground` branch (2026-12-23)
-- **Released:** v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
+  `main` (2026-12-23, PR #37). Phase 13, the rule playground, is complete and on `main` (2026-12-23, PR #46). Phase 14, the back-office UI, is
+  built on the `back-office-ui` branch (2026-12-24)
+- **Released:** v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
   for the GitHub Actions
-- **Next:** Phases 14–18 (GitHub milestones: CRM, inventory, the rest of the order events,
+- **Next:** Phases 15–19 (GitHub milestones: CRM, inventory, the rest of the order events,
   quantity and money, and a second example app for kitchen operations), each shown through the Spring app. Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
   as it stood before release-please (`23005c3`), so `CHANGELOG.md`'s first compare link works
-- **Last updated:** 2026-12-23
+- **Last updated:** 2026-12-24
 
 ## Ground rules for agents
 
@@ -387,6 +388,28 @@ to have both: building rules without typing, and seeing why a rule came out true
       and are saved with it; the rules on the widget's prices and the Employee role type open as copies. Checked by
       hand in a browser
 - [x] Cucumber journey `journey/rule-playground.feature`; the e2e coverage floor rose to 0.46/0.29
+
+## Phase 14: Back-office UI (2026-12-24)
+
+Asked for by the user, who wanted a modern React-style UI in place of the demo page. Design:
+`docs/superpowers/specs/2026-12-23-back-office-ui-design.md`; plan:
+`docs/superpowers/plans/2026-12-24-phase-14-back-office-ui.md`; GitHub milestone "Phase 14".
+
+- [x] `example-web/`: a React + TypeScript (strict) + Mantine app with a light/dark toggle and Tabler icons. Screens:
+      Parties (search, add with addresses), a party's page (addresses, roles, responsibilities, capabilities,
+      relationships, orders), Products (prices and quotes), Orders (table, new order, lifecycle actions) and the
+      Rules playground. A typed client in `src/api/*.ts` is the only code that calls the API; money stays decimal
+      strings, rounded half-up with BigInt
+- [x] API: list endpoints for the tables, `GET /api/parties`, `GET /api/orders` (optionally `?partyId=`) and
+      `GET /api/products`; existing query parameters keep working. App-level only: nothing in `archetypes/` changed
+- [x] Built by `./gradlew build`: a Gradle node plugin downloads a pinned Node, then lint, type-check, unit tests
+      (Vitest) and `vite build`; `example-spring` copies `example-web/dist` into `static/`, and `SpaForward` answers
+      client routes such as `/orders/123` with `index.html`
+- [x] The old page (`legacy.html`) and its hand-run node check are gone. `DemoPageTest` now checks that `/` serves
+      the app and that every path in `example-web/src/api` is one the server answers; the e2e feature
+      `page/demo-page.feature` checks the root, a client route and the missing legacy page
+- [x] To run: `./gradlew :example-spring:bootRun`, then http://localhost:8080; `npm run dev` in `example-web/` for
+      live reload against `bootRun`. The screens are checked by hand in a browser
 
 ## The container image (2026-12-22)
 

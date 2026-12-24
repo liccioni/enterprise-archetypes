@@ -65,9 +65,11 @@ class SpaForwardTest {
 
     @Test
     void aFileIsServedAsAFile() throws Exception {
-        HttpResponse<String> response = get("/legacy.html");
+        HttpResponse<String> response = get("/favicon.svg");
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.body()).contains("Enterprise Archetypes demo");
+        assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
+                type -> assertThat(type).startsWith("image/svg+xml"));
+        assertThat(response.body()).startsWith("<svg");
     }
 
     @Test
