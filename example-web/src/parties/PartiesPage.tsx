@@ -67,7 +67,14 @@ export function PartiesPage() {
           </Table.Thead>
           <Table.Tbody>
             {shown.map((p) => (
-              <Table.Tr key={p.id} style={{ cursor: "pointer" }} onClick={() => void navigate(`/parties/${p.id}`)}>
+              <Table.Tr
+                key={p.id}
+                style={{ cursor: "pointer" }}
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest("a")) return;
+                  void navigate(`/parties/${p.id}`);
+                }}
+              >
                 <Table.Td>
                   <Anchor component={Link} to={`/parties/${p.id}`}>
                     {p.name}
