@@ -1,0 +1,154 @@
+# Customer service cases in the back office — design
+
+Date: 2026-12-24. Phase 15 (issue #23). Follows Phase 14 (v0.5.0, the React back office).
+
+## Intent
+
+Show the library's customer relationship management archetype (chapter 6) through the Spring app, as every
+library feature is (project rule, 2026-12-23): storage, API, a place in the back office, and a Cucumber journey.
+The user chose **cases only** for this phase; customer value and customer-role preferences (§4.22, §6.3) are split
+out to issue #60.
+
+A visitor to the back office should be able to follow a customer's issue from the moment it is raised to the
+moment it is closed, and see the book's rules at work: who may raise and manage a case, who may talk to whom,
+routings and escalations between representatives, actions with outcomes, and closed threads and cases refusing
+further changes.
+
+## What exists
+
+- Library (`archetypes/.../crm`): `CustomerCommunicationManager` (`openCase`, `startNewThread`,
+  `addCommunication`, `addAction`, `recordOutcome`, `endThread`, `closeCase`, `findCase`, `casesRaisedBy`,
+  `nextCommunications`), records `CustomerServiceCase`, `CommunicationThread`, `Communication`, `Routing`,
+  `Action`, `ActionStatus` (PENDING, OPEN, CLOSED), `Outcome`, and `CrmRoleTypes` (Customer, Customer agent,
+  Customer service representative).
+- Spring app: `JpaCustomerCommunicationManager` with Flyway `V4__crm.sql` (built in Phase 7v part 2), enforcing the
+  §6.6 rules with `RuleViolationException` and unknown things with `NoSuchElementException`. No API, no screen, no
+  seed data; the CRM role types are not defined in the running app.
+
+## Goals
+
+- `/api/cases` endpoints covering every manager operation.
+- A "Customer service" section in the back office: a cases table and a case page with threads, the reply tree,
+  routings/escalations, actions and outcomes, ending threads and closing the case.
+- Demo data so the section opens with something to show.
+- MockMvc tests for the API, front-end tests for the screens, and a Cucumber journey from raising to closing a case.
+
+## Non-goals
+
+- Customer value and customer-role preferences (issue #60).
+- A per-representative inbox or any notion of "the current user" (there is no login).
+- Customer agents in the UI beyond what the API allows: the API accepts any customer-side role as `raisedBy` and as
+  a communication's supplier/client, so agents work if someone gives a party the role, but the demo seeds none.
+- Editing or deleting cases, threads or communications (the library has no such operations).
+- Library changes.
+
+## Anti-goals
+
+- Re-implementing the §6.6 rules in the controller or the client: the manager decides, the API reports its
+  `RuleViolationException` as 409 and the screen shows it.
+- Losing what the API sends: every field of the records is visible somewhere on the case page.
+
+## Approaches
+
+1. **Resource-style endpoints mirroring the manager, and a case page (chosen, my call).** Each manager method is
+   one endpoint under `/api/cases/{id}`; the case page draws the case as threads holding a reply tree. Each library
+   rule shows up as a 409 next to the form that broke it.
+2. One `POST /api/cases/{id}/events` endpoint with a `type`, like orders: uniform with the order screens, but the
+   request becomes a grab-bag of optional fields and maps less clearly onto the library.
+3. An inbox per representative: reads like a real helpdesk but needs a "who am I" the app doesn't have.
+
+The user chose "cases only"; the approach was my call, stated to the user.
+
+## Design
+
+### Demo data
+
+A new `CustomerServiceRunner` (`@Order(3)`, same `archetypes.widget-sale.enabled` property as `EmploymentRunner`):
+
+- Defines the three `CrmRoleTypes` role types (if not already defined).
+- Adds a person **Carol White** (an email and a phone address) as a second representative, so routings have
+  somewhere to go.
+- Gives Bob Jones the Customer role, and Alice Smith and Carol White the Customer service representative role.
+- Adds a phone address to Alice Smith (she has only a home postal address from `EmploymentRunner`), so the seeded
+  phone conversation can find an address on both sides *(my call)*.
+- Opens one case: "Widgets arrived late", raised by Bob's Customer role, managed by Alice's representative role,
+  priority "high", topic "delivery", first communication from Bob to Alice by phone ("My 12 widgets came a week
+  late."). Then Alice replies (following on from it) and adds a pending action "Check the despatch date".
+
+### API (`example-spring/.../web/CaseController`, scoped error advice like `RoleApiErrors`)
+
+Request bodies name roles by role identifier and pick addresses by channel:
+
+- `channel` is one of `EMAIL`, `PHONE`, `POSTAL`; the server uses the first address of that kind on the supplier's
+  party (from) and the client's party (to). A party with no address of that kind is a 400 naming the party and
+  the channel.
+- Times default to now; communication identifiers are generated by the server (UUID).
+
+Endpoints:
+
+- `GET /api/cases` → summary rows, newest first: id, title, priority, raisedBy (role id + party name), caseManager
+  (role id + party name), open/closed, start, number of threads. Optional `raisedBy=<roleId>` (uses
+  `casesRaisedBy`). Listing all cases needs an app-level finder on the JPA manager, as Phase 14 did for parties.
+- `GET /api/cases/{id}` → the whole case: header fields plus threads, each with its communications in order, each
+  communication with supplier/client/participants (role id, role type, party name), from/to address text,
+  dateSent/dateReceived, content, outcome text, previous id, routing (reason, isEscalation) or null, and actions
+  (description, reason, status, start, end, initiator, possible and actual outcomes).
+- `POST /api/cases` → open a case: title, briefDescription, raisedBy, caseManager, priority, topicName,
+  topicDescription, and the first communication (supplier, client, channel, content). 201 + Location.
+- `POST /api/cases/{id}/threads` → start a thread: topicName, briefDescription, first communication.
+- `POST /api/cases/{id}/threads/{topic}/communications` → add a communication: supplier, client, participants
+  (optional), channel, content, outcome (optional), previous (optional), routing (optional: reason, isEscalation).
+- `POST /api/cases/{id}/communications/{commId}/actions` → add an action: description, reason (optional),
+  initiator party (optional, signs now). Starts as `Action.pending`.
+- `POST /api/cases/{id}/communications/{commId}/actions/{index}/outcomes` → record an outcome: description, reason
+  (optional), and `close` (optional boolean: also close the action now, since `Action.close` exists but the
+  manager has no operation for it — the builder checks whether closing can go through `recordOutcome`'s stored
+  action; if not, `close` is dropped and recorded as a known gap).
+- `POST /api/cases/{id}/threads/{topic}/end` → end a thread: terminator party (optional, signs now).
+- `POST /api/cases/{id}/close` → close the case.
+- `GET /api/role-types?…` is not needed: the client finds roles through `GET /api/parties/{id}/roles` and the
+  parties list's `roles` column.
+
+Errors: `RuleViolationException` → 409 (already global); `NoSuchElementException` → 404; IAE → 400.
+
+Role pickers in the client need "every role of type X": add `GET /api/roles?type=<name>` → `[{id, type,
+partyId, partyName}]`, app-level, built from the relationship manager's repository.
+
+### Back office (`example-web/src/cases/`)
+
+- Sidebar entry **Customer service** at `/cases`; routes `/cases` and `/cases/:id`.
+- `/cases`: table of title, raised by, managed by, priority, open/closed badge, opened date, threads; filter
+  open/closed/all; **New case** opens a form (title, description, raised by = a Customer-side role picker, case
+  manager = a representative picker, priority, topic, first message: from, to, channel, content).
+- `/cases/:id`: header (title, status, priority, raised by, managed by, opened/closed), then one card per thread
+  (topic, description, open/ended, terminator). Inside, communications as a reply tree (indented under the one they
+  follow on from), each showing who → whom, channel/address, sent/received date, content, outcome, a routing or
+  escalation badge with its reason, and its actions with status and outcomes. Per communication: **Reply**
+  (prefills previous and swaps supplier/client; replying to a routing addresses the case's raisedBy role instead,
+  since a non-routing message between two representatives is refused — *my call*), **Route** (representative → representative, reason, escalation
+  toggle), **Add action**. Per action: **Record outcome**. Per thread: **End thread**. Case: **New thread** and
+  **Close case**. Closed things hide their buttons.
+- Party page: a "Cases" card listing the cases raised by any of the party's customer-side roles.
+- Errors: a 409 shows the rule's message at the form that broke it (e.g. "a routing is between two Customer
+  service representatives").
+
+### Testing
+
+- MockMvc API tests per endpoint, including each §6.6 rule surfacing as 409 and unknown case/communication as 404.
+- Vitest + RTL + MSW tests for the cases table, new-case form, case page (tree shape, reply prefill, route,
+  action, outcome, end thread, close case, a 409 shown).
+- Cucumber journey `customer-service.feature`: Bob raises a case, Alice replies, routes it to Carol as an
+  escalation, Carol adds an action and records its outcome, the thread ends, the case closes, and a later message
+  is refused with 409.
+- `DemoPageTest` picks up the new client paths automatically; JaCoCo floors hold.
+- Manual browser check before merge.
+
+### Delivery
+
+One feature branch, merged once, as Phase 14 was. GitHub milestone "Phase 15: CRM showcase" with task issues.
+
+## Left to the builder
+
+- Exact request/response field names beyond those listed, the summary row shape, and layout within the case page.
+- How the reply tree is drawn (indentation, timeline), within Mantine's default theme.
+- Whether the role picker uses `GET /api/roles?type=` or the parties list, as long as one call fills it.
