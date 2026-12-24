@@ -190,6 +190,20 @@ describe("PartyPage", () => {
     expect(within(row).getByText(/31\.73/)).toBeInTheDocument();
   });
 
+  it("opens a new order for this party as the customer", async () => {
+    renderPage();
+    server.use(
+      http.get("/api/parties", () =>
+        HttpResponse.json([
+          { id: "p1", kind: "PERSON", name: "Ada Lovelace", description: null, addresses: [], roles: [] },
+        ]),
+      ),
+      http.get("/api/products", () => HttpResponse.json([])),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "New order" }));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Customer" })).toHaveValue("Ada Lovelace"));
+  });
+
   it("has an empty state for addresses, roles and orders", async () => {
     renderPage({ party: { ...party, addresses: [], registeredIdentifiers: [] }, roles: [], orders: [] });
     expect(await screen.findByText(/An order needs a postal address/)).toBeInTheDocument();

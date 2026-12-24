@@ -7,6 +7,8 @@ import { About } from "./components/About";
 import { Shell } from "./layout/Shell";
 import { PartiesPage } from "./parties/PartiesPage";
 import { PartyPage } from "./parties/PartyPage";
+import { OrderPage } from "./orders/OrderPage";
+import { OrdersPage } from "./orders/OrdersPage";
 import { ProductPage } from "./products/ProductPage";
 import { ProductsPage } from "./products/ProductsPage";
 
@@ -27,8 +29,8 @@ export default function App() {
           <Route path="parties/:id" element={<PartyPage />} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="products/:id" element={<ProductPage />} />
-          <Route path="orders" element={<Placeholder title="Orders" />} />
-          <Route path="orders/:id" element={<Placeholder title="Order" />} />
+          <Route path="orders" element={<OrdersPage />} />
+          <Route path="orders/:id" element={<OrderPage />} />
           <Route path="rules" element={<Placeholder title="Rules" />} />
         </Route>
       </Routes>
