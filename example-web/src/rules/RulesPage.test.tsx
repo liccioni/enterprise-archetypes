@@ -327,6 +327,21 @@ describe("RulesPage", () => {
     expect(await screen.findByText(/needs the fact isWeekend/)).toBeInTheDocument();
   });
 
+  it("shows an evaluation problem next to the Evaluate button", async () => {
+    renderPage(() =>
+      HttpResponse.json(
+        { title: "Unprocessable", detail: "no fact named isWeekend", fact: "isWeekend" },
+        { status: 422 },
+      ),
+    );
+    await card("member");
+    await fillFacts();
+    const evaluate = screen.getByRole("button", { name: "Evaluate" });
+    await userEvent.click(evaluate);
+    const alert = await screen.findByRole("alert");
+    expect(evaluate.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("shows a bad date from the server and keeps the blocks", async () => {
     renderPage(() =>
       HttpResponse.json({ title: "Bad Request", detail: "can't read the date 2027-01-01" }, { status: 400 }),
@@ -385,7 +400,10 @@ describe("RulesPage", () => {
     const seen = renderPage();
     await card("member");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText('Saved "weekday member".')).toBeInTheDocument();
+    const status = await screen.findByText('Saved "weekday member".');
+    expect(screen.getByRole("button", { name: "Evaluate" }).compareDocumentPosition(status)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
     const put = seen.find((s) => s.method === "PUT");
     expect(put?.path).toBe("/api/rule-sets/s1");
     expect((put?.body as { ruleSet: RuleSetJson }).ruleSet).toEqual(weekdayMember);

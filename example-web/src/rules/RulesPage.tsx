@@ -65,11 +65,14 @@ export function RulesPage() {
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // Which action the error or notice belongs to: Evaluate's show beside its button, the rest at the top.
+  const [feedbackFor, setFeedbackFor] = useState<string | null>(null);
   const started = useRef(false);
 
   const attempt = async (what: string, work: () => Promise<void>) => {
     setError(null);
     setNotice(null);
+    setFeedbackFor(what);
     setBusy(what);
     try {
       await work();
@@ -139,15 +142,8 @@ export function RulesPage() {
     });
 
   const results = state.results;
-  return (
-    <Stack>
-      <PageHeader title="Rules" subtitle="Build a rule set from blocks or text, then evaluate it" />
-      <Group align="flex-end">
-        <Select label="Open" placeholder="Choose…" data={groups} value={null} onChange={open} w={280} />
-        <Button variant="default" onClick={startNew}>
-          New
-        </Button>
-      </Group>
+  const feedback = (
+    <>
       {error instanceof ApiError && error.fact ? (
         <Alert color="red" role="alert">
           A rule needs the fact {error.fact}: give it under Facts.
@@ -160,6 +156,18 @@ export function RulesPage() {
           {notice}
         </Alert>
       )}
+    </>
+  );
+  return (
+    <Stack>
+      <PageHeader title="Rules" subtitle="Build a rule set from blocks or text, then evaluate it" />
+      <Group align="flex-end">
+        <Select label="Open" placeholder="Choose…" data={groups} value={null} onChange={open} w={280} />
+        <Button variant="default" onClick={startNew}>
+          New
+        </Button>
+      </Group>
+      {feedbackFor !== "evaluate" && feedback}
       <Group align="flex-end">
         <TextInput
           label="Rule set name"
@@ -217,6 +225,7 @@ export function RulesPage() {
           </Text>
         )}
       </Group>
+      {feedbackFor === "evaluate" && feedback}
     </Stack>
   );
 }
