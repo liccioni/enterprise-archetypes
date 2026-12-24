@@ -12,6 +12,7 @@ import { FactsForm } from "./FactsForm";
 import { OverridesForm } from "./OverridesForm";
 import { RuleCard } from "./RuleCard";
 import { contextJson, ruleSetJson, usePlayground } from "./usePlayground";
+import { PageHeader } from "../layout/PageHeader";
 
 // The rule playground (Phase 13, ch 12): a rule set built from blocks or text, the facts it names, overrides (§12.20)
 // and an evaluation whose steps colour the blocks they came from.
@@ -140,7 +141,7 @@ export function RulesPage() {
   const results = state.results;
   return (
     <Stack>
-      <Title order={2}>Rules</Title>
+      <PageHeader title="Rules" subtitle="Build a rule set from blocks or text, then evaluate it" />
       <Group align="flex-end">
         <Select label="Open" placeholder="Choose…" data={groups} value={null} onChange={open} w={280} />
         <Button variant="default" onClick={startNew}>

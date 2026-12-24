@@ -8,6 +8,7 @@ import { ProblemAlert } from "../components/ProblemAlert";
 import { when, words } from "../lib/format";
 import { balanceDue, formatMinor, formatMoney } from "../lib/money";
 import { actionsFor, type OrderAction } from "./lifecycle";
+import { PageHeader } from "../layout/PageHeader";
 
 /** One order: its parties and lines, the totals, and the events it can take now. */
 export function OrderPage() {
@@ -32,10 +33,10 @@ export function OrderPage() {
 
   return (
     <>
-      <Group mb="md">
-        <Title order={2}>{o.kind === "SALES" ? "Sales" : "Purchase"} order</Title>
-        <Badge>{words(o.status)}</Badge>
-      </Group>
+      <PageHeader
+        title={`${o.kind === "SALES" ? "Sales" : "Purchase"} order`}
+        badges={<Badge>{words(o.status)}</Badge>}
+      />
       <Card withBorder mb="md">
         <Text>
           <Text span fw={500}>

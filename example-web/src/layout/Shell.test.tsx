@@ -20,6 +20,23 @@ function renderShell(path: string) {
 }
 
 describe("Shell", () => {
+  it("lists Overview first and highlights it only at /", () => {
+    renderShell("/");
+    const links = screen.getAllByRole("link");
+    expect(links[0]).toHaveAccessibleName("Overview");
+    expect(links[0]).toHaveAttribute("data-active", "true");
+  });
+
+  it("does not highlight Overview under another section", () => {
+    renderShell("/orders");
+    expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute("data-active");
+  });
+
+  it("centres the page content in a width-limited container", () => {
+    renderShell("/parties");
+    expect(screen.getByText("content").closest(".mantine-Container-root")).not.toBeNull();
+  });
+
   it("highlights the section the current path is under", () => {
     renderShell("/orders/abc");
     expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute("data-active", "true");

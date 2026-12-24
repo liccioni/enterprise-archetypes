@@ -14,11 +14,12 @@ import { OrdersPage } from "./orders/OrdersPage";
 import { ProductPage } from "./products/ProductPage";
 import { ProductsPage } from "./products/ProductsPage";
 import { RulesPage } from "./rules/RulesPage";
+import { theme } from "./theme";
 
 /** The back office: the routes inside the shell. The router itself comes from the caller (main.tsx, or a test). */
 export default function App() {
   return (
-    <MantineProvider defaultColorScheme="light">
+    <MantineProvider theme={theme} defaultColorScheme="light">
       <Notifications />
       <Routes>
         <Route element={<Shell footer={<About />} />}>
