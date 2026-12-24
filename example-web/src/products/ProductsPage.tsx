@@ -1,10 +1,11 @@
-import { Anchor, Group, Skeleton, Table, Text, TextInput, Title } from "@mantine/core";
+import { Anchor, Group, Skeleton, Table, Text, TextInput } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { listProducts } from "../api/products";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { PageHeader } from "../layout/PageHeader";
 
 /** The product types as a searchable table; each opens its prices and a quote. */
 export function ProductsPage() {
@@ -17,9 +18,7 @@ export function ProductsPage() {
 
   return (
     <>
-      <Title order={2} mb="md">
-        Products &amp; prices
-      </Title>
+      <PageHeader title="Products &amp; prices" />
       <Group mb="md">
         <TextInput
           placeholder="Search products"

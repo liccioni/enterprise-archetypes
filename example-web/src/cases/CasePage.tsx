@@ -1,4 +1,4 @@
-import { Anchor, Badge, Button, Card, Group, Modal, Skeleton, Text, Title } from "@mantine/core";
+import { Anchor, Badge, Button, Card, Modal, Skeleton, Text } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconPlus } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
@@ -11,6 +11,7 @@ import { when } from "../lib/format";
 import { NewThreadForm } from "./NewThreadForm";
 import { ThreadCard } from "./ThreadCard";
 import { useCaseChange } from "./useCaseChange";
+import { PageHeader } from "../layout/PageHeader";
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -43,23 +44,27 @@ export function CasePage() {
 
   return (
     <>
-      <Group justify="space-between" mb="md">
-        <Group gap="xs">
-          <Title order={2}>{k.title}</Title>
-          <Badge color={k.open ? "green" : "gray"}>{k.open ? "Open" : "Closed"}</Badge>
-          <Badge variant="light">{k.priority} priority</Badge>
-        </Group>
-        {k.open && (
-          <Group gap="xs">
-            <Button leftSection={<IconPlus size={16} />} onClick={open}>
-              New thread
-            </Button>
-            <Button variant="default" loading={closing.isPending} onClick={() => closing.mutate(undefined)}>
-              Close case
-            </Button>
-          </Group>
-        )}
-      </Group>
+      <PageHeader
+        title={k.title}
+        badges={
+          <>
+            <Badge color={k.open ? "green" : "gray"}>{k.open ? "Open" : "Closed"}</Badge>
+            <Badge variant="light">{k.priority} priority</Badge>
+          </>
+        }
+        actions={
+          k.open && (
+            <>
+              <Button leftSection={<IconPlus size={16} />} onClick={open}>
+                New thread
+              </Button>
+              <Button variant="default" loading={closing.isPending} onClick={() => closing.mutate(undefined)}>
+                Close case
+              </Button>
+            </>
+          )
+        }
+      />
       <ProblemAlert error={closing.error} />
       <Card withBorder mb="md">
         <Text mb="xs">{k.briefDescription}</Text>

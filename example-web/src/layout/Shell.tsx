@@ -1,16 +1,30 @@
-import { ActionIcon, AppShell, Burger, Group, NavLink, Title, useMantineColorScheme } from "@mantine/core";
+import { ActionIcon, AppShell, Burger, Container, Group, NavLink, Title, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconMoon, IconSun } from "@tabler/icons-react";
+import {
+  IconHeadset,
+  IconLayoutDashboard,
+  IconListCheck,
+  IconMoon,
+  IconReceipt,
+  IconSun,
+  IconTag,
+  IconUsers,
+} from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
+import classes from "./Shell.module.css";
 
 const sections = [
-  { to: "/parties", label: "Parties" },
-  { to: "/products", label: "Products & prices" },
-  { to: "/orders", label: "Orders" },
-  { to: "/cases", label: "Customer service" },
-  { to: "/rules", label: "Rules" },
+  { to: "/", label: "Overview", icon: IconLayoutDashboard },
+  { to: "/parties", label: "Parties", icon: IconUsers },
+  { to: "/products", label: "Products & prices", icon: IconTag },
+  { to: "/orders", label: "Orders", icon: IconReceipt },
+  { to: "/cases", label: "Customer service", icon: IconHeadset },
+  { to: "/rules", label: "Rules", icon: IconListCheck },
 ];
+
+const isActive = (pathname: string, to: string) =>
+  to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
 
 /** The frame around every screen: sections on the left, the colour-scheme toggle on top, `footer` at the bottom. */
 export function Shell({ footer }: { footer?: ReactNode }) {
@@ -48,20 +62,24 @@ export function Shell({ footer }: { footer?: ReactNode }) {
           </ActionIcon>
         </Group>
       </AppShell.Header>
-      <AppShell.Navbar p="xs">
+      <AppShell.Navbar p="xs" className={classes.navbar}>
         {sections.map((section) => (
           <NavLink
             key={section.to}
             component={Link}
             to={section.to}
             label={section.label}
-            active={pathname === section.to || pathname.startsWith(`${section.to}/`)}
+            leftSection={<section.icon size={18} stroke={1.6} />}
+            className={classes.link}
+            active={isActive(pathname, section.to)}
             onClick={close}
           />
         ))}
       </AppShell.Navbar>
       <AppShell.Main>
-        <Outlet />
+        <Container size="lg" px={0}>
+          <Outlet />
+        </Container>
       </AppShell.Main>
       <AppShell.Footer px="md">{footer}</AppShell.Footer>
     </AppShell>

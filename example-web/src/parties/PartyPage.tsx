@@ -12,6 +12,7 @@ import { NewOrderForm } from "../orders/NewOrderForm";
 import { AddressesCard } from "./AddressesCard";
 import { CasesCard } from "./CasesCard";
 import { RolesCard } from "./RolesCard";
+import { PageHeader } from "../layout/PageHeader";
 
 /** One party: who it is, its addresses, its roles and responsibilities, its cases, and its orders. */
 export function PartyPage() {
@@ -28,10 +29,7 @@ export function PartyPage() {
 
   return (
     <>
-      <Group mb="md">
-        <Title order={2}>{p.name}</Title>
-        <Badge>{words(p.kind)}</Badge>
-      </Group>
+      <PageHeader title={p.name} badges={<Badge>{words(p.kind)}</Badge>} />
       <Card withBorder mb="md">
         <Text>
           <Text span fw={500}>

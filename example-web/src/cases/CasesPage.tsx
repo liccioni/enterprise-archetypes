@@ -1,4 +1,4 @@
-import { Anchor, Badge, Button, Group, Modal, SegmentedControl, Skeleton, Table, Text, Title } from "@mantine/core";
+import { Anchor, Badge, Button, Group, Modal, SegmentedControl, Skeleton, Table, Text } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconPlus } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { listCases } from "../api/cases";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { when } from "../lib/format";
 import { NewCaseForm } from "./NewCaseForm";
+import { PageHeader } from "../layout/PageHeader";
 
 /** The customer service cases as a table, open ones by default, with a modal to open another. */
 export function CasesPage() {
@@ -20,12 +21,14 @@ export function CasesPage() {
 
   return (
     <>
-      <Group justify="space-between" mb="md">
-        <Title order={2}>Customer service cases</Title>
-        <Button leftSection={<IconPlus size={16} />} onClick={open}>
-          New case
-        </Button>
-      </Group>
+      <PageHeader
+        title="Customer service cases"
+        actions={
+          <Button leftSection={<IconPlus size={16} />} onClick={open}>
+            New case
+          </Button>
+        }
+      />
       <Group mb="md">
         <SegmentedControl
           aria-label="Status"

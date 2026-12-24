@@ -1,0 +1,34 @@
+/* Colours per scheme with Mantine's attribute, not light-dark(): the build rewrites light-dark() into variables
+   that are only set when a stylesheet declares color-scheme. */
+.navbar {
+  background-color: #fafafa;
+}
+
+.link {
+  border-radius: var(--mantine-radius-md);
+  color: var(--mantine-color-gray-7);
+  margin-bottom: 2px;
+}
+
+.link[data-active],
+.link[data-active]:hover {
+  background-color: var(--mantine-color-white);
+  box-shadow: 0 0 0 1px var(--mantine-color-gray-3);
+  color: var(--mantine-color-black);
+  font-weight: 600;
+}
+
+[data-mantine-color-scheme="dark"] .navbar {
+  background-color: var(--mantine-color-dark-8);
+}
+
+[data-mantine-color-scheme="dark"] .link {
+  color: var(--mantine-color-dark-1);
+}
+
+[data-mantine-color-scheme="dark"] .link[data-active],
+[data-mantine-color-scheme="dark"] .link[data-active]:hover {
+  background-color: var(--mantine-color-dark-6);
+  box-shadow: 0 0 0 1px var(--mantine-color-dark-4);
+  color: var(--mantine-color-white);
+}

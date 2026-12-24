@@ -1,4 +1,4 @@
-import { Anchor, Badge, Button, Group, Modal, Skeleton, Table, Text, Title } from "@mantine/core";
+import { Anchor, Badge, Button, Modal, Skeleton, Table, Text } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconPlus } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { ProblemAlert } from "../components/ProblemAlert";
 import { when, words } from "../lib/format";
 import { formatMoney } from "../lib/money";
 import { NewOrderForm } from "./NewOrderForm";
+import { PageHeader } from "../layout/PageHeader";
 
 /** The orders as a table, newest first as the server serves them, with a modal to place one. */
 export function OrdersPage() {
@@ -17,12 +18,14 @@ export function OrdersPage() {
 
   return (
     <>
-      <Group justify="space-between" mb="md">
-        <Title order={2}>Orders</Title>
-        <Button leftSection={<IconPlus size={16} />} onClick={open}>
-          New order
-        </Button>
-      </Group>
+      <PageHeader
+        title="Orders"
+        actions={
+          <Button leftSection={<IconPlus size={16} />} onClick={open}>
+            New order
+          </Button>
+        }
+      />
       <ProblemAlert error={orders.error} />
       {orders.isPending && !orders.error ? (
         <Skeleton height={120} />

@@ -8,6 +8,7 @@ import { ProblemAlert } from "../components/ProblemAlert";
 import { when } from "../lib/format";
 import { formatMoney } from "../lib/money";
 import { ruleSetText } from "./ruleSetText";
+import { PageHeader } from "../layout/PageHeader";
 
 function PriceTable({ prices, label }: { prices: PriceView[]; label: string }) {
   return (
@@ -84,10 +85,14 @@ export function ProductPage() {
   const p = product.data;
   return (
     <Stack>
-      <Title order={2}>{p.name}</Title>
-      <Text c="dimmed">
-        <code>{p.id}</code> {p.description ? `· ${p.description}` : ""}
-      </Text>
+      <PageHeader
+        title={p.name}
+        subtitle={
+          <>
+            <code>{p.id}</code> {p.description ? `· ${p.description}` : ""}
+          </>
+        }
+      />
       <Title order={3}>Every price</Title>
       <PriceTable prices={p.prices} label="Prices" />
       <Title order={3}>Quote</Title>

@@ -1,4 +1,4 @@
-import { Anchor, Button, Group, Modal, SegmentedControl, Skeleton, Table, Text, TextInput, Title } from "@mantine/core";
+import { Anchor, Button, Group, Modal, SegmentedControl, Skeleton, Table, Text, TextInput } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconPlus, IconSearch } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { listParties } from "../api/parties";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { words } from "../lib/format";
 import { AddPartyForm } from "./AddPartyForm";
+import { PageHeader } from "../layout/PageHeader";
 
 /** The parties as a table, searchable and filterable by kind, with a modal to add one. */
 export function PartiesPage() {
@@ -24,12 +25,14 @@ export function PartiesPage() {
 
   return (
     <>
-      <Group justify="space-between" mb="md">
-        <Title order={2}>Parties</Title>
-        <Button leftSection={<IconPlus size={16} />} onClick={open}>
-          Add party
-        </Button>
-      </Group>
+      <PageHeader
+        title="Parties"
+        actions={
+          <Button leftSection={<IconPlus size={16} />} onClick={open}>
+            Add party
+          </Button>
+        }
+      />
       <Group mb="md">
         <TextInput
           placeholder="Search parties"
