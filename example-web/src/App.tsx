@@ -5,6 +5,7 @@ import { Notifications } from "@mantine/notifications";
 import { Navigate, Route, Routes } from "react-router";
 import { About } from "./components/About";
 import { Shell } from "./layout/Shell";
+import { PartiesPage } from "./parties/PartiesPage";
 
 /** A section's screen until its task fills it in. */
 function Placeholder({ title }: { title: string }) {
@@ -19,7 +20,7 @@ export default function App() {
       <Routes>
         <Route element={<Shell footer={<About />} />}>
           <Route index element={<Navigate to="/parties" replace />} />
-          <Route path="parties" element={<Placeholder title="Parties" />} />
+          <Route path="parties" element={<PartiesPage />} />
           <Route path="parties/:id" element={<Placeholder title="Party" />} />
           <Route path="products" element={<Placeholder title="Products & prices" />} />
           <Route path="products/:id" element={<Placeholder title="Product" />} />
