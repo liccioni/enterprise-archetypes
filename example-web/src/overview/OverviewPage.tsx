@@ -11,7 +11,8 @@ import { PageHeader } from "../layout/PageHeader";
 const OPEN_ORDER = new Set(["OPEN", "INITIALIZING"]);
 const RECENT = 5;
 
-/** One count; each tile has its own query, so a failed list shows a dash there and nowhere else. */
+/** One count; each tile has its own query, so a failed list shows a dash there and nowhere else, even over data
+ * another page cached (Rules caches [] when its lists fail). */
 function Tile<T>({ label, query, count }: { label: string; query: UseQueryResult<T[]>; count: (rows: T[]) => number }) {
   return (
     <Card withBorder padding="md" data-tile={label}>
@@ -22,7 +23,7 @@ function Tile<T>({ label, query, count }: { label: string; query: UseQueryResult
         <Skeleton height={28} width={40} mt={4} />
       ) : (
         <Text fz={26} fw={600} lh={1.3}>
-          {query.data ? count(query.data) : "–"}
+          {query.data && !query.isError ? count(query.data) : "–"}
         </Text>
       )}
     </Card>

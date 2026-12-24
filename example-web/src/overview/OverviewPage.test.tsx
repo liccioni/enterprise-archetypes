@@ -23,16 +23,18 @@ const kase = (n: number, open = true): CaseSummary => ({
 function given({
   orders = HttpResponse.json([{ status: "OPEN" }, { status: "CLOSED" }, { status: "INITIALIZING" }]),
   cases = [kase(1), kase(2, false)],
-}: { orders?: Response; cases?: CaseSummary[] } = {}) {
+  ruleSets = HttpResponse.json([{ id: "1" }, { id: "2" }]),
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+}: { orders?: Response; cases?: CaseSummary[]; ruleSets?: Response; client?: QueryClient } = {}) {
   server.use(
     http.get("/api/parties", () => HttpResponse.json([{ id: "a" }, { id: "b" }, { id: "c" }])),
     http.get("/api/orders", () => orders),
     http.get("/api/cases", () => HttpResponse.json(cases)),
-    http.get("/api/rule-sets", () => HttpResponse.json([{ id: "1" }, { id: "2" }])),
+    http.get("/api/rule-sets", () => ruleSets),
   );
   render(
     <MantineProvider>
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider client={client}>
         <MemoryRouter>
           <OverviewPage />
         </MemoryRouter>
@@ -72,5 +74,12 @@ describe("OverviewPage", () => {
     given({ orders: HttpResponse.json({ title: "boom" }, { status: 500 }) });
     expect(await within(tile("Open orders")).findByText("–")).toBeInTheDocument();
     expect(await within(tile("Parties")).findByText("3")).toBeInTheDocument();
+  });
+
+  it("shows a dash when a list fails even if another page cached it earlier", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["rule-sets"], []);
+    given({ ruleSets: HttpResponse.json({ title: "boom" }, { status: 500 }), client });
+    expect(await within(tile("Rule sets")).findByText("–")).toBeInTheDocument();
   });
 });
