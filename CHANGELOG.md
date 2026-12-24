@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.6.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.5.0...v0.6.0) (2026-12-24)
+
+
+### Features
+
+* CRM customer service cases (Phase 15) ([ec79d55](https://github.com/liccioni/enterprise-archetypes/commit/ec79d552cf15cca1b9277afe2808c3e6281e851e))
+* customer service case API ([ccf8e4c](https://github.com/liccioni/enterprise-archetypes/commit/ccf8e4cfc63441a388ff3c8d278e1b4275c7434d))
+* customer service case page ([33e263f](https://github.com/liccioni/enterprise-archetypes/commit/33e263f08c76080833b614a0de6f443566b23797))
+* customer service cases table and new case form ([5e9b88b](https://github.com/liccioni/enterprise-archetypes/commit/5e9b88b4f2c197940bc29c6640cf8df3d9d9ad04))
+* customer service demo data and roles by type ([76b6fa2](https://github.com/liccioni/enterprise-archetypes/commit/76b6fa267e69e03b2e4b927a3b097c478b4a6f57))
+* customer service journey and docs ([53ac312](https://github.com/liccioni/enterprise-archetypes/commit/53ac3128aa0a9abb215625b2ce7fa9965d12fac7))
+* typed client for customer service cases ([d95090d](https://github.com/liccioni/enterprise-archetypes/commit/d95090d73046730060d7e126530fa457aad1beda))
+
+
+### Bug Fixes
+
+* case page shows every field the API sends ([d278183](https://github.com/liccioni/enterprise-archetypes/commit/d27818364f0914ec12198dc14b6e2c3cae4a28db))
+* route between representatives only and safe topic names ([59e6842](https://github.com/liccioni/enterprise-archetypes/commit/59e6842c5966bc40af76ea4a4919f5c7355b92f8))
+
 ## [0.5.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
