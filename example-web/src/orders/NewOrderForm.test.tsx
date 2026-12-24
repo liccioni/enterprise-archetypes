@@ -71,8 +71,7 @@ describe("NewOrderForm", () => {
     await choose("Product", "Widget");
     await userEvent.clear(screen.getByLabelText("Quantity"));
     await userEvent.type(screen.getByLabelText("Quantity"), "3");
-    await userEvent.clear(screen.getByLabelText("VAT rate"));
-    await userEvent.type(screen.getByLabelText("VAT rate"), "0.2");
+    expect(screen.getByLabelText("VAT rate (%)")).toHaveValue("17.5");
     await userEvent.type(screen.getByLabelText("Sales channel"), "web");
     await userEvent.click(screen.getByRole("button", { name: "Place order" }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/orders/new-order-1"));
@@ -82,7 +81,7 @@ describe("NewOrderForm", () => {
         salesChannel: "web",
         parties: { VENDOR: "v1", PAYMENT_RECEIVER: "v1", ORDER_INITIATOR: "p1", PURCHASER: "p1" },
         orderReceiver: "p1",
-        lines: [{ productType: "widget", quantity: 3, taxes: [{ type: "VAT", rate: "0.2" }] }],
+        lines: [{ productType: "widget", quantity: 3, taxes: [{ type: "VAT", rate: "17.5" }] }],
       },
     ]);
     expect(onDone).toHaveBeenCalled();
