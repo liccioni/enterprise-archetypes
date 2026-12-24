@@ -2,7 +2,7 @@ import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";
 import { MantineProvider } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
-import { Navigate, Route, Routes } from "react-router";
+import { Route, Routes } from "react-router";
 import { About } from "./components/About";
 import { Shell } from "./layout/Shell";
 import { CasePage } from "./cases/CasePage";
@@ -11,6 +11,7 @@ import { PartiesPage } from "./parties/PartiesPage";
 import { PartyPage } from "./parties/PartyPage";
 import { OrderPage } from "./orders/OrderPage";
 import { OrdersPage } from "./orders/OrdersPage";
+import { OverviewPage } from "./overview/OverviewPage";
 import { ProductPage } from "./products/ProductPage";
 import { ProductsPage } from "./products/ProductsPage";
 import { RulesPage } from "./rules/RulesPage";
@@ -23,7 +24,7 @@ export default function App() {
       <Notifications />
       <Routes>
         <Route element={<Shell footer={<About />} />}>
-          <Route index element={<Navigate to="/parties" replace />} />
+          <Route index element={<OverviewPage />} />
           <Route path="parties" element={<PartiesPage />} />
           <Route path="parties/:id" element={<PartyPage />} />
           <Route path="products" element={<ProductsPage />} />

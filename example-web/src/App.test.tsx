@@ -8,7 +8,9 @@ import { server } from "./test/server";
 
 function renderAt(path: string) {
   server.use(http.get("/api/about", () => HttpResponse.json({ version: "0.0.0", commit: "abc", startedAt: null })));
-  server.use(http.get("/api/parties", () => HttpResponse.json([])));
+  for (const list of ["/api/parties", "/api/orders", "/api/cases", "/api/rule-sets"]) {
+    server.use(http.get(list, () => HttpResponse.json([])));
+  }
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
@@ -19,12 +21,12 @@ function renderAt(path: string) {
 }
 
 describe("App", () => {
-  it("shows the sections in the sidebar and opens on Parties", () => {
+  it("shows the sections in the sidebar and opens on the Overview", () => {
     renderAt("/");
-    for (const name of ["Parties", "Products & prices", "Orders", "Customer service", "Rules"]) {
+    for (const name of ["Overview", "Parties", "Products & prices", "Orders", "Customer service", "Rules"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
-    expect(screen.getByRole("heading", { name: "Parties" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Overview" })).toBeInTheDocument();
   });
 
   it("shows the Rules section at /rules", () => {
