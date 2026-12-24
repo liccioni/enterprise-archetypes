@@ -6,6 +6,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -82,5 +84,33 @@ class SpaForwardTest {
     void theFallbackIsNotBehindACache() {
         ResourceHttpRequestHandler handler = (ResourceHttpRequestHandler) resources.getUrlMap().get("/**");
         assertThat(handler.getResourceResolvers()).noneMatch(CachingResourceResolver.class::isInstance);
+    }
+
+    @Test
+    void thePageIsNeverServedFromAHeuristicCache() throws Exception {
+        for (String path : new String[] {"/", "/orders/123"}) {
+            HttpResponse<String> response = get(path);
+            assertThat(response.headers().firstValue("Cache-Control")).hasValueSatisfying(
+                    value -> assertThat(value).contains("no-cache"));
+            assertThat(response.headers().firstValue("Last-Modified")).isEmpty();
+        }
+    }
+
+    @Test
+    void theHashedAssetsAreCachedForLong() throws Exception {
+        Matcher script = Pattern.compile("src=\"(/assets/[^\"]+\\.js)\"").matcher(get("/").body());
+        assertThat(script.find()).as("index.html names a script under /assets").isTrue();
+        HttpResponse<String> response = get(script.group(1));
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Cache-Control")).hasValueSatisfying(value -> {
+            assertThat(value).contains("max-age=31536000");
+            assertThat(value).contains("immutable");
+        });
+    }
+
+    @Test
+    void theApiIsNotGivenTheAssetCacheHeaders() throws Exception {
+        HttpResponse<String> response = get("/api/nope");
+        assertThat(response.headers().firstValue("Cache-Control").orElse("")).doesNotContain("immutable");
     }
 }

@@ -1,9 +1,11 @@
 package dev.archetypes.example.spring.web;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.regex.Pattern;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.resource.PathResourceResolver;
@@ -29,8 +31,17 @@ class SpaForward implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // Vite names these files by their content hash, so they never change under the same name. Registered first so
+        // it wins over /**; a missing one is a plain 404, not the page.
+        registry.addResourceHandler("/assets/**")
+                .addResourceLocations("classpath:/static/assets/")
+                .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
         registry.addResourceHandler("/**")
                 .addResourceLocations("classpath:/static/")
+                // The page names the hashed assets, so it must be fetched fresh. Jib stamps files with 1970, which
+                // would otherwise make Last-Modified let browsers keep a stale page and answer 304 for years.
+                .setCacheControl(CacheControl.noCache())
+                .setUseLastModified(false)
                 // No cache: it is keyed by request path, and every client route resolves, so each distinct path
                 // would add an entry that is never evicted.
                 .resourceChain(false)
