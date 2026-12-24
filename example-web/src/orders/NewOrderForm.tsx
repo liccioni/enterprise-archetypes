@@ -45,14 +45,14 @@ export function NewOrderForm({ onDone, customerId }: { onDone: () => void; custo
   const form = useForm<Values>({
     validateInputOnBlur: true,
     validateInputOnChange: true,
-    initialValues: { vendor: null, customer: customerId ?? null, product: null, quantity: 1, vat: "0.2", channel: "" },
+    initialValues: { vendor: null, customer: customerId ?? null, product: null, quantity: 1, vat: "17.5", channel: "" },
     validate: {
       vendor: (v) => (v ? null : "Choose the vendor"),
       customer: (v) => (v ? null : "Choose the customer"),
       product: (v) => (v ? null : "Choose the product"),
       quantity: (v) =>
         typeof v === "number" && Number.isInteger(v) && v >= 1 ? null : "Enter a quantity of at least 1",
-      vat: (v) => (v.trim() === "" || Number.isNaN(Number(v)) ? "Enter the VAT rate, e.g. 0.2" : null),
+      vat: (v) => (v.trim() === "" || Number.isNaN(Number(v)) ? "Enter the VAT rate as a percentage, e.g. 17.5" : null),
     },
   });
   const place = useMutation({
@@ -93,7 +93,7 @@ export function NewOrderForm({ onDone, customerId }: { onDone: () => void; custo
         />
         <Group grow align="flex-start">
           <NumberInput label="Quantity" min={1} allowDecimal={false} {...form.getInputProps("quantity")} />
-          <TextInput label="VAT rate" {...form.getInputProps("vat")} />
+          <TextInput label="VAT rate (%)" {...form.getInputProps("vat")} />
         </Group>
         <TextInput label="Sales channel" {...form.getInputProps("channel")} />
         <ProblemAlert error={parties.error ?? products.error ?? place.error} />
