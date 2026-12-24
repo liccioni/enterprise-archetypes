@@ -110,10 +110,10 @@ describe("RoleCard", () => {
     expect(body).toEqual({ reviewsDone: 4 });
   });
 
-  it("says a malformed outcome without calling the server", async () => {
+  it("says a malformed outcome as you type and holds Assess back", async () => {
     renderCard();
     await userEvent.type(screen.getByLabelText("Outcome for Review"), "oops");
-    await userEvent.click(screen.getAllByRole("button", { name: "Assess" })[0]!);
-    expect(await screen.findByRole("alert")).toHaveTextContent("“oops”");
+    expect(await screen.findByText(/“oops”/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Assess" })[0]).toBeDisabled();
   });
 });

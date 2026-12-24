@@ -4,13 +4,8 @@ import { useState } from "react";
 import { assess, getParty, getRoleType, giveResponsibility } from "../api/parties";
 import type { AssignedResponsibilityView, RoleView } from "../api/types";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { when } from "../lib/format";
-import { parseFacts } from "./facts";
-
-export function period(assigned: { validFrom: string | null; validTo: string | null }): string {
-  if (!assigned.validFrom && !assigned.validTo) return "always";
-  return `${assigned.validFrom ? when(assigned.validFrom) : "…"} to ${assigned.validTo ? when(assigned.validTo) : "…"}`;
-}
+import { period } from "../lib/format";
+import { factsError, parseFacts } from "./facts";
 
 /** The name of the party that signed, falling back to its identifier until (or unless) it loads. */
 function PartyName({ id }: { id: string }) {
@@ -20,6 +15,7 @@ function PartyName({ id }: { id: string }) {
 
 function ResponsibilityRow({ role, assigned }: { role: RoleView; assigned: AssignedResponsibilityView }) {
   const [outcome, setOutcome] = useState("");
+  const invalid = factsError(outcome);
   const check = useMutation({ mutationFn: () => assess(role.id, assigned.name, parseFacts(outcome)) });
   return (
     <Table.Tr>
@@ -54,10 +50,11 @@ function ResponsibilityRow({ role, assigned }: { role: RoleView; assigned: Assig
             <TextInput
               aria-label={`Outcome for ${assigned.name}`}
               placeholder="e.g. reviewsDone=4"
+              error={invalid}
               value={outcome}
               onChange={(e) => setOutcome(e.currentTarget.value)}
             />
-            <Button type="submit" variant="default" loading={check.isPending}>
+            <Button type="submit" variant="default" loading={check.isPending} disabled={invalid !== null}>
               Assess
             </Button>
             {check.data && (

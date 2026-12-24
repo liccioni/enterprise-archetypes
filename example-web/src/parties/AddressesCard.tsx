@@ -6,10 +6,8 @@ import { useState } from "react";
 import { addAddress } from "../api/parties";
 import type { PartyView } from "../api/types";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { addressesFrom } from "./addresses";
-import { period } from "./RoleCard";
-
-type Kind = "GEOGRAPHIC" | "TELECOM" | "EMAIL";
+import { period } from "../lib/format";
+import { AddressFieldsInputs, addressInitialValues, addressOfKind, type AddressKind } from "./AddressFieldsInputs";
 
 const KIND_NAMES: Record<PartyView["addresses"][number]["kind"], string> = {
   GEOGRAPHIC: "postal",
@@ -21,20 +19,13 @@ const KIND_NAMES: Record<PartyView["addresses"][number]["kind"], string> = {
 /** The party's addresses, and a form to add one. */
 export function AddressesCard({ party }: { party: PartyView }) {
   const queryClient = useQueryClient();
-  const [kind, setKind] = useState<Kind>("GEOGRAPHIC");
+  const [kind, setKind] = useState<AddressKind>("GEOGRAPHIC");
   const form = useForm({
     mode: "uncontrolled",
     validateInputOnBlur: true,
     validateInputOnChange: true,
     initialValues: {
-      line: "",
-      city: "",
-      postCode: "",
-      country: "GB",
-      phoneCountry: "44",
-      phoneArea: "",
-      phoneNumber: "",
-      email: "",
+      ...addressInitialValues,
       uses: party.kind === "PERSON" ? "home" : "head office",
     },
     validate: {
@@ -47,14 +38,7 @@ export function AddressesCard({ party }: { party: PartyView }) {
         .split(",")
         .map((u) => u.trim())
         .filter((u) => u);
-      // Only the chosen kind's parts count, as the form only shows those.
-      const shown =
-        kind === "GEOGRAPHIC"
-          ? { line: values.line, city: values.city, postCode: values.postCode, country: values.country }
-          : kind === "TELECOM"
-            ? { phoneCountry: values.phoneCountry, phoneArea: values.phoneArea, phoneNumber: values.phoneNumber }
-            : { email: values.email };
-      const [address] = addressesFrom({ ...shown, uses });
+      const address = addressOfKind(kind, values, uses);
       if (!address) throw new Error("Fill in the address first.");
       return addAddress(party.id, address);
     },
@@ -99,35 +83,14 @@ export function AddressesCard({ party }: { party: PartyView }) {
           <NativeSelect
             aria-label="Kind of address"
             value={kind}
-            onChange={(e) => setKind(e.currentTarget.value as Kind)}
+            onChange={(e) => setKind(e.currentTarget.value as AddressKind)}
             data={[
               { value: "GEOGRAPHIC", label: "postal" },
               { value: "TELECOM", label: "phone" },
               { value: "EMAIL", label: "email" },
             ]}
           />
-          {kind === "GEOGRAPHIC" && (
-            <>
-              <TextInput label="Address line" key={form.key("line")} {...form.getInputProps("line")} />
-              <TextInput label="City" key={form.key("city")} {...form.getInputProps("city")} />
-              <TextInput label="Post code" key={form.key("postCode")} {...form.getInputProps("postCode")} />
-              <TextInput label="Country code" key={form.key("country")} {...form.getInputProps("country")} />
-            </>
-          )}
-          {kind === "TELECOM" && (
-            <>
-              <TextInput
-                label="Phone country code"
-                key={form.key("phoneCountry")}
-                {...form.getInputProps("phoneCountry")}
-              />
-              <TextInput label="Area code" key={form.key("phoneArea")} {...form.getInputProps("phoneArea")} />
-              <TextInput label="Phone number" key={form.key("phoneNumber")} {...form.getInputProps("phoneNumber")} />
-            </>
-          )}
-          {kind === "EMAIL" && (
-            <TextInput label="Email address" key={form.key("email")} {...form.getInputProps("email")} />
-          )}
+          <AddressFieldsInputs form={form} kind={kind} />
           <TextInput label="Used for (comma-separated)" key={form.key("uses")} {...form.getInputProps("uses")} />
           <Button type="submit" variant="default" mt={25} loading={add.isPending}>
             Add address
