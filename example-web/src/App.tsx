@@ -1,6 +1,6 @@
 import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";
-import { MantineProvider, Title } from "@mantine/core";
+import { MantineProvider } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
 import { Navigate, Route, Routes } from "react-router";
 import { About } from "./components/About";
@@ -11,11 +11,7 @@ import { OrderPage } from "./orders/OrderPage";
 import { OrdersPage } from "./orders/OrdersPage";
 import { ProductPage } from "./products/ProductPage";
 import { ProductsPage } from "./products/ProductsPage";
-
-/** A section's screen until its task fills it in. */
-function Placeholder({ title }: { title: string }) {
-  return <Title order={2}>{title}</Title>;
-}
+import { RulesPage } from "./rules/RulesPage";
 
 /** The back office: the routes inside the shell. The router itself comes from the caller (main.tsx, or a test). */
 export default function App() {
@@ -31,7 +27,7 @@ export default function App() {
           <Route path="products/:id" element={<ProductPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="orders/:id" element={<OrderPage />} />
-          <Route path="rules" element={<Placeholder title="Rules" />} />
+          <Route path="rules" element={<RulesPage />} />
         </Route>
       </Routes>
     </MantineProvider>
