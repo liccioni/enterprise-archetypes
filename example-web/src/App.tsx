@@ -6,6 +6,7 @@ import { Navigate, Route, Routes } from "react-router";
 import { About } from "./components/About";
 import { Shell } from "./layout/Shell";
 import { PartiesPage } from "./parties/PartiesPage";
+import { PartyPage } from "./parties/PartyPage";
 
 /** A section's screen until its task fills it in. */
 function Placeholder({ title }: { title: string }) {
@@ -21,7 +22,7 @@ export default function App() {
         <Route element={<Shell footer={<About />} />}>
           <Route index element={<Navigate to="/parties" replace />} />
           <Route path="parties" element={<PartiesPage />} />
-          <Route path="parties/:id" element={<Placeholder title="Party" />} />
+          <Route path="parties/:id" element={<PartyPage />} />
           <Route path="products" element={<Placeholder title="Products & prices" />} />
           <Route path="products/:id" element={<Placeholder title="Product" />} />
           <Route path="orders" element={<Placeholder title="Orders" />} />
