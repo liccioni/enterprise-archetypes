@@ -3,7 +3,7 @@ import { useForm } from "@mantine/form";
 import { startThread } from "../api/cases";
 import type { CaseView } from "../api/types";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { blankMessage, MessageFields, messageValidators, type MessageValues } from "./MessageFields";
+import { blankMessage, MessageFields, messageValidators, topicValidator, type MessageValues } from "./MessageFields";
 import { useCaseChange } from "./useCaseChange";
 
 interface Values {
@@ -26,7 +26,7 @@ export function NewThreadForm({ kase, onDone }: { kase: CaseView; onDone: () => 
       first: { ...blankMessage, supplier: kase.raisedBy.id, client: kase.caseManager.id },
     },
     validate: {
-      topicName: required("Enter the thread's topic"),
+      topicName: topicValidator("Enter the thread's topic"),
       briefDescription: required("Describe the topic"),
       first: {
         supplier: messageValidators.supplier,

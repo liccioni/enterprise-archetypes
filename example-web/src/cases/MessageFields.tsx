@@ -6,6 +6,13 @@ import { RolePicker } from "./RolePicker";
 /** The role types that can send or receive a case message. */
 export const MESSAGE_ROLE_TYPES = ["Customer", "Customer agent", "Customer service representative"];
 
+/** The only role type a routing can go between. */
+export const REPRESENTATIVE = "Customer service representative";
+
+/** Thread topics travel in a URL path, so these characters would break the thread. */
+export const topicValidator = (whenBlank: string) => (v: string) =>
+  !v.trim() ? whenBlank : /[/;\\]/.test(v) ? "A topic can't contain / ; or \\" : null;
+
 export interface MessageValues {
   supplier: string;
   client: string;
@@ -30,18 +37,21 @@ export const messageValidators = {
 export function MessageFields({
   form,
   prefix,
+  roleTypes = MESSAGE_ROLE_TYPES,
 }: {
   // The form's own values type is the caller's; this component only reaches its message by `prefix`.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: UseFormReturnType<any>;
   prefix: string;
+  /** The role types the From and To pickers offer. */
+  roleTypes?: string[];
 }) {
   const at = (field: keyof MessageValues) => `${prefix}.${field}`;
   const picker = (field: "supplier" | "client", label: string) => {
     const { value, onChange, onBlur, error } = form.getInputProps(at(field));
     return (
       <RolePicker
-        types={MESSAGE_ROLE_TYPES}
+        types={roleTypes}
         label={label}
         value={(value as string) || null}
         onChange={(id) => onChange(id ?? "")}

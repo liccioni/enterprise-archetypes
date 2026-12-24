@@ -106,6 +106,16 @@ describe("NewCaseForm", () => {
     expect(await screen.findByText("It must go to someone else")).toBeInTheDocument();
   });
 
+  it.each(["a/b", "a;b", "a\\b"])("refuses the topic %s", async (topic) => {
+    const { posted } = renderForm();
+    await fillIn();
+    await userEvent.clear(screen.getByLabelText("Topic"));
+    await userEvent.type(screen.getByLabelText("Topic"), topic);
+    expect(await screen.findByText("A topic can't contain / ; or \\")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Open case" }));
+    expect(posted).toEqual([]);
+  });
+
   it("posts the new case and opens it", async () => {
     const { posted, onDone } = renderForm();
     await fillIn();

@@ -3,7 +3,7 @@ import { useForm } from "@mantine/form";
 import { addCommunication } from "../api/cases";
 import type { CommunicationView } from "../api/types";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { blankMessage, MessageFields, messageValidators, type MessageValues } from "./MessageFields";
+import { blankMessage, MessageFields, messageValidators, REPRESENTATIVE, type MessageValues } from "./MessageFields";
 import { useCaseChange } from "./useCaseChange";
 
 interface Values {
@@ -24,12 +24,14 @@ export function RouteForm({
   communication: CommunicationView;
   onDone: () => void;
 }) {
+  // Whoever received it, else whoever sent it, if a representative; the routing goes on from there.
+  const from = [communication.client, communication.supplier].find((r) => r.type === REPRESENTATIVE);
   const form = useForm<Values>({
     mode: "controlled",
     validateInputOnBlur: true,
     validateInputOnChange: true,
     initialValues: {
-      message: { ...blankMessage, supplier: communication.client.id },
+      message: { ...blankMessage, supplier: from?.id ?? "" },
       reason: "",
       isEscalation: false,
     },
@@ -59,7 +61,7 @@ export function RouteForm({
   return (
     <form onSubmit={form.onSubmit((values) => route.mutate(values))}>
       <Stack>
-        <MessageFields form={form} prefix="message" />
+        <MessageFields form={form} prefix="message" roleTypes={[REPRESENTATIVE]} />
         <TextInput label="Reason" {...form.getInputProps("reason")} />
         <Switch label="Escalation" {...form.getInputProps("isEscalation", { type: "checkbox" })} />
         <ProblemAlert error={route.error} />

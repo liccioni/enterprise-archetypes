@@ -41,7 +41,7 @@ export function CasesPage() {
       <ProblemAlert error={cases.error} />
       {cases.isPending && !cases.error ? (
         <Skeleton height={120} />
-      ) : cases.data?.length === 0 ? (
+      ) : cases.error ? null : cases.data?.length === 0 ? (
         <Text c="dimmed">No cases yet</Text>
       ) : shown.length === 0 ? (
         <Text c="dimmed">No cases match</Text>

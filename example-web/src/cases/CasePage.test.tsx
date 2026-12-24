@@ -319,6 +319,44 @@ describe("CasePage", () => {
     );
   });
 
+  it("routes only between representatives, from whoever of the message is one", async () => {
+    renderPage();
+    await screen.findByText("Where are my widgets?");
+    await userEvent.click(own("Where are my widgets?", "Route"));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "From" })).toHaveValue(
+        "Alice Adams — Customer service representative",
+      ),
+    );
+    expect(screen.getByRole("combobox", { name: "To" })).toHaveValue("");
+    for (const label of ["From", "To"]) {
+      const listbox = await openList(label);
+      expect(await within(listbox).findByText("Carol Clark — Customer service representative")).toBeInTheDocument();
+      expect(within(listbox).queryByText(/Bob Barker/)).not.toBeInTheDocument();
+    }
+  });
+
+  it("routes a message a representative sent from that representative", async () => {
+    renderPage();
+    await screen.findByText("They ship on Friday");
+    await userEvent.click(own("They ship on Friday", "Route"));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "From" })).toHaveValue(
+        "Alice Adams — Customer service representative",
+      ),
+    );
+  });
+
+  it("refuses a thread topic with a slash, semicolon or backslash", async () => {
+    const posted = renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "New thread" }));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "From" })).toHaveValue("Bob Barker — Customer"));
+    await userEvent.type(screen.getByLabelText("Topic"), "a/b");
+    expect(await screen.findByText("A topic can't contain / ; or \\")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Start thread" }));
+    expect(posted).toEqual([]);
+  });
+
   it("asks for a routing's reason as you type", async () => {
     renderPage();
     await screen.findByText("Where are my widgets?");

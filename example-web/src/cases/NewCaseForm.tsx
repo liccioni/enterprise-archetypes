@@ -6,7 +6,7 @@ import { useNavigate } from "react-router";
 import { openCase } from "../api/cases";
 import type { NewCase } from "../api/types";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { blankMessage, MessageFields, messageValidators, type MessageValues } from "./MessageFields";
+import { blankMessage, MessageFields, messageValidators, topicValidator, type MessageValues } from "./MessageFields";
 import { RolePicker } from "./RolePicker";
 
 interface Values {
@@ -71,7 +71,7 @@ export function NewCaseForm({ onDone }: { onDone: () => void }) {
       briefDescription: required("Enter a short description"),
       raisedBy: (v) => (v ? null : "Choose who raised the case"),
       caseManager: (v) => (v ? null : "Choose who manages the case"),
-      topicName: required("Enter the first thread's topic"),
+      topicName: topicValidator("Enter the first thread's topic"),
       topicDescription: required("Describe the topic"),
       first: {
         supplier: messageValidators.supplier,

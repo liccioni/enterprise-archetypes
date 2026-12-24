@@ -64,7 +64,7 @@ class CaseController {
     ResponseEntity<CaseView> open(@RequestBody NewCase request) {
         CustomerServiceCase opened = crm.openCase(request.title(), request.briefDescription(),
                 role(request.raisedBy(), "raisedBy"), role(request.caseManager(), "caseManager"), request.priority(),
-                request.topicName(), request.topicDescription(),
+                Requests.topic(request.topicName()), request.topicDescription(),
                 Requests.required(request.first(), "first").toCommunication(roles, Instant.now()));
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
                 .buildAndExpand(opened.id().identifier()).toUri();
@@ -73,7 +73,7 @@ class CaseController {
 
     @PostMapping("/{id}/threads")
     CaseView startThread(@PathVariable String id, @RequestBody NewThread request) {
-        return view(crm.startNewThread(new CustomerServiceCaseIdentifier(id), request.topicName(),
+        return view(crm.startNewThread(new CustomerServiceCaseIdentifier(id), Requests.topic(request.topicName()),
                 request.briefDescription(),
                 Requests.required(request.first(), "first").toCommunication(roles, Instant.now())));
     }

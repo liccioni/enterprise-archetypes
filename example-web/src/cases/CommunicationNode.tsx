@@ -132,7 +132,7 @@ export function CommunicationNode({
           <OutcomeForm caseId={kase.id} communicationId={c.id} index={open} onDone={close} />
         )}
         {node.replies.length > 0 && (
-          <Box pl="lg" style={{ borderLeft: "2px solid var(--mantine-color-gray-3)" }}>
+          <Box pl="lg" style={{ borderLeft: "2px solid var(--mantine-color-default-border)" }}>
             <Stack gap="xs">
               {node.replies.map((reply) => (
                 <CommunicationNode

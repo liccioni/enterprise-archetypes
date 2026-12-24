@@ -105,6 +105,24 @@ describe("CasesPage", () => {
     expect(screen.queryByText("No cases yet")).not.toBeInTheDocument();
   });
 
+  it("shows only the problem when the list fails to load", async () => {
+    server.use(
+      http.get("/api/cases", () => HttpResponse.json({ title: "Boom", detail: "Cases are down" }, { status: 500 })),
+    );
+    render(
+      <MantineProvider>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <MemoryRouter>
+            <CasesPage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </MantineProvider>,
+    );
+    expect(await screen.findByText("Cases are down")).toBeInTheDocument();
+    expect(screen.queryByText("No cases match")).not.toBeInTheDocument();
+    expect(screen.queryByText("No cases yet")).not.toBeInTheDocument();
+  });
+
   it("says so when there are no cases", async () => {
     renderPage([]);
     expect(await screen.findByText("No cases yet")).toBeInTheDocument();

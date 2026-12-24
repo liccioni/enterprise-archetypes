@@ -18,6 +18,14 @@ final class Requests {
         return value;
     }
 
+    /** A thread topic goes in URL paths, where these characters would break the thread. */
+    static String topic(String topicName) {
+        if (topicName != null && (topicName.contains("/") || topicName.contains(";") || topicName.contains("\\"))) {
+            throw new IllegalArgumentException("A topic can't contain / ; or \\: " + topicName);
+        }
+        return topicName;
+    }
+
     /** The registered currency with that code; a code the app doesn't know is the client's mistake. */
     static Currency currency(CurrencyRegistry currencies, String code) {
         try {

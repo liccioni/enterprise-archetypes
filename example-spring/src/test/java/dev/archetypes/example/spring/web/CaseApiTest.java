@@ -193,6 +193,23 @@ class CaseApiTest {
     }
 
     @Test
+    void aTopicWithASlashIsABadRequest() throws Exception {
+        for (String topic : new String[] {"a/b", "a;b", "a\\\\b"}) {
+            String first = communication(bobRole, aliceRole, "PHONE", "Hello");
+            assertThat(post("/api/cases", """
+                    {"title": "Odd topic", "briefDescription": "x", "raisedBy": "%s", "caseManager": "%s",
+                     "priority": "high", "topicName": "%s", "topicDescription": "x", "first": %s}
+                    """.formatted(bobRole, aliceRole, topic, first)))
+                    .hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.detail").asString()
+                    .contains("topic");
+            assertThat(post("/api/cases/{id}/threads", """
+                    {"topicName": "%s", "briefDescription": "x", "first": %s}
+                    """.formatted(topic, first), openCase("Thread topic " + topic)))
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @Test
     void aMissingAddressIsABadRequest() {
         assertThat(open("By email", bobRole, communication(bobRole, aliceRole, "EMAIL", "Hello")))
                 .hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.detail")
