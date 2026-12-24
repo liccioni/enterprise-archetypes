@@ -1,13 +1,16 @@
 package dev.archetypes.example.spring.web;
 
 import dev.archetypes.common.Preconditions;
+import dev.archetypes.example.spring.party.JpaPartyManager;
 import dev.archetypes.order.OrderManager;
 import dev.archetypes.order.PartySummaryRoleInOrder;
 import dev.archetypes.party.Party;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartyManager;
+import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import java.net.URI;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,20 +33,37 @@ class PartyController {
 
     private final PartyManager parties;
     private final OrderManager orders;
+    private final JpaPartyManager allParties;
+    private final PartyRelationshipManager relationships;
 
-    PartyController(PartyManager parties, OrderManager orders) {
+    PartyController(PartyManager parties, OrderManager orders, JpaPartyManager allParties,
+            PartyRelationshipManager relationships) {
         this.parties = parties;
         this.orders = orders;
+        this.allParties = allParties;
+        this.relationships = relationships;
     }
 
     /**
-     * Parties by exactly one of: a name (§4.4), or an identifier with the authority that issued it (§4.7), since
-     * such identifiers are unique only per authority.
+     * With no parameters, every party as a table row; with {@code q}, the rows whose name contains the text, ignoring
+     * case. Otherwise parties by exactly one of: a name (§4.4), or an identifier with the authority that issued it
+     * (§4.7), since such identifiers are unique only per authority. {@code q} can't be combined with either.
      */
     @GetMapping
-    List<PartyView> find(@RequestParam(required = false) String name,
+    List<?> find(@RequestParam(required = false) String q, @RequestParam(required = false) String name,
             @RequestParam(required = false) String registeredIdentifier,
             @RequestParam(required = false) String registrationAuthority) {
+        if (q != null && (name != null || registeredIdentifier != null)) {
+            throw new IllegalArgumentException("q can't be combined with name or registeredIdentifier");
+        }
+        if (q != null || (name == null && registeredIdentifier == null && registrationAuthority == null)) {
+            String text = q == null ? "" : q.toLowerCase(Locale.ROOT);
+            return allParties.allParties().stream()
+                    .filter(party -> party.name().toLowerCase(Locale.ROOT).contains(text))
+                    .map(party -> PartyRowView.of(party, relationships.rolesOf(party.id()).stream()
+                            .map(role -> role.type().name()).toList()))
+                    .toList();
+        }
         if ((name == null) == (registeredIdentifier == null)) {
             throw new IllegalArgumentException("give exactly one of name or registeredIdentifier");
         }

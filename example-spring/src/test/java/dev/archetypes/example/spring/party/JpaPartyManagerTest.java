@@ -39,6 +39,9 @@ class JpaPartyManagerTest {
     PartyManager parties;
 
     @Autowired
+    JpaPartyManager jpaParties;
+
+    @Autowired
     TestEntityManager entityManager;
 
     private final Organization acme = Organization.of(new PartyIdentifier("acme"), OrganizationName.of("Acme Ltd"));
@@ -48,6 +51,16 @@ class JpaPartyManagerTest {
     private void flushAndClear() {
         entityManager.flush();
         entityManager.clear();
+    }
+
+    @Test
+    void allPartiesAreSortedByName() {
+        parties.addParty(Organization.of(new PartyIdentifier("bob"), OrganizationName.of("bob")));
+        parties.addParty(acme);
+        parties.addParty(Organization.of(new PartyIdentifier("carol"), OrganizationName.of("carol")));
+        flushAndClear();
+
+        assertThat(jpaParties.allParties()).extracting(Party::name).containsExactly("Acme Ltd", "bob", "carol");
     }
 
     @Test

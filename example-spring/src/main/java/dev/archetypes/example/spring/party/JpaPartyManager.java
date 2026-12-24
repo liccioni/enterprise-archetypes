@@ -5,6 +5,7 @@ import dev.archetypes.party.AddressProperties;
 import dev.archetypes.party.Party;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartyManager;
+import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -95,5 +96,15 @@ public class JpaPartyManager implements PartyManager {
     public List<Party> findPartiesByName(String name) {
         Objects.requireNonNull(name, "name");
         return parties.findByKnownName(PartyMapper.lowerCase(name)).stream().map(PartyMapper::toParty).toList();
+    }
+
+    /** Every party, sorted by name ignoring case, then in the order they were added. */
+    @Transactional(readOnly = true)
+    public List<Party> allParties() {
+        return parties.findAll().stream()
+                .sorted(Comparator.comparingLong((PartyEntity entity) -> entity.seq))
+                .map(PartyMapper::toParty)
+                .sorted(Comparator.comparing(Party::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 }

@@ -2,6 +2,7 @@ package dev.archetypes.example.spring.web;
 
 import dev.archetypes.common.Preconditions;
 import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.spring.product.JpaProductCatalog;
 import dev.archetypes.product.Price;
 import dev.archetypes.product.ProductCatalog;
 import dev.archetypes.product.ProductIdentifier;
@@ -38,10 +39,12 @@ class ProductController {
     static final String QUANTITY_ORDERED = "quantityOrdered";
 
     private final ProductCatalog catalog;
+    private final JpaProductCatalog allTypes;
     private final CurrencyRegistry currencies;
 
-    ProductController(ProductCatalog catalog, CurrencyRegistry currencies) {
+    ProductController(ProductCatalog catalog, JpaProductCatalog allTypes, CurrencyRegistry currencies) {
         this.catalog = catalog;
+        this.allTypes = allTypes;
         this.currencies = currencies;
     }
 
@@ -59,12 +62,16 @@ class ProductController {
         return ResponseEntity.created(location).body(ProductView.of(type));
     }
 
-    /** Types by exactly one of name, category or catalog entry. */
+    /** Every type when no filter is given, otherwise types by exactly one of name, category or catalog entry. */
     @GetMapping
     List<ProductView> find(@RequestParam(required = false) String name,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String catalogIdentifier) {
-        if (Stream.of(name, category, catalogIdentifier).filter(filter -> filter != null).count() != 1) {
+        long filters = Stream.of(name, category, catalogIdentifier).filter(filter -> filter != null).count();
+        if (filters == 0) {
+            return allTypes.allProductTypes().stream().map(ProductView::of).toList();
+        }
+        if (filters != 1) {
             throw new IllegalArgumentException("give exactly one of name, category or catalogIdentifier");
         }
         List<ProductType> found;

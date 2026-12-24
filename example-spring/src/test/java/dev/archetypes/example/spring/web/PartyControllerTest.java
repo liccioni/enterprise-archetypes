@@ -128,7 +128,6 @@ class PartyControllerTest {
 
     @Test
     void searchingNeedsANameOrARegisteredIdentifier() {
-        assertThat(mvc.get().uri("/api/parties")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(mvc.get().uri("/api/parties").param("name", " ")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(mvc.get().uri("/api/parties").param("name", "Acme").param("registeredIdentifier", "1"))
                 .hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.detail")

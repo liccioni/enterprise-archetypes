@@ -28,7 +28,6 @@ Feature: Product types and their prices
 
     Examples:
       | query                       |
-      |                             |
       | ?name=Widget&category=parts |
 
   Scenario: A product type is read with every price and the rule that limits it
