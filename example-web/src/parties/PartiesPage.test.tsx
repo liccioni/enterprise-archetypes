@@ -71,6 +71,19 @@ describe("PartiesPage", () => {
     expect(screen.queryByText("Ada Lovelace")).not.toBeInTheDocument();
   });
 
+  it("says so when the filters match nothing, unlike an empty list", async () => {
+    renderPage();
+    await screen.findByText("Ada Lovelace");
+    await userEvent.type(screen.getByPlaceholderText("Search parties"), "zzz");
+    expect(screen.getByText("No parties match")).toBeInTheDocument();
+    expect(screen.queryByText("No parties yet")).not.toBeInTheDocument();
+  });
+
+  it("links each name to its party", async () => {
+    renderPage();
+    expect(await screen.findByRole("link", { name: "Bob Barker" })).toHaveAttribute("href", "/parties/p3");
+  });
+
   it("opens a party when its row is clicked", async () => {
     renderPage();
     await userEvent.click(await screen.findByText("Bob Barker"));
