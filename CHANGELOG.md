@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.5.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* back-office UI replaces the demo page ([95c7d72](https://github.com/liccioni/enterprise-archetypes/commit/95c7d723714fa7a037bdcbb4bde1adf6bd03d57e))
+* example-web module with the back-office shell ([ace80b0](https://github.com/liccioni/enterprise-archetypes/commit/ace80b01cc1e058291e869ed8bddece5e58b9647))
+* list endpoints for parties, products and orders ([d44588c](https://github.com/liccioni/enterprise-archetypes/commit/d44588cbef7e6b0de4e588085d204b54464709ec))
+* orders table, new order and lifecycle actions ([507f7a4](https://github.com/liccioni/enterprise-archetypes/commit/507f7a4353c1ac0e9948c13bc35c5b85991c44ff))
+* parties table and add-party form ([3059f26](https://github.com/liccioni/enterprise-archetypes/commit/3059f264d9462e25b5f4bac7cee0abb9f0ba3b5b))
+* party details with addresses, roles and orders ([e2b4353](https://github.com/liccioni/enterprise-archetypes/commit/e2b4353da05d8f7eb60c2973560a14800a06fdc6))
+* products table, prices and quotes ([a3b46e6](https://github.com/liccioni/enterprise-archetypes/commit/a3b46e6d090a3a5e5acb69c22dc4ab1053c4f7bb))
+* rule playground in the back office ([cfdf72b](https://github.com/liccioni/enterprise-archetypes/commit/cfdf72bea4e58fdcff289c9af2bad9d85d299c44))
+* typed API client, exact money and errors for the back office ([4a0bcc4](https://github.com/liccioni/enterprise-archetypes/commit/4a0bcc418bb124e575d7eff3671401785f3f1f18))
+
+
+### Bug Fixes
+
+* a party name click navigates once ([7058b7d](https://github.com/liccioni/enterprise-archetypes/commit/7058b7d9d5c99f018b1f11ad983cfb7c0365501d))
+* as-you-type validation, no-match state and party links ([5fc2e57](https://github.com/liccioni/enterprise-archetypes/commit/5fc2e57b5a9fd0743f3005fddc23f7e60365ba03))
+* mobile burger menu and highlighted current section ([1846caf](https://github.com/liccioni/enterprise-archetypes/commit/1846cafe37d0615387f541ee44bdb6de8f99461c))
+* new order VAT rate is a percentage, default 17.5 ([f124160](https://github.com/liccioni/enterprise-archetypes/commit/f1241603523997d52c43222a064ed11d84b60c88))
+* no resource cache behind the client-route fallback ([9be84fa](https://github.com/liccioni/enterprise-archetypes/commit/9be84fa517b589362ad84f8c730f4938b55015c6))
+* safe capabilities save, live facts validation, shared address fields ([2114c20](https://github.com/liccioni/enterprise-archetypes/commit/2114c206e94fae19e70be07f96c48acf386b3b0a))
+* serve index.html uncached and hashed assets immutable ([f8a65c7](https://github.com/liccioni/enterprise-archetypes/commit/f8a65c71d19c0656d4ccf908ec8c0623c5a22257))
+* show rule overrides in price rule text ([f8e42bb](https://github.com/liccioni/enterprise-archetypes/commit/f8e42bbb630e11d8f0034ca7842229c2b936a747))
+
 ## [0.4.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.3.0...v0.4.0) (2026-12-23)
 
 
