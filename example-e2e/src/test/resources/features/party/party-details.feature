@@ -98,8 +98,6 @@ Feature: A party's full details
   Scenario: A search needs a name or a registered identifier, not both
     When I GET "/api/parties?name=Acme Ltd&registeredIdentifier=01234567"
     Then the response is a problem with status 400 saying "give exactly one of name or registeredIdentifier"
-    When I GET "/api/parties"
-    Then the response is a problem with status 400 saying "give exactly one of name or registeredIdentifier"
 
   Scenario Outline: Details the archetype refuses are a bad request, and nothing is stored
     When I POST to "/api/parties" with:

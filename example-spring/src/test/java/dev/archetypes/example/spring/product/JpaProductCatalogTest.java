@@ -37,6 +37,9 @@ class JpaProductCatalogTest {
     ProductCatalog catalog;
 
     @Autowired
+    JpaProductCatalog jpaCatalog;
+
+    @Autowired
     TestEntityManager entityManager;
 
     final ProductType bayerAspirin = type("ASP-BAYER", "Aspirin 300mg", "3.00");
@@ -45,6 +48,15 @@ class JpaProductCatalogTest {
     private void flushAndClear() {
         entityManager.flush();
         entityManager.clear();
+    }
+
+    @Test
+    void allProductTypesAreInTheOrderAdded() {
+        catalog.addProductType(ownBrandAspirin);
+        catalog.addProductType(bayerAspirin);
+        flushAndClear();
+
+        assertThat(jpaCatalog.allProductTypes()).containsExactly(ownBrandAspirin, bayerAspirin);
     }
 
     @Test

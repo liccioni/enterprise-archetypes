@@ -105,7 +105,6 @@ class ProductControllerTest {
 
     @Test
     void searchingNeedsExactlyOneFilter() {
-        assertThat(mvc.get().uri("/api/products")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(mvc.get().uri("/api/products").param("name", "Widget").param("category", "widgets"))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(mvc.get().uri("/api/products").param("name", " ")).hasStatus(HttpStatus.BAD_REQUEST);

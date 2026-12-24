@@ -93,6 +93,12 @@ public class JpaProductCatalog implements ProductCatalog {
         }
     }
 
+    /** Every product type, in the order they were added. */
+    @Transactional(readOnly = true)
+    public List<ProductType> allProductTypes() {
+        return allTypes().toList();
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<ProductType> findProductTypeByCatalogIdentifier(String catalogIdentifier) {
