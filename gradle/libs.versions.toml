@@ -8,6 +8,7 @@ spring-dependency-management = "1.1.7"
 cucumber = "8.1.0"
 jib = "3.5.6"
 jacoco = "0.8.16"
+node-gradle = "7.1.0"
 
 [libraries]
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
@@ -28,3 +29,4 @@ jacoco-agent = { module = "org.jacoco:org.jacoco.agent", version.ref = "jacoco" 
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
 spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency-management" }
 jib = { id = "com.google.cloud.tools.jib", version.ref = "jib" }
+node = { id = "com.github.node-gradle.node", version.ref = "node-gradle" }

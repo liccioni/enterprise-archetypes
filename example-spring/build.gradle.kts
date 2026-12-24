@@ -17,6 +17,12 @@ repositories {
     mavenCentral()
 }
 
+// The back office (example-web's dist/), served from static/ next to the legacy page.
+val web = configurations.create("web") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+
 dependencies {
     implementation(project(":archetypes"))
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
@@ -36,6 +42,14 @@ dependencies {
     // ...and this one has MockMvc (@AutoConfigureMockMvc, MockMvcTester).
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    web(project(path = ":example-web", configuration = "webDist"))
+}
+
+tasks.processResources {
+    from(web) {
+        into("static")
+    }
 }
 
 tasks.test {
