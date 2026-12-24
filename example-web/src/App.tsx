@@ -1,6 +1,9 @@
 import "@mantine/core/styles.css";
+import "@mantine/notifications/styles.css";
 import { MantineProvider, Title } from "@mantine/core";
+import { Notifications } from "@mantine/notifications";
 import { Navigate, Route, Routes } from "react-router";
+import { About } from "./components/About";
 import { Shell } from "./layout/Shell";
 
 /** A section's screen until its task fills it in. */
@@ -12,8 +15,9 @@ function Placeholder({ title }: { title: string }) {
 export default function App() {
   return (
     <MantineProvider defaultColorScheme="light">
+      <Notifications />
       <Routes>
-        <Route element={<Shell />}>
+        <Route element={<Shell footer={<About />} />}>
           <Route index element={<Navigate to="/parties" replace />} />
           <Route path="parties" element={<Placeholder title="Parties" />} />
           <Route path="parties/:id" element={<Placeholder title="Party" />} />
