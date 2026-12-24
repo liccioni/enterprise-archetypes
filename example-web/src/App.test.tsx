@@ -8,6 +8,7 @@ import { server } from "./test/server";
 
 function renderAt(path: string) {
   server.use(http.get("/api/about", () => HttpResponse.json({ version: "0.0.0", commit: "abc", startedAt: null })));
+  server.use(http.get("/api/parties", () => HttpResponse.json([])));
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
