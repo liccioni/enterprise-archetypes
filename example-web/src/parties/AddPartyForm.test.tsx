@@ -41,6 +41,15 @@ describe("AddPartyForm", () => {
     expect(screen.getByText("Enter the last name")).toBeInTheDocument();
   });
 
+  it("validates as you type and on leaving a field, without submitting", async () => {
+    renderForm();
+    await userEvent.click(screen.getByLabelText("First name"));
+    await userEvent.tab();
+    expect(await screen.findByText("Enter the first name")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("First name"), "A");
+    await waitFor(() => expect(screen.queryByText("Enter the first name")).not.toBeInTheDocument());
+  });
+
   it("needs a name for an organization", async () => {
     renderForm();
     await userEvent.click(screen.getByText("Organization"));

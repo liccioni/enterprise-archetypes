@@ -46,6 +46,8 @@ export function AddPartyForm({ onDone }: { onDone: () => void }) {
   const navigate = useNavigate();
   const form = useForm<Values>({
     mode: "uncontrolled",
+    validateInputOnBlur: true,
+    validateInputOnChange: true,
     initialValues: {
       kind: "PERSON",
       givenName: "",

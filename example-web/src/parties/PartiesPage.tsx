@@ -1,9 +1,9 @@
-import { Button, Group, Modal, SegmentedControl, Skeleton, Table, Text, TextInput, Title } from "@mantine/core";
+import { Anchor, Button, Group, Modal, SegmentedControl, Skeleton, Table, Text, TextInput, Title } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconPlus, IconSearch } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { listParties } from "../api/parties";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { words } from "../lib/format";
@@ -53,6 +53,8 @@ export function PartiesPage() {
         <Skeleton height={120} />
       ) : parties.data?.length === 0 ? (
         <Text c="dimmed">No parties yet</Text>
+      ) : shown.length === 0 ? (
+        <Text c="dimmed">No parties match</Text>
       ) : (
         <Table highlightOnHover>
           <Table.Thead>
@@ -66,7 +68,11 @@ export function PartiesPage() {
           <Table.Tbody>
             {shown.map((p) => (
               <Table.Tr key={p.id} style={{ cursor: "pointer" }} onClick={() => void navigate(`/parties/${p.id}`)}>
-                <Table.Td>{p.name}</Table.Td>
+                <Table.Td>
+                  <Anchor component={Link} to={`/parties/${p.id}`}>
+                    {p.name}
+                  </Anchor>
+                </Table.Td>
                 <Table.Td>{words(p.kind)}</Table.Td>
                 <Table.Td>{p.addresses[0]?.text ?? "—"}</Table.Td>
                 <Table.Td>{p.roles.length > 0 ? p.roles.join(", ") : "—"}</Table.Td>
