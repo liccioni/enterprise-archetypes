@@ -61,7 +61,7 @@ class RuleApiTest {
                         """, JsonCompareMode.STRICT);
     }
 
-    /** The texts the page's ruleText writes, printed by src/test/js/rule-blocks.check.mjs, read back to its terms. */
+    /** The texts the page's ruleText writes, the back office's ruleBlocks.ts writes, read back to its terms. */
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
             isMember AND NOT isWeekend | P:isMember P:isWeekend O:NOT O:AND
