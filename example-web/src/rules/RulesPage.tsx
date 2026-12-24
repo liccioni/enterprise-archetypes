@@ -1,6 +1,6 @@
 import { Alert, Button, Group, Select, Stack, Text, TextInput, Title } from "@mantine/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiError } from "../api/client";
 import { listParties } from "../api/parties";
 import { getProduct } from "../api/products";
@@ -11,7 +11,8 @@ import { ProblemAlert } from "../components/ProblemAlert";
 import { FactsForm } from "./FactsForm";
 import { OverridesForm } from "./OverridesForm";
 import { RuleCard } from "./RuleCard";
-import { contextJson, ruleSetJson, usePlayground } from "./usePlayground";
+import { usePlaygroundContext } from "./playgroundContext";
+import { contextJson, ruleSetJson } from "./usePlayground";
 import { PageHeader } from "../layout/PageHeader";
 
 // The rule playground (Phase 13, ch 12): a rule set built from blocks or text, the facts it names, overrides (§12.20)
@@ -58,8 +59,8 @@ function useSources() {
 
 export function RulesPage() {
   const queryClient = useQueryClient();
-  const playground = usePlayground();
-  const { state, facts, ready, load, startNew } = playground;
+  const playground = usePlaygroundContext();
+  const { state, facts, ready, load, startNew, startedRef } = playground;
   const { saved, copies, groups } = useSources();
   const parties = useQuery({ queryKey: ["parties"], queryFn: () => listParties().catch(() => []) });
   const [error, setError] = useState<unknown>(null);
@@ -67,7 +68,6 @@ export function RulesPage() {
   const [busy, setBusy] = useState<string | null>(null);
   // Which action the error or notice belongs to: Evaluate's show beside its button, the rest at the top.
   const [feedbackFor, setFeedbackFor] = useState<string | null>(null);
-  const started = useRef(false);
 
   const attempt = async (what: string, work: () => Promise<void>) => {
     setError(null);
@@ -83,10 +83,10 @@ export function RulesPage() {
     }
   };
 
-  // On start, open the seeded "weekday member" set, or a new one when it isn't there.
+  // On the first visit, open the seeded "weekday member" set, or a new one when it isn't there; later visits keep the work.
   useEffect(() => {
-    if (started.current || !saved.isSuccess) return;
-    started.current = true;
+    if (startedRef.current || !saved.isSuccess) return;
+    startedRef.current = true;
     const weekday = saved.data.find((s) => s.name === "weekday member");
     if (!weekday) {
       startNew();
@@ -98,7 +98,7 @@ export function RulesPage() {
         setError(e);
         startNew();
       });
-  }, [saved.isSuccess, saved.data, load, startNew]);
+  }, [saved.isSuccess, saved.data, load, startNew, startedRef]);
 
   const partyName = (id: string) => parties.data?.find((p) => p.id === id)?.name ?? id;
   const refreshSaved = () => queryClient.invalidateQueries({ queryKey: ["rule-sets"] });

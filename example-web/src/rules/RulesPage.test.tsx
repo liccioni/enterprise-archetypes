@@ -6,6 +6,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import type { PartyRow, ProductView, RoleTypeView, RuleEvaluation, RuleSetJson, SavedRuleSet } from "../api/types";
 import { server } from "../test/server";
+import { PlaygroundProvider } from "./PlaygroundProvider";
 import { RulesPage } from "./RulesPage";
 
 const weekdayMember: RuleSetJson = {
@@ -182,7 +183,9 @@ function renderPage(evaluate: () => Response = () => HttpResponse.json(evaluatio
   render(
     <MantineProvider env="test">
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <RulesPage />
+        <PlaygroundProvider>
+          <RulesPage />
+        </PlaygroundProvider>
       </QueryClientProvider>
     </MantineProvider>,
   );

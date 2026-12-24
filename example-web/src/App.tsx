@@ -14,6 +14,7 @@ import { OrdersPage } from "./orders/OrdersPage";
 import { OverviewPage } from "./overview/OverviewPage";
 import { ProductPage } from "./products/ProductPage";
 import { ProductsPage } from "./products/ProductsPage";
+import { PlaygroundProvider } from "./rules/PlaygroundProvider";
 import { RulesPage } from "./rules/RulesPage";
 import { theme } from "./theme";
 
@@ -22,20 +23,22 @@ export default function App() {
   return (
     <MantineProvider theme={theme} defaultColorScheme="light">
       <Notifications />
-      <Routes>
-        <Route element={<Shell footer={<About />} />}>
-          <Route index element={<OverviewPage />} />
-          <Route path="parties" element={<PartiesPage />} />
-          <Route path="parties/:id" element={<PartyPage />} />
-          <Route path="products" element={<ProductsPage />} />
-          <Route path="products/:id" element={<ProductPage />} />
-          <Route path="orders" element={<OrdersPage />} />
-          <Route path="orders/:id" element={<OrderPage />} />
-          <Route path="cases" element={<CasesPage />} />
-          <Route path="cases/:id" element={<CasePage />} />
-          <Route path="rules" element={<RulesPage />} />
-        </Route>
-      </Routes>
+      <PlaygroundProvider>
+        <Routes>
+          <Route element={<Shell footer={<About />} />}>
+            <Route index element={<OverviewPage />} />
+            <Route path="parties" element={<PartiesPage />} />
+            <Route path="parties/:id" element={<PartyPage />} />
+            <Route path="products" element={<ProductsPage />} />
+            <Route path="products/:id" element={<ProductPage />} />
+            <Route path="orders" element={<OrdersPage />} />
+            <Route path="orders/:id" element={<OrderPage />} />
+            <Route path="cases" element={<CasesPage />} />
+            <Route path="cases/:id" element={<CasePage />} />
+            <Route path="rules" element={<RulesPage />} />
+          </Route>
+        </Routes>
+      </PlaygroundProvider>
     </MantineProvider>
   );
 }
