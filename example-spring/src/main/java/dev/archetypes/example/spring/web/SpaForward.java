@@ -31,7 +31,9 @@ class SpaForward implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/**")
                 .addResourceLocations("classpath:/static/")
-                .resourceChain(true)
+                // No cache: it is keyed by request path, and every client route resolves, so each distinct path
+                // would add an entry that is never evicted.
+                .resourceChain(false)
                 .addResolver(new AppFallback());
     }
 
