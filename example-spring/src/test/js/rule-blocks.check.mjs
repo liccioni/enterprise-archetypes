@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
-const page = readFileSync(new URL("../../main/resources/static/index.html", import.meta.url), "utf8");
+const page = readFileSync(new URL("../../main/resources/static/legacy.html", import.meta.url), "utf8");
 const start = page.indexOf("// ---- rule blocks (pure) ----");
 const end = page.indexOf("// ---- end rule blocks ----");
 assert.ok(start > 0 && end > start, "rule block markers not found");

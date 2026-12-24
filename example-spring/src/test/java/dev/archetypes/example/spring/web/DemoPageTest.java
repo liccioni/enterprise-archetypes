@@ -19,9 +19,9 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 /**
- * The demo page (Phases 8 and 10): served at {@code /}, it calls only the API that exists, and never turns data into markup
- * (Decision 4). The widget sale runs first, as under {@code bootRun}, so the page's example searches find something.
- * What it shows is checked by hand in a browser.
+ * The demo page (Phases 8 and 10): served at {@code /legacy.html} while the back office (Phase 14) takes over {@code /},
+ * it calls only the API that exists, and never turns data into markup (Decision 4). The widget sale runs first, as
+ * under {@code bootRun}, so the page's example searches find something. What it shows is checked by hand in a browser.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
         properties = WidgetSaleRunner.ENABLED + "=true")
@@ -40,7 +40,7 @@ class DemoPageTest {
     }
 
     private String page() throws Exception {
-        HttpResponse<String> response = get("/");
+        HttpResponse<String> response = get("/legacy.html");
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
                 type -> assertThat(type).startsWith("text/html"));
@@ -48,8 +48,17 @@ class DemoPageTest {
     }
 
     @Test
-    void theRootServesThePage() throws Exception {
+    void theLegacyPathServesThePage() throws Exception {
         assertThat(page()).contains("<title>Enterprise Archetypes demo</title>");
+    }
+
+    @Test
+    void theRootServesTheApp() throws Exception {
+        HttpResponse<String> response = get("/");
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
+                type -> assertThat(type).startsWith("text/html"));
+        assertThat(response.body()).contains("<div id=\"root\">");
     }
 
     @Test

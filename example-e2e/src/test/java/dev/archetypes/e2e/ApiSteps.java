@@ -80,6 +80,12 @@ public class ApiSteps {
                 value -> assertThat(value).endsWith(world.expand(suffix)));
     }
 
+    @Then("the response header {string} starts with {string}")
+    public void headerStart(String name, String prefix) {
+        assertThat(world.response().headers().firstValue(name)).hasValueSatisfying(
+                value -> assertThat(value).startsWith(world.expand(prefix)));
+    }
+
     @Then("the response JSON at {string} is {string}")
     public void jsonIs(String pointer, String expected) {
         assertThat(text(at(pointer))).as(pointer).isEqualTo(world.expand(expected));
