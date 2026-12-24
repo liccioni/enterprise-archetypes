@@ -151,6 +151,23 @@ describe("PartyPage", () => {
     await waitFor(() => expect(seen.facts).toEqual({ age: 35, member: true }));
   });
 
+  it("cannot save capabilities that failed to load, so it cannot wipe them", async () => {
+    renderPage();
+    server.use(http.get("/api/parties/p1/capabilities", () => HttpResponse.json({ title: "Boom" }, { status: 500 })));
+    await screen.findByText("Boom");
+    expect(screen.getByLabelText("Capabilities")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("says a malformed capability before submitting, and holds Save back", async () => {
+    renderPage();
+    const input = await screen.findByLabelText("Capabilities");
+    await waitFor(() => expect(input).toHaveValue("age=34"));
+    await userEvent.type(input, ", member");
+    expect(await screen.findByText(/“member”/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
   it("gives a role and shows a missing fact", async () => {
     renderPage({ roles: [] });
     server.use(

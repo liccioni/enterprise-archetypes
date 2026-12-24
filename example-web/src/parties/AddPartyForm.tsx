@@ -7,23 +7,16 @@ import { addParty } from "../api/parties";
 import type { NewParty } from "../api/types";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { addressesFrom } from "./addresses";
+import { AddressFieldsInputs, addressInitialValues, type AddressInputValues } from "./AddressFieldsInputs";
 
 type Kind = "PERSON" | "ORGANIZATION";
 
-interface Values {
+interface Values extends AddressInputValues {
   kind: Kind;
   givenName: string;
   familyName: string;
   name: string;
   description: string;
-  line: string;
-  city: string;
-  postCode: string;
-  country: string;
-  phoneCountry: string;
-  phoneArea: string;
-  phoneNumber: string;
-  email: string;
 }
 
 const blankIsAbsent = (value: string) => value.trim() || undefined;
@@ -54,14 +47,7 @@ export function AddPartyForm({ onDone }: { onDone: () => void }) {
       familyName: "",
       name: "",
       description: "",
-      line: "",
-      city: "",
-      postCode: "",
-      country: "GB",
-      phoneCountry: "44",
-      phoneArea: "",
-      phoneNumber: "",
-      email: "",
+      ...addressInitialValues,
     },
     validate: {
       givenName: (v, values) => (values.kind === "PERSON" && !v.trim() ? "Enter the first name" : null),
@@ -104,26 +90,7 @@ export function AddPartyForm({ onDone }: { onDone: () => void }) {
         <Text size="sm" fw={500}>
           Postal address
         </Text>
-        <TextInput label="Address line" key={form.key("line")} {...form.getInputProps("line")} />
-        <Group grow>
-          <TextInput label="City" key={form.key("city")} {...form.getInputProps("city")} />
-          <TextInput label="Post code" key={form.key("postCode")} {...form.getInputProps("postCode")} />
-          <TextInput
-            label="Country code (ISO, two letters)"
-            key={form.key("country")}
-            {...form.getInputProps("country")}
-          />
-        </Group>
-        <Group grow>
-          <TextInput
-            label="Phone country code"
-            key={form.key("phoneCountry")}
-            {...form.getInputProps("phoneCountry")}
-          />
-          <TextInput label="Area code" key={form.key("phoneArea")} {...form.getInputProps("phoneArea")} />
-          <TextInput label="Phone number" key={form.key("phoneNumber")} {...form.getInputProps("phoneNumber")} />
-        </Group>
-        <TextInput label="Email" type="email" key={form.key("email")} {...form.getInputProps("email")} />
+        <AddressFieldsInputs form={form} />
         <ProblemAlert error={add.error} />
         <Button type="submit" loading={add.isPending}>
           Add

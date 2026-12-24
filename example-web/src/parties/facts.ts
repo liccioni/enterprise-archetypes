@@ -21,3 +21,13 @@ export function factsText(facts: Facts): string {
     .map(([name, value]) => `${name}=${value}`)
     .join(", ");
 }
+
+/** What is wrong with facts typed as text, or null when they parse (or are blank). */
+export function factsError(text: string): string | null {
+  try {
+    parseFacts(text);
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+}

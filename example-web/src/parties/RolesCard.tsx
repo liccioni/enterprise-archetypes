@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { getCapabilities, giveRole, partyRoles, putCapabilities } from "../api/parties";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { factsText, parseFacts } from "./facts";
+import { factsError, factsText, parseFacts } from "./facts";
 import { RoleCard } from "./RoleCard";
 
 /** The party's capabilities (facts the rules check), its roles, and forms to save capabilities and give a role. */
@@ -22,6 +22,9 @@ export function RolesCard({ partyId }: { partyId: string }) {
   // The text being edited, or undefined while it is what the server holds.
   const [edited, setEdited] = useState<string | undefined>(undefined);
   const saved = capabilities.data ? factsText(capabilities.data) : "";
+  // Nothing to edit, and nothing safe to save, until what the server holds has loaded: saving then would wipe it.
+  const loaded = capabilities.data !== undefined;
+  const invalid = factsError(edited ?? saved);
   const save = useMutation({
     mutationFn: () => putCapabilities(partyId, parseFacts(edited ?? saved)),
     onSuccess: async () => {
@@ -63,10 +66,12 @@ export function RolesCard({ partyId }: { partyId: string }) {
             label="Capabilities"
             placeholder="e.g. age=34, seniority=5"
             w={400}
+            disabled={!loaded}
+            error={invalid}
             value={edited ?? saved}
             onChange={(e) => setEdited(e.currentTarget.value)}
           />
-          <Button type="submit" variant="default" loading={save.isPending}>
+          <Button type="submit" variant="default" loading={save.isPending} disabled={!loaded || invalid !== null}>
             Save
           </Button>
         </Group>
