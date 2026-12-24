@@ -49,10 +49,13 @@ const refund: ActionView = {
   reason: "It was late",
   status: "OPEN",
   start: "2026-01-02T11:00:00Z",
-  end: null,
-  initiator: null,
-  approvers: [],
-  possibleOutcomes: [],
+  end: "2026-01-03T09:00:00Z",
+  initiator: { partyId: "p-r-alice", partyName: "Alice Adams", when: "2026-01-02T11:00:00Z", reason: "Policy" },
+  approvers: [{ partyId: "p-dan", partyName: "Dan Boss", when: "2026-01-02T12:00:00Z", reason: null }],
+  possibleOutcomes: [
+    { description: "Refund paid", reason: null },
+    { description: "Refund refused", reason: null },
+  ],
   actualOutcomes: [
     { description: "Refund approved", reason: null },
     { description: "Customer told", reason: "by phone" },
@@ -78,7 +81,7 @@ const kase: CaseView = {
       end: null,
       terminator: null,
       communications: [
-        message("m1", "Where are my widgets?", bob, alice),
+        message("m1", "Where are my widgets?", bob, alice, { participants: [carol] }),
         message("m2", "They ship on Friday", alice, bob, {
           previous: "m1",
           dateSent: "2026-01-02T10:30:00Z",
@@ -100,6 +103,20 @@ const kase: CaseView = {
       end: null,
       terminator: null,
       communications: [message("b1", "I was charged twice", bob, alice)],
+    },
+    {
+      topicName: "returns",
+      briefDescription: "Sending one back",
+      open: false,
+      start: "2026-01-03T10:00:00Z",
+      end: "2026-01-03T12:00:00Z",
+      terminator: {
+        partyId: "p-r-bob",
+        partyName: "Bob Barker",
+        when: "2026-01-03T12:00:00Z",
+        reason: "Sorted by phone",
+      },
+      communications: [message("t1", "Can I return one?", bob, alice)],
     },
   ],
 };
@@ -177,7 +194,9 @@ describe("CasePage", () => {
     expect(screen.getByText("The widgets came late")).toBeInTheDocument();
     expect(screen.getByText("Raised by").parentElement).toHaveTextContent("Bob Barker");
     expect(screen.getByRole("link", { name: "Bob Barker" })).toHaveAttribute("href", "/parties/p-r-bob");
-    expect(screen.getByText("Managed by").parentElement).toHaveTextContent("Alice Adams");
+    expect(screen.getByText("Managed by").parentElement).toHaveTextContent(
+      "Alice Adams (Customer service representative)",
+    );
     expect(screen.getByText("Opened").parentElement).toHaveTextContent(new Date(kase.start).toLocaleString());
   });
 
@@ -190,6 +209,37 @@ describe("CasePage", () => {
     expect(within(node("Where are my widgets?")).getByText("They ship on Friday")).toBeInTheDocument();
     expect(within(node("They ship on Friday")).queryByText("Over to you, Carol")).not.toBeInTheDocument();
     expect(within(node("Where are my widgets?")).getByText("Over to you, Carol")).toBeInTheDocument();
+  });
+
+  it("shows each communication's addresses, role types, participants and which side started it", async () => {
+    renderPage();
+    const first = await waitFor(() => node("Where are my widgets?"));
+    const details = within(first).getByText(/r-bob@example\.org → r-alice@example\.org/);
+    expect(details).toHaveTextContent("Customer to Customer service representative");
+    expect(details).toHaveTextContent("with Carol Clark");
+    expect(details).toHaveTextContent("started by the customer side");
+    expect(
+      within(node("They ship on Friday")).getByText(/r-alice@example\.org → r-bob@example\.org/),
+    ).toHaveTextContent("started by a representative");
+  });
+
+  it("shows when an action ran, who started and approved it, and its possible outcomes", async () => {
+    renderPage();
+    const action = (await screen.findByText("Refund the shipping")).closest("[data-action]")! as HTMLElement;
+    expect(within(action).getByText(/Possible outcomes: Refund paid, Refund refused/)).toBeInTheDocument();
+    expect(within(action).getByText(/Started by Alice Adams/)).toHaveTextContent(
+      `Started by Alice Adams ${new Date("2026-01-02T11:00:00Z").toLocaleString()} (Policy)`,
+    );
+    expect(within(action).getByText(/Approved by/)).toHaveTextContent("Dan Boss");
+    expect(within(action).getByText(/^From /)).toHaveTextContent(
+      `From ${new Date("2026-01-02T11:00:00Z").toLocaleString()} to ${new Date("2026-01-03T09:00:00Z").toLocaleString()}`,
+    );
+  });
+
+  it("gives why an ended thread was ended", async () => {
+    renderPage();
+    await screen.findByText("Can I return one?");
+    expect(within(thread("returns")).getByText(/by Bob Barker/)).toHaveTextContent("Sorted by phone");
   });
 
   it("marks an escalation and gives its reason", async () => {

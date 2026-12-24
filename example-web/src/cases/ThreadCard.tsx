@@ -28,7 +28,9 @@ export function ThreadCard({ kase, thread }: { kase: CaseView; thread: ThreadVie
       <Text size="sm" c="dimmed" mb="sm">
         Started {when(thread.start)}
         {thread.end ? `, ended ${when(thread.end)}` : ""}
-        {thread.terminator ? ` by ${thread.terminator.partyName}` : ""}
+        {thread.terminator
+          ? ` by ${thread.terminator.partyName} ${when(thread.terminator.when)}${thread.terminator.reason ? ` (${thread.terminator.reason})` : ""}`
+          : ""}
       </Text>
       <ProblemAlert error={end.error} />
       <Stack gap="xs">

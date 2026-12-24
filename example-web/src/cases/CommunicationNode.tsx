@@ -1,6 +1,6 @@
 import { Badge, Box, Button, Group, Paper, Stack, Text } from "@mantine/core";
 import { useState } from "react";
-import type { ActionView, CaseView } from "../api/types";
+import type { ActionView, CaseView, SignatureView } from "../api/types";
 import { when, words } from "../lib/format";
 import { ActionForm } from "./ActionForm";
 import { OutcomeForm } from "./OutcomeForm";
@@ -10,6 +10,9 @@ import { RouteForm } from "./RouteForm";
 
 /** Which form is open under a communication: a reply, a routing, a new action, or an outcome of action n. */
 type Open = "reply" | "route" | "action" | number | null;
+
+/** A signature as "name when (reason)". */
+const signed = (s: SignatureView) => `${s.partyName} ${when(s.when)}${s.reason ? ` (${s.reason})` : ""}`;
 
 function Action({ action, onRecord }: { action: ActionView; onRecord?: () => void }) {
   return (
@@ -21,6 +24,24 @@ function Action({ action, onRecord }: { action: ActionView; onRecord?: () => voi
       {action.reason && (
         <Text size="sm" c="dimmed">
           {action.reason}
+        </Text>
+      )}
+      <Text size="sm" c="dimmed">
+        From {when(action.start)} to {action.end ? when(action.end) : "…"}
+      </Text>
+      {action.initiator && (
+        <Text size="sm" c="dimmed">
+          Started by {signed(action.initiator)}
+        </Text>
+      )}
+      {action.approvers.length > 0 && (
+        <Text size="sm" c="dimmed">
+          Approved by {action.approvers.map(signed).join(", ")}
+        </Text>
+      )}
+      {action.possibleOutcomes.length > 0 && (
+        <Text size="sm" c="dimmed">
+          Possible outcomes: {action.possibleOutcomes.map((o) => o.description).join(", ")}
         </Text>
       )}
       {action.actualOutcomes.map((o, i) => (
@@ -72,6 +93,11 @@ export function CommunicationNode({
             </Badge>
           )}
         </Group>
+        <Text size="sm" c="dimmed">
+          {c.from} → {c.to} · {c.supplier.type} to {c.client.type}
+          {c.participants.length > 0 ? ` · with ${c.participants.map((p) => p.partyName).join(", ")}` : ""}
+          {c.initiatedByCustomerSide ? " · started by the customer side" : " · started by a representative"}
+        </Text>
         {c.routing && <Text size="sm">Why: {c.routing.reason}</Text>}
         <Text>{c.content}</Text>
         {c.outcome && (

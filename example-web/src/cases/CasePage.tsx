@@ -66,7 +66,9 @@ export function CasePage() {
         <Fact label="Raised by">
           {party(k.raisedBy)} ({k.raisedBy.type})
         </Fact>
-        <Fact label="Managed by">{party(k.caseManager)}</Fact>
+        <Fact label="Managed by">
+          {party(k.caseManager)} ({k.caseManager.type})
+        </Fact>
         <Fact label="Opened">{when(k.start)}</Fact>
         {k.end && <Fact label="Closed on">{when(k.end)}</Fact>}
       </Card>
