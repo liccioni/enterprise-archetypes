@@ -14,13 +14,14 @@ Tick items off as they land, so this file shows where the project stands.
   (2026-12-22). Phase 11, roles and responsibilities (§5.8–5.9) through the Spring app, is complete and on
   `main` (2026-12-23, PR #27). Phase 12, addresses on Add a party, is complete and on
   `main` (2026-12-23, PR #37). Phase 13, the rule playground, is complete and on `main` (2026-12-23, PR #46). Phase 14, the back-office UI, is
-  built on the `back-office-ui` branch (2026-12-24)
-- **Released:** v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
+  merged (2026-12-24, PR #57) and released as v0.5.0. Phase 15, customer service cases, is built on the `crm-cases`
+  branch (2026-12-24)
+- **Released:** v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
   for the GitHub Actions
-- **Next:** Phases 15–19 (GitHub milestones: CRM, inventory, the rest of the order events,
+- **Next:** Phases 16–19 (GitHub milestones: inventory, the rest of the order events,
   quantity and money, and a second example app for kitchen operations), each shown through the Spring app. Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
   as it stood before release-please (`23005c3`), so `CHANGELOG.md`'s first compare link works
 - **Last updated:** 2026-12-24
@@ -410,6 +411,31 @@ Asked for by the user, who wanted a modern React-style UI in place of the demo p
       `page/demo-page.feature` checks the root, a client route and the missing legacy page
 - [x] To run: `./gradlew :example-spring:bootRun`, then http://localhost:8080; `npm run dev` in `example-web/` for
       live reload against `bootRun`. The screens are checked by hand in a browser
+
+## Phase 15: Customer service cases (2026-12-24)
+
+The first CRM showcase: customer service cases (§6.6–6.7) through the Spring app and the back office. Design:
+`docs/superpowers/specs/2026-12-24-crm-cases-design.md`; plan:
+`docs/superpowers/plans/2026-12-24-phase-15-crm-cases.md`; GitHub milestone "Phase 15: CRM showcase".
+
+- [x] API (app-level; nothing in `archetypes/` changed): `GET /api/cases` (optionally `?raisedBy=` a role id),
+      `GET /api/cases/{id}`, `POST /api/cases`, `POST /api/cases/{id}/threads`,
+      `POST /api/cases/{id}/threads/{topic}/communications` (replies, and routings between representatives, with an
+      escalation flag), `POST /api/cases/{id}/communications/{communicationId}/actions`,
+      `POST .../actions/{index}/outcomes`, `POST /api/cases/{id}/threads/{topic}/end` and
+      `POST /api/cases/{id}/close`; plus `GET /api/roles?type=` for the roles of a type. A message to a closed case
+      or a bad routing is a 409
+- [x] Back office: Customer service, a cases table with a new-case form, a case page (threads, replies, routing,
+      actions and outcomes, end thread, close case) and a Cases card on a party's page
+- [x] Demo data (`CustomerServiceRunner`): the CRM role types, Carol White (a second representative, with an email
+      and a phone), Alice's work phone, roles for Bob, Alice and Carol, and the case "Widgets arrived late" with a
+      reply from Alice and a pending action to check the despatch date
+- [x] Checked by `CaseApiTest`, the runner test, the web tests and the e2e journey
+      `journey/customer-service.feature`: Alice replies, routes the case to Carol as an escalation, Carol adds an
+      action and records its outcome, the thread ends, the case closes and a further message is a 409
+- Known gap: an action can't be closed from the app. The communication manager has no operation to change an
+      action's status, and the library stays as it is, so actions stay pending and only gain outcomes
+- Split out: customer profiles are GitHub issue #60
 
 ## The container image (2026-12-22)
 

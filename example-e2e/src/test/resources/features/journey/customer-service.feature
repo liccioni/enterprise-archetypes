@@ -22,6 +22,13 @@ Feature: Customer service cases, over the API
                       "uses": ["work"]}]}
       """
     Then the response status is 201
+    When I POST to "/api/parties" with:
+      """
+      {"id": "carol", "kind": "PERSON", "givenName": "Carol", "familyName": "White",
+       "addresses": [{"kind": "TELECOM", "countryCode": "44", "areaCode": "161", "number": "4960777",
+                      "uses": ["work"]}]}
+      """
+    Then the response status is 201
     When I POST to "/api/parties/bob/roles" with:
       """
       {"type": "Customer"}
@@ -32,6 +39,11 @@ Feature: Customer service cases, over the API
       {"type": "Customer service representative"}
       """
     And I remember the response JSON at "/id" as "alice as representative"
+    When I POST to "/api/parties/carol/roles" with:
+      """
+      {"type": "Customer service representative"}
+      """
+    And I remember the response JSON at "/id" as "carol as representative"
     When I POST to "/api/cases" with:
       """
       {"title": "Widgets arrived late", "briefDescription": "Bob's order of 12 widgets",
@@ -42,6 +54,7 @@ Feature: Customer service cases, over the API
       """
     Then the response status is 201
     And I remember the response JSON at "/id" as "case"
+    And I remember the response JSON at "/threads/0/communications/0/id" as "complaint"
 
   Scenario: The case is listed and read back
     When I GET "/api/cases"
@@ -67,3 +80,65 @@ Feature: Customer service cases, over the API
       | /threads/0/communications/0/initiatedByCustomerSide | true                     |
       | /threads/0/communications/0/client/partyName | Alice Smith                     |
       | /threads/0/communications/0/dateSent         | null                            |
+
+  Scenario: Alice routes the case to Carol, who acts, ends the thread, and closes the case
+    When I GET "/api/roles?type=Customer service representative"
+    Then the response status is 200
+    And the response JSON at "" has 2 items
+    When I POST to "/api/cases/<case>/threads/delivery/communications" with:
+      """
+      {"supplier": "<alice as representative>", "client": "<bob as customer>", "channel": "PHONE",
+       "content": "Sorry, I'll look into it.", "previous": "<complaint>"}
+      """
+    Then the response status is 200
+    And the response JSON at "/threads/0/communications" has 2 items
+    When I POST to "/api/cases/<case>/threads/delivery/communications" with:
+      """
+      {"supplier": "<alice as representative>", "client": "<carol as representative>", "channel": "PHONE",
+       "content": "Can you take this?",
+       "routing": {"reason": "needs a refund decision", "isEscalation": true}}
+      """
+    Then the response status is 200
+    And the response JSON has:
+      | /threads/0/communications/2/routing/reason       | needs a refund decision |
+      | /threads/0/communications/2/routing/isEscalation | true                    |
+    And I remember the response JSON at "/threads/0/communications/2/id" as "escalation"
+    When I POST to "/api/cases/<case>/communications/<escalation>/actions" with:
+      """
+      {"description": "Refund the delivery charge", "reason": "late delivery", "initiator": "carol"}
+      """
+    Then the response status is 200
+    And the response JSON has:
+      | /threads/0/communications/2/actions/0/description | Refund the delivery charge |
+      | /threads/0/communications/2/actions/0/status      | PENDING                    |
+    When I POST to "/api/cases/<case>/communications/<escalation>/actions/0/outcomes" with:
+      """
+      {"description": "Refunded"}
+      """
+    Then the response status is 200
+    And the response JSON has:
+      | /threads/0/communications/2/actions/0/actualOutcomes/1/description | Refunded |
+    When I POST to "/api/cases/<case>/threads/delivery/end" with:
+      """
+      {"terminator": "carol"}
+      """
+    Then the response status is 200
+    And the response JSON has:
+      | /threads/0/open                  | false       |
+      | /threads/0/terminator/partyName  | Carol White |
+    When I POST to "/api/cases/<case>/close" with:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the response JSON has:
+      | /open | false |
+    When I POST to "/api/cases/<case>/threads/delivery/communications" with:
+      """
+      {"supplier": "<alice as representative>", "client": "<bob as customer>", "channel": "PHONE",
+       "content": "One more thing."}
+      """
+    Then the response status is 409
+    When I GET "/api/cases/<case>"
+    Then the response status is 200
+    And the response JSON at "/threads/0/communications" has 3 items
