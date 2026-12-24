@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { PartyRow } from "../api/types";
 import { server } from "../test/server";
@@ -26,6 +26,11 @@ function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>;
 }
 
+function PartyStub() {
+  const navigate = useNavigate();
+  return <button onClick={() => void navigate(-1)}>back</button>;
+}
+
 function renderPage(list: PartyRow[] = rows) {
   server.use(http.get("/api/parties", () => HttpResponse.json(list)));
   render(
@@ -35,7 +40,7 @@ function renderPage(list: PartyRow[] = rows) {
           <Where />
           <Routes>
             <Route path="parties" element={<PartiesPage />} />
-            <Route path="parties/:id" element={<p>party page</p>} />
+            <Route path="parties/:id" element={<PartyStub />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>
@@ -44,6 +49,14 @@ function renderPage(list: PartyRow[] = rows) {
 }
 
 describe("PartiesPage", () => {
+  it("opens a party with one history entry when its name is clicked", async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole("link", { name: "Ada Lovelace" }));
+    await userEvent.click(await screen.findByRole("button", { name: "back" }));
+    // A second push (from the row as well as the link) would leave us on the party page after one step back.
+    expect(await screen.findByTestId("where")).toHaveTextContent(/^\/parties$/);
+  });
+
   it("lists name, kind, first address and roles", async () => {
     renderPage();
     const ada = (await screen.findByText("Ada Lovelace")).closest("tr")!;
