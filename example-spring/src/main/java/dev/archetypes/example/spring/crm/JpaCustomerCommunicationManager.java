@@ -18,6 +18,7 @@ import dev.archetypes.partyrelationship.PartyRole;
 import dev.archetypes.partyrelationship.PartyRoleIdentifier;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -180,6 +181,16 @@ public class JpaCustomerCommunicationManager implements CustomerCommunicationMan
         Objects.requireNonNull(role, "role");
         return cases.findByRaisedByOrderBySeq(role.identifier()).stream()
                 .map(JpaCustomerCommunicationManager::toCase)
+                .toList();
+    }
+
+    /** Every case, newest {@code start} first, then by identifier. */
+    @Transactional(readOnly = true)
+    public List<CustomerServiceCase> allCases() {
+        return cases.findAll().stream()
+                .map(JpaCustomerCommunicationManager::toCase)
+                .sorted(Comparator.comparing(CustomerServiceCase::start).reversed()
+                        .thenComparing(c -> c.id().identifier()))
                 .toList();
     }
 

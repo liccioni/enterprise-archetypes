@@ -68,6 +68,9 @@ class JpaCustomerCommunicationManagerTest {
     CustomerCommunicationManager jpaManager;
 
     @Autowired
+    JpaCustomerCommunicationManager jpaManagerImpl;
+
+    @Autowired
     TestEntityManager entityManager;
 
     private PartyManager parties;
@@ -124,6 +127,16 @@ class JpaCustomerCommunicationManagerTest {
     private static void assertRuleViolation(ThrowingCallable call) {
         assertThatThrownBy(call)
                 .isInstanceOfSatisfying(RuleViolationException.class, e -> assertThat(e.section()).isEqualTo("§6.6"));
+    }
+
+    @Test
+    void allCasesAreNewestFirst() {
+        CustomerServiceCase older = openDamageCase();
+        CustomerServiceCase newer = manager.openCase("Widgets arrived late", null, bob, carol, "low", "delivery",
+                "late", fromCustomerSide("c-2", bob, carol, T3, null));
+
+        assertThat(jpaManagerImpl.allCases()).extracting(CustomerServiceCase::id)
+                .containsExactly(newer.id(), older.id());
     }
 
     @Test

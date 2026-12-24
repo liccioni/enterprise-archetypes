@@ -4,6 +4,7 @@ import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartyManager;
 import dev.archetypes.party.PartySignature;
+import dev.archetypes.example.spring.partyrelationship.JpaPartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRoleIdentifier;
 import java.time.Instant;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -33,10 +35,22 @@ class RoleController {
 
     private final PartyManager parties;
     private final PartyRelationshipManager manager;
+    private final JpaPartyRelationshipManager roles;
 
-    RoleController(PartyManager parties, PartyRelationshipManager manager) {
+    RoleController(PartyManager parties, PartyRelationshipManager manager, JpaPartyRelationshipManager roles) {
         this.parties = parties;
         this.manager = manager;
+        this.roles = roles;
+    }
+
+    /** The roles of the type named, in the order assigned, each with the name of the party playing it. */
+    @GetMapping("/api/roles")
+    List<RoleSummaryView> rolesOfType(@RequestParam String type) {
+        return roles.rolesOfType(type).stream()
+                .map(role -> new RoleSummaryView(role.id().identifier(), role.type().name(),
+                        role.party().identifier(), parties.findPartyByPartyIdentifier(role.party())
+                                .orElseThrow().name()))
+                .toList();
     }
 
     @PostMapping("/api/relationships")

@@ -268,6 +268,13 @@ public class JpaPartyRelationshipManager implements PartyRelationshipManager {
         return roles.findByPartyIdOrderBySeq(party.identifier()).stream().map(PartyRelationshipMapper::toRole).toList();
     }
 
+    /** The roles of the named type, in the order assigned; none if no such type. */
+    @Transactional(readOnly = true)
+    public List<PartyRole> rolesOfType(String typeName) {
+        Objects.requireNonNull(typeName, "typeName");
+        return roles.findByTypeNameOrderBySeq(typeName).stream().map(PartyRelationshipMapper::toRole).toList();
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<PartyRelationship> relationshipsOf(PartyRoleIdentifier role) {

@@ -110,6 +110,40 @@ class RolesApiTest {
     }
 
     @Test
+    void rolesOfAType() throws Exception {
+        String bob = "bob-" + suffix;
+        assertThat(post("/api/parties", "{\"id\": \"%s\", \"kind\": \"PERSON\", \"givenName\": \"Bob\", \"familyName\": \"Jones\"}"
+                .formatted(bob))).hasStatus(HttpStatus.CREATED);
+        capabilities(34, 5);
+        assertThat(put("/api/parties/{id}/capabilities", "{\"age\": 40, \"seniority\": 5}", bob)).hasStatusOk();
+        String aliceRole = role(alice, employee);
+        String bobRole = role(bob, employee);
+        role(acme, employer);
+
+        assertThat(mvc.get().uri("/api/roles?type={type}", employee)).hasStatusOk().bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.length()").isEqualTo(2);
+            assertThat(json).extractingPath("$[0].id").isEqualTo(aliceRole);
+            assertThat(json).extractingPath("$[0].type").isEqualTo(employee);
+            assertThat(json).extractingPath("$[0].partyId").isEqualTo(alice);
+            assertThat(json).extractingPath("$[0].partyName").isEqualTo("Alice Smith");
+            assertThat(json).extractingPath("$[1].id").isEqualTo(bobRole);
+            assertThat(json).extractingPath("$[1].partyName").isEqualTo("Bob Jones");
+        });
+    }
+
+    @Test
+    void rolesOfAnUnknownTypeAreNone() {
+        assertThat(mvc.get().uri("/api/roles?type={type}", "Astronaut-" + suffix)).hasStatusOk().bodyJson()
+                .extractingPath("$.length()").isEqualTo(0);
+    }
+
+    @Test
+    void aTypeIsRequired() {
+        assertThat(mvc.get().uri("/api/roles")).hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
     void refusals() throws Exception {
         assertThat(post("/api/parties/{id}/roles", "{\"type\": \"%s\"}".formatted(employee), alice))
                 .hasStatus(HttpStatus.CONFLICT).bodyJson().extractingPath("$.detail")

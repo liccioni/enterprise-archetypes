@@ -11,4 +11,7 @@ interface PartyRoleRepository extends JpaRepository<PartyRoleEntity, String> {
     long lastSeq();
 
     List<PartyRoleEntity> findByPartyIdOrderBySeq(String partyId);
+
+    /** The roles of the named type, in the order assigned. */
+    List<PartyRoleEntity> findByTypeNameOrderBySeq(String typeName);
 }
