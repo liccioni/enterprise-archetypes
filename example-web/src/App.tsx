@@ -7,6 +7,8 @@ import { About } from "./components/About";
 import { Shell } from "./layout/Shell";
 import { PartiesPage } from "./parties/PartiesPage";
 import { PartyPage } from "./parties/PartyPage";
+import { ProductPage } from "./products/ProductPage";
+import { ProductsPage } from "./products/ProductsPage";
 
 /** A section's screen until its task fills it in. */
 function Placeholder({ title }: { title: string }) {
@@ -23,8 +25,8 @@ export default function App() {
           <Route index element={<Navigate to="/parties" replace />} />
           <Route path="parties" element={<PartiesPage />} />
           <Route path="parties/:id" element={<PartyPage />} />
-          <Route path="products" element={<Placeholder title="Products & prices" />} />
-          <Route path="products/:id" element={<Placeholder title="Product" />} />
+          <Route path="products" element={<ProductsPage />} />
+          <Route path="products/:id" element={<ProductPage />} />
           <Route path="orders" element={<Placeholder title="Orders" />} />
           <Route path="orders/:id" element={<Placeholder title="Order" />} />
           <Route path="rules" element={<Placeholder title="Rules" />} />
