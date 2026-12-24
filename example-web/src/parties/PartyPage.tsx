@@ -1,4 +1,6 @@
-import { Anchor, Badge, Card, Code, Group, Skeleton, Table, Text, Title } from "@mantine/core";
+import { Anchor, Badge, Button, Card, Code, Group, Modal, Skeleton, Table, Text, Title } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
+import { IconPlus } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../api/client";
@@ -6,6 +8,7 @@ import { getParty, partyOrders } from "../api/parties";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { when, words } from "../lib/format";
 import { formatMoney } from "../lib/money";
+import { NewOrderForm } from "../orders/NewOrderForm";
 import { AddressesCard } from "./AddressesCard";
 import { RolesCard } from "./RolesCard";
 
@@ -13,6 +16,7 @@ import { RolesCard } from "./RolesCard";
 export function PartyPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const [opened, { open, close }] = useDisclosure(false);
   const party = useQuery({ queryKey: ["party", id], queryFn: () => getParty(id) });
   const orders = useQuery({ queryKey: ["orders", { partyId: id }], queryFn: () => partyOrders(id) });
 
@@ -69,9 +73,12 @@ export function PartyPage() {
       <AddressesCard party={p} />
       <RolesCard partyId={p.id} />
       <Card withBorder>
-        <Title order={3} mb="sm">
-          Orders
-        </Title>
+        <Group justify="space-between" mb="sm">
+          <Title order={3}>Orders</Title>
+          <Button size="xs" leftSection={<IconPlus size={14} />} onClick={open}>
+            New order
+          </Button>
+        </Group>
         <ProblemAlert error={orders.error} />
         {orders.isPending && !orders.error ? (
           <Skeleton height={60} />
@@ -113,6 +120,9 @@ export function PartyPage() {
           </Table>
         )}
       </Card>
+      <Modal opened={opened} onClose={close} title="New order">
+        <NewOrderForm customerId={p.id} onDone={close} />
+      </Modal>
     </>
   );
 }
