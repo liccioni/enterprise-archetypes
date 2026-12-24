@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.7.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.6.0...v0.7.0) (2026-12-24)
+
+
+### Features
+
+* clean and light back office, overview page and rules fixes ([f78f1ce](https://github.com/liccioni/enterprise-archetypes/commit/f78f1ceb333c485ec53d1d28342c33741c71076d))
+* overview page with counts and recent cases ([3082d1a](https://github.com/liccioni/enterprise-archetypes/commit/3082d1a616ffc66b2aec61c8a1833b95f9a925c9))
+
+
+### Bug Fixes
+
+* keep the rules playground when leaving the Rules page ([e7a47fa](https://github.com/liccioni/enterprise-archetypes/commit/e7a47faffc376dccdd5d260ca3d8b5df5e54bfd8))
+* readable dark mode, blue badges and honest overview tiles ([8d54552](https://github.com/liccioni/enterprise-archetypes/commit/8d545521615c4353bc08968bf86a3fa106f26256))
+* show the rules evaluation result next to the Evaluate button ([a83d192](https://github.com/liccioni/enterprise-archetypes/commit/a83d192a989dddfd1ab7b68b1cb5f8922897d0ac))
+
 ## [0.6.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.5.0...v0.6.0) (2026-12-24)
 
 
