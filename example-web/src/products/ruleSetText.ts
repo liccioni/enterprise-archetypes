@@ -32,7 +32,11 @@ function infix(terms: RuleTerm[]): string {
   return stack.join(" ").replace(/^\((.*)\)$/, "$1");
 }
 
-/** A rule set as one line: each rule as `name: infix`, joined by "; ". */
+/** A rule set as one line: each rule as `name: infix`, then each override as `Override: rule is value — why`, joined by "; ". */
 export function ruleSetText(set: RuleSetJson): string {
-  return set.rules.map((rule) => `${rule.name}: ${infix(rule.terms)}`).join("; ");
+  const rules = set.rules.map((rule) => `${rule.name}: ${infix(rule.terms)}`);
+  const overrides = set.ruleOverrides.map(
+    (o) => `Override: ${o.ruleName} is ${o.override}${o.why ? ` \u2014 ${o.why}` : ""}`,
+  );
+  return [...rules, ...overrides].join("; ");
 }
