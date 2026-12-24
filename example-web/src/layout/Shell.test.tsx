@@ -1,0 +1,46 @@
+import { MantineProvider } from "@mantine/core";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { describe, expect, it } from "vitest";
+import { Shell } from "./Shell";
+
+function renderShell(path: string) {
+  render(
+    <MantineProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<Shell />}>
+            <Route path="*" element={<p>content</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </MantineProvider>,
+  );
+}
+
+describe("Shell", () => {
+  it("highlights the section the current path is under", () => {
+    renderShell("/orders/abc");
+    expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute("data-active", "true");
+    expect(screen.getByRole("link", { name: "Parties" })).not.toHaveAttribute("data-active");
+  });
+
+  it("opens and closes the navigation with the burger on a phone", async () => {
+    renderShell("/parties");
+    const burger = screen.getByLabelText("Toggle navigation");
+    expect(burger).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(burger);
+    expect(burger).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(burger);
+    expect(burger).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("closes the navigation when a link is clicked", async () => {
+    renderShell("/parties");
+    const burger = screen.getByLabelText("Toggle navigation");
+    await userEvent.click(burger);
+    await userEvent.click(screen.getByRole("link", { name: "Orders" }));
+    expect(burger).toHaveAttribute("aria-expanded", "false");
+  });
+});
