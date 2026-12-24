@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
-import type { Facts, OrderSummary, PartyView, RoleView } from "../api/types";
+import type { CaseSummary, Facts, OrderSummary, PartyView, RoleView } from "../api/types";
 import { server } from "../test/server";
 import { PartyPage } from "./PartyPage";
 
@@ -41,6 +41,7 @@ interface Setup {
   roles?: RoleView[];
   orders?: OrderSummary[];
   facts?: Facts;
+  cases?: Record<string, CaseSummary[]>;
 }
 
 function renderPage(setup: Setup = {}) {
@@ -63,6 +64,9 @@ function renderPage(setup: Setup = {}) {
       }),
     ),
     http.get("/api/orders", () => HttpResponse.json(setup.orders ?? [order])),
+    http.get("/api/cases", ({ request }) =>
+      HttpResponse.json(setup.cases?.[new URL(request.url).searchParams.get("raisedBy") ?? ""] ?? []),
+    ),
     http.post("/api/parties/p1/addresses", async ({ request }) => {
       seen.address = await request.json();
       current = {
@@ -204,11 +208,47 @@ describe("PartyPage", () => {
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Customer" })).toHaveValue("Ada Lovelace"));
   });
 
+  it("lists the cases raised by each of the party's customer-side roles", async () => {
+    const customer: RoleView = { id: "r-cust", party: "p1", type: "Customer", responsibilities: [], relationships: [] };
+    const agent: RoleView = { ...customer, id: "r-agent", type: "Customer agent" };
+    const ref = (id: string, type: string, partyName: string) => ({ id, type, partyId: `p-${id}`, partyName });
+    const alice = ref("r-alice", "Customer service representative", "Alice Adams");
+    const summary = (id: string, title: string, raisedBy: ReturnType<typeof ref>, open: boolean): CaseSummary => ({
+      id,
+      title,
+      priority: "high",
+      raisedBy,
+      caseManager: alice,
+      open,
+      start: "2026-01-02T10:00:00Z",
+      threads: 1,
+    });
+    renderPage({
+      roles: [employee, customer, agent],
+      cases: {
+        "r-cust": [summary("c1", "Late widgets", ref("r-cust", "Customer", "Ada Lovelace"), true)],
+        "r-agent": [summary("c2", "Wrong colour", ref("r-agent", "Customer agent", "Ada Lovelace"), false)],
+        r1: [summary("c3", "Not a customer case", ref("r1", "Employee", "Ada Lovelace"), true)],
+      },
+    });
+    const link = await screen.findByRole("link", { name: "Late widgets" });
+    expect(link).toHaveAttribute("href", "/cases/c1");
+    const row = link.closest("tr")!;
+    expect(within(row).getByText("Customer")).toBeInTheDocument();
+    expect(within(row).getByText("Alice Adams")).toBeInTheDocument();
+    expect(within(row).getByText("Open")).toBeInTheDocument();
+    const other = (await screen.findByRole("link", { name: "Wrong colour" })).closest("tr")!;
+    expect(within(other).getByText("Customer agent")).toBeInTheDocument();
+    expect(within(other).getByText("Closed")).toBeInTheDocument();
+    expect(screen.queryByText("Not a customer case")).not.toBeInTheDocument();
+  });
+
   it("has an empty state for addresses, roles and orders", async () => {
     renderPage({ party: { ...party, addresses: [], registeredIdentifiers: [] }, roles: [], orders: [] });
     expect(await screen.findByText(/An order needs a postal address/)).toBeInTheDocument();
     expect(await screen.findByText("Plays no roles.")).toBeInTheDocument();
     expect(await screen.findByText("No orders with this party.")).toBeInTheDocument();
+    expect(await screen.findByText("Raised no cases.")).toBeInTheDocument();
   });
 
   it("says when there is no such party", async () => {
