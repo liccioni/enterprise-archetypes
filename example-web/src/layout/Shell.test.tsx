@@ -26,6 +26,11 @@ describe("Shell", () => {
     expect(screen.getByRole("link", { name: "Parties" })).not.toHaveAttribute("data-active");
   });
 
+  it("has a Customer service section, highlighted under /cases", () => {
+    renderShell("/cases/x");
+    expect(screen.getByRole("link", { name: "Customer service" })).toHaveAttribute("data-active", "true");
+  });
+
   it("opens and closes the navigation with the burger on a phone", async () => {
     renderShell("/parties");
     const burger = screen.getByLabelText("Toggle navigation");

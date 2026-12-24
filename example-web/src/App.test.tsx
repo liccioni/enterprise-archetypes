@@ -21,7 +21,7 @@ function renderAt(path: string) {
 describe("App", () => {
   it("shows the sections in the sidebar and opens on Parties", () => {
     renderAt("/");
-    for (const name of ["Parties", "Products & prices", "Orders", "Rules"]) {
+    for (const name of ["Parties", "Products & prices", "Orders", "Customer service", "Rules"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
     expect(screen.getByRole("heading", { name: "Parties" })).toBeInTheDocument();
