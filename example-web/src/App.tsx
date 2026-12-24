@@ -5,6 +5,8 @@ import { Notifications } from "@mantine/notifications";
 import { Navigate, Route, Routes } from "react-router";
 import { About } from "./components/About";
 import { Shell } from "./layout/Shell";
+import { CasePage } from "./cases/CasePage";
+import { CasesPage } from "./cases/CasesPage";
 import { PartiesPage } from "./parties/PartiesPage";
 import { PartyPage } from "./parties/PartyPage";
 import { OrderPage } from "./orders/OrderPage";
@@ -27,6 +29,8 @@ export default function App() {
           <Route path="products/:id" element={<ProductPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="orders/:id" element={<OrderPage />} />
+          <Route path="cases" element={<CasesPage />} />
+          <Route path="cases/:id" element={<CasePage />} />
           <Route path="rules" element={<RulesPage />} />
         </Route>
       </Routes>

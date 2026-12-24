@@ -8,6 +8,7 @@ const sections = [
   { to: "/parties", label: "Parties" },
   { to: "/products", label: "Products & prices" },
   { to: "/orders", label: "Orders" },
+  { to: "/cases", label: "Customer service" },
   { to: "/rules", label: "Rules" },
 ];
 

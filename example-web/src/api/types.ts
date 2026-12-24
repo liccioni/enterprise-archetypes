@@ -287,3 +287,137 @@ export interface NewRuleText {
 
 /** Facts as `PUT /api/parties/{id}/capabilities` and the assessment take them: a name to number, boolean or ISO date. */
 export type Facts = Record<string, number | boolean | string>;
+
+// ---- customer service cases (CaseView.java, CaseSummaryView.java, New*.java) ----
+
+export type Channel = "EMAIL" | "PHONE" | "POSTAL";
+
+/** A role with the party playing it. */
+export interface RoleRef {
+  id: string;
+  type: string;
+  partyId: string;
+  partyName: string;
+}
+
+/** `GET /api/roles?type=` */
+export type RoleSummary = RoleRef;
+
+export interface CaseSummary {
+  id: string;
+  title: string;
+  priority: string;
+  raisedBy: RoleRef;
+  caseManager: RoleRef;
+  open: boolean;
+  start: string;
+  threads: number;
+}
+
+export interface SignatureView {
+  partyId: string;
+  partyName: string;
+  when: string;
+  reason: string | null;
+}
+
+export interface OutcomeView {
+  description: string;
+  reason: string | null;
+}
+
+export interface ActionView {
+  description: string;
+  reason: string | null;
+  status: "PENDING" | "OPEN" | "CLOSED";
+  start: string;
+  end: string | null;
+  initiator: SignatureView | null;
+  approvers: SignatureView[];
+  possibleOutcomes: OutcomeView[];
+  actualOutcomes: OutcomeView[];
+}
+
+/** Exactly one of `dateSent` (a representative started it) and `dateReceived` (the customer side did) is set. */
+export interface CommunicationView {
+  id: string;
+  supplier: RoleRef;
+  client: RoleRef;
+  participants: RoleRef[];
+  from: string;
+  to: string;
+  dateSent: string | null;
+  dateReceived: string | null;
+  initiatedByCustomerSide: boolean;
+  content: string;
+  outcome: string | null;
+  previous: string | null;
+  routing: { reason: string; isEscalation: boolean } | null;
+  actions: ActionView[];
+}
+
+export interface ThreadView {
+  topicName: string;
+  briefDescription: string;
+  open: boolean;
+  start: string;
+  end: string | null;
+  terminator: SignatureView | null;
+  communications: CommunicationView[];
+}
+
+export interface CaseView {
+  id: string;
+  title: string;
+  briefDescription: string;
+  priority: string;
+  raisedBy: RoleRef;
+  caseManager: RoleRef;
+  open: boolean;
+  start: string;
+  end: string | null;
+  threads: ThreadView[];
+}
+
+export interface NewCommunication {
+  supplier: string;
+  client: string;
+  participants?: string[];
+  channel: Channel;
+  content: string;
+  outcome?: string;
+  previous?: string;
+  routing?: { reason: string; isEscalation: boolean };
+}
+
+export interface NewCase {
+  title: string;
+  briefDescription: string;
+  raisedBy: string;
+  caseManager: string;
+  priority: string;
+  topicName: string;
+  topicDescription: string;
+  first: NewCommunication;
+}
+
+export interface NewThread {
+  topicName: string;
+  briefDescription: string;
+  first: NewCommunication;
+}
+
+export interface NewAction {
+  description: string;
+  reason?: string;
+  initiator?: string;
+}
+
+export interface NewOutcome {
+  description: string;
+  reason?: string;
+}
+
+export interface NewThreadEnd {
+  terminator?: string;
+}

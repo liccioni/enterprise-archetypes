@@ -59,6 +59,9 @@ class JpaPartyRelationshipManagerTest {
     PartyRelationshipManager relationships;
 
     @Autowired
+    JpaPartyRelationshipManager jpaRelationships;
+
+    @Autowired
     TestEntityManager entityManager;
 
     private final Organization acme = Organization.of(new PartyIdentifier("acme"), OrganizationName.of("Acme Ltd"));
@@ -105,6 +108,26 @@ class JpaPartyRelationshipManagerTest {
         assertSameFields(relationships.rolesOf(acme.id()), List.of(client, employer));
         assertSameFields(relationships.relationshipsOf(supplier.id()), List.of(first, second));
         assertThat(relationships.relationshipsOf(supplier.id())).containsExactly(first, second);
+    }
+
+    @Test
+    void rolesOfTypeListsInAssignmentOrder() {
+        Person bob = Person.of(new PartyIdentifier("bob"), PersonName.of("Bob", "Jones"));
+        parties.addParty(bob);
+        PartyRole first = relationships.assignRole(alice.id(), EMPLOYEE);
+        relationships.assignRole(acme.id(), EMPLOYER);
+        PartyRole second = relationships.assignRole(bob.id(), EMPLOYEE);
+        flushAndClear();
+
+        assertThat(jpaRelationships.rolesOfType("Employee")).containsExactly(first, second);
+    }
+
+    @Test
+    void rolesOfAnUnknownTypeIsEmpty() {
+        relationships.assignRole(alice.id(), EMPLOYEE);
+        flushAndClear();
+
+        assertThat(jpaRelationships.rolesOfType("Astronaut")).isEmpty();
     }
 
     @Test

@@ -1,5 +1,6 @@
 package dev.archetypes.example.spring.web;
 
+import dev.archetypes.party.Address;
 import dev.archetypes.party.AddressProperties;
 import dev.archetypes.party.EmailAddress;
 import dev.archetypes.party.GeographicAddress;
@@ -25,7 +26,13 @@ public record AddressView(String kind, String text, List<String> uses, Instant v
             case EmailAddress a -> "EMAIL";
             case WebPageAddress a -> "WEB_PAGE";
         };
-        String text = switch (address) {
+        return new AddressView(kind, text(address), properties.uses().stream().sorted().toList(),
+                address.validity().validFrom(), address.validity().validTo());
+    }
+
+    /** The address as one readable line: its view's {@code text}, and a communication's {@code from} or {@code to}. */
+    static String text(Address address) {
+        return switch (address) {
             case GeographicAddress a -> join(", ", Stream.concat(a.addressLines().stream(),
                     Stream.of(a.city(), a.regionOrState(), a.zipOrPostCode(), a.country().alpha2Code())));
             case TelecomAddress a -> join(" ", Stream.of(a.countryCode() == null ? null : "+" + a.countryCode(),
@@ -34,8 +41,6 @@ public record AddressView(String kind, String text, List<String> uses, Instant v
             case EmailAddress a -> a.emailAddress();
             case WebPageAddress a -> a.url();
         };
-        return new AddressView(kind, text, properties.uses().stream().sorted().toList(),
-                address.validity().validFrom(), address.validity().validTo());
     }
 
     private static String join(String separator, Stream<String> parts) {

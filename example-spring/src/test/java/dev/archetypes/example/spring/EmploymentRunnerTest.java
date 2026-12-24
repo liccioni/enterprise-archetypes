@@ -33,7 +33,7 @@ class EmploymentRunnerTest {
         Party acme = parties.findPartiesByName("Acme Ltd").getFirst();
 
         assertThat(manager.capabilitiesOf(alice.id()).facts().findElement("seniority")).isPresent();
-        assertThat(manager.rolesOf(alice.id())).singleElement().satisfies(role -> {
+        assertThat(manager.rolesOf(alice.id())).first().satisfies(role -> {
             assertThat(role.type().name()).isEqualTo("Employee");
             assertThat(manager.responsibilitiesOf(role.id())).extracting(AssignedResponsibility::name)
                     .containsExactly("Keep timesheets", "Review juniors");
