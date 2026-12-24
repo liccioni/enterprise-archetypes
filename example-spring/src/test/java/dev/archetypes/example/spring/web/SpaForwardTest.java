@@ -7,9 +7,14 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.web.servlet.handler.SimpleUrlHandlerMapping;
+import org.springframework.web.servlet.resource.CachingResourceResolver;
+import org.springframework.web.servlet.resource.ResourceHttpRequestHandler;
 
 /**
  * The back office (Phase 14) routes on the client: a path such as {@code /orders/123} has no file behind it, so the
@@ -21,6 +26,10 @@ class SpaForwardTest {
 
     @LocalServerPort
     int port;
+
+    @Autowired
+    @Qualifier("resourceHandlerMapping")
+    SimpleUrlHandlerMapping resources;
 
     private HttpResponse<String> get(String path) throws Exception {
         try (HttpClient client = HttpClient.newHttpClient()) {
@@ -64,5 +73,12 @@ class SpaForwardTest {
     @Test
     void aMissingFileIs404() throws Exception {
         assertThat(get("/assets/missing.js").statusCode()).isEqualTo(404);
+    }
+
+    /** Every client route resolves to index.html; a cache keyed by path would grow by one entry per distinct route. */
+    @Test
+    void theFallbackIsNotBehindACache() {
+        ResourceHttpRequestHandler handler = (ResourceHttpRequestHandler) resources.getUrlMap().get("/**");
+        assertThat(handler.getResourceResolvers()).noneMatch(CachingResourceResolver.class::isInstance);
     }
 }
