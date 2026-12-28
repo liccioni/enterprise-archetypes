@@ -7,24 +7,22 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 7 (Extras) is complete. Phases 0–6 and every extra, 7a–7x, are done and on `main`
-  (7a–7c 2026-12-21; 7d–7x 2026-12-22). 7y closed Phase 7's open follow-ups (2026-12-22). Phase 8, a demo page for
-  the Spring app, is on `main` (2026-12-22). Phase 9, end-to-end Cucumber scenarios over the API and database, is
-  complete and on `main` (2026-12-22). Phase 10, the order flow on the demo page, is complete and on `main`
-  (2026-12-22). Phase 11, roles and responsibilities (§5.8–5.9) through the Spring app, is complete and on
-  `main` (2026-12-23, PR #27). Phase 12, addresses on Add a party, is complete and on
-  `main` (2026-12-23, PR #37). Phase 13, the rule playground, is complete and on `main` (2026-12-23, PR #46). Phase 14, the back-office UI, is
-  merged (2026-12-24, PR #57) and released as v0.5.0. Phase 15, customer service cases, is built on the `crm-cases`
-  branch (2026-12-24)
-- **Released:** v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
+- **Current phase:** 16b (service inventory, #72) is next. Phases 0–16 and every extra are done and on `main`:
+  Phases 0–6 and extras 7a–7y (2026-12-21/22), the demo page (8), end-to-end Cucumber (9) and the order flow
+  (10) on 2026-12-22, roles and responsibilities (11, PR #27), addresses (12, PR #37) and the rule playground (13,
+  PR #46) on 2026-12-23, the back-office UI (14, PR #57) and customer service cases (15, PR #67) on 2026-12-24,
+  the clean-and-light refresh with the Overview page (PR #69, 2026-12-24) and goods inventory (16, PR #74,
+  2026-12-28)
+- **Released:** v0.8.0 (2026-12-28, Phase 16); v0.7.0 (2026-12-24, the refresh and Overview); v0.6.0 (2026-12-24, Phase 15); v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
   for the GitHub Actions
-- **Next:** Phases 16–19 (GitHub milestones: inventory, the rest of the order events,
-  quantity and money, and a second example app for kitchen operations), each shown through the Spring app. Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
+- **Next:** Phases 16b–19 (GitHub milestones: service inventory, the rest of the order events,
+  quantity and money, and a second example app for kitchen operations), each shown through the Spring app. Open
+  issues outside the phases: #73 (Phase 16 follow-ups), #59 (the 404 route and product search beyond names) and #60 (customer profiles). Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
   as it stood before release-please (`23005c3`), so `CHANGELOG.md`'s first compare link works
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-28
 
 ## Ground rules for agents
 
@@ -436,6 +434,23 @@ The first CRM showcase: customer service cases (§6.6–6.7) through the Spring 
 - Known gap: an action can't be closed from the app. The communication manager has no operation to change an
       action's status, and the library stays as it is, so actions stay pending and only gain outcomes
 - Split out: customer profiles are GitHub issue #60
+
+## Clean-and-light refresh (2026-12-24)
+
+A restyle of the back office to the "clean and light" look chosen from three mockups, an Overview home page and
+two Rules page fixes from #59. Front end only. Design: `docs/superpowers/specs/2026-12-24-clean-light-refresh-design.md`;
+plan: `docs/superpowers/plans/2026-12-24-clean-light-refresh.md`; PR #69, released as v0.7.0.
+
+- [x] Theme (`example-web/src/theme.ts`): near-black primary actions, hairline borders, 8px radii; links, plain
+      badges and switches stay blue; filled buttons and checkboxes take Mantine's scheme-aware contrast colour so
+      dark mode stays readable
+- [x] Shell: an off-white sidebar with an icon for each section and a white active pill, and content centred in a
+      width-limited `Container`; a shared `PageHeader` (title, badges, subtitle, actions) on every page
+- [x] Overview at `/` (it replaces the redirect to Parties): Parties, Open orders, Open cases and Rule sets tiles
+      from the existing list endpoints (a failed list shows "–") and the five newest cases
+- [x] Rules: Evaluate's result or error shows beside the Evaluate button, and the rule set being built survives
+      leaving `/rules` (`PlaygroundProvider` above the routes)
+- Still open in #59: a catch-all 404 route, and product search by more than the name
 
 ## Phase 16: Goods inventory (2026-12-28)
 
