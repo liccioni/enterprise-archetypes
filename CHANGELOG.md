@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/liccioni/enterprise-archetypes/compare/v0.12.0...v0.12.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* Phase 16b/17 follow-ups — amendments, history, slots and the waiting list ([edf191b](https://github.com/liccioni/enterprise-archetypes/commit/edf191b6179f7df9c2cc40bbf3a0252cdd3747c8))
+
 ## [0.12.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.11.0...v0.12.0) (2026-12-28)
 
 
