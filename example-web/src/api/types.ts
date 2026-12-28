@@ -161,6 +161,8 @@ export interface PriceView {
   validFrom: string | null;
   validTo: string | null;
   preconditions: RuleSetJson | null;
+  /** For a product sold by measure, what one preferred unit costs at this price, e.g. "£3.00 per m". */
+  perUnit?: string | null;
 }
 
 export interface ProductView {
@@ -168,6 +170,73 @@ export interface ProductView {
   name: string;
   description: string | null;
   prices: PriceView[];
+  /** How the product is sold by measure (Phase 18b); null or absent for one counted in items. */
+  measure?: MeasureView | null;
+}
+
+// ---- units (Phase 18b) ----
+
+/** A unit: the reference that names it, the library's name and symbol (display), definition and system. */
+export interface UnitView {
+  symbol: string;
+  name: string;
+  display: string;
+  definition: string | null;
+  system: string | null;
+}
+
+export interface NewUnit {
+  name: string;
+  symbol: string;
+  definition?: string;
+}
+
+export interface ConversionView {
+  source: UnitView;
+  target: UnitView;
+  factor: string;
+}
+
+export interface NewConversion {
+  source: string;
+  target: string;
+  factor: string;
+}
+
+export interface QuantityView {
+  amount: string;
+  unit: string;
+}
+
+export interface ConvertedView {
+  quantity: QuantityView;
+  converted: QuantityView;
+  factor: string;
+}
+
+export interface RoundedView {
+  amount: string;
+  strategy: string;
+  rounded: string;
+}
+
+export interface CostPerUnitView {
+  cost: MoneyView;
+  unit: UnitView;
+  text: string;
+}
+
+export interface MeasureView {
+  preferred: UnitView;
+  possible: UnitView[];
+}
+
+export interface MeasuredQuoteView {
+  quantity: QuantityView;
+  inPreferred: QuantityView;
+  price: PriceView;
+  cost: MoneyView;
+  costPerUnit: string;
 }
 
 // ---- orders ----

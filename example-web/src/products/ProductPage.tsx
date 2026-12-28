@@ -10,13 +10,16 @@ import { formatMoney } from "../lib/money";
 import { ruleSetText } from "./ruleSetText";
 import { PageHeader } from "../layout/PageHeader";
 import { InventoryCard } from "./InventoryCard";
+import { MeasuredQuoteCard } from "./MeasuredQuoteCard";
 
 function PriceTable({ prices, label }: { prices: PriceView[]; label: string }) {
+  const measured = prices.some((p) => p.perUnit);
   return (
     <Table aria-label={label}>
       <Table.Thead>
         <Table.Tr>
           <Table.Th>Price</Table.Th>
+          {measured && <Table.Th>Per unit</Table.Th>}
           <Table.Th>Valid from</Table.Th>
           <Table.Th>Valid to</Table.Th>
           <Table.Th>Applies when</Table.Th>
@@ -26,6 +29,7 @@ function PriceTable({ prices, label }: { prices: PriceView[]; label: string }) {
         {prices.map((p, i) => (
           <Table.Tr key={i}>
             <Table.Td>{formatMoney(p.amount)}</Table.Td>
+            {measured && <Table.Td>{p.perUnit ?? "—"}</Table.Td>}
             <Table.Td>{when(p.validFrom)}</Table.Td>
             <Table.Td>{when(p.validTo)}</Table.Td>
             <Table.Td>{p.preconditions ? ruleSetText(p.preconditions) : "for everyone"}</Table.Td>
@@ -94,6 +98,12 @@ export function ProductPage() {
           </>
         }
       />
+      {p.measure && (
+        <Text>
+          Sold by {p.measure.preferred.symbol}
+          {p.measure.possible.length > 0 && `, also in ${p.measure.possible.map((u) => u.symbol).join(", ")}`}
+        </Text>
+      )}
       <Title order={3}>Every price</Title>
       <PriceTable prices={p.prices} label="Prices" />
       <Title order={3}>Quote</Title>
@@ -101,6 +111,7 @@ export function ProductPage() {
         The prices whose rules allow this quantity today, cheapest first.
       </Text>
       <Quote id={p.id} />
+      {p.measure && <MeasuredQuoteCard productId={p.id} measure={p.measure} />}
       <InventoryCard productId={p.id} />
     </Stack>
   );

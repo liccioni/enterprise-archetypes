@@ -7,6 +7,7 @@ import {
   IconListCheck,
   IconMoon,
   IconReceipt,
+  IconRuler,
   IconSun,
   IconTag,
   IconUsers,
@@ -23,6 +24,7 @@ const sections = [
   { to: "/cases", label: "Customer service", icon: IconHeadset },
   { to: "/rules", label: "Rules", icon: IconListCheck },
   { to: "/exchange-rates", label: "Exchange rates", icon: IconArrowsExchange },
+  { to: "/units", label: "Units", icon: IconRuler },
 ];
 
 const isActive = (pathname: string, to: string) =>

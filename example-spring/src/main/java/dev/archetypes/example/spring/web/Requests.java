@@ -4,6 +4,7 @@ import dev.archetypes.example.spring.money.CurrencyRegistry;
 import dev.archetypes.money.Currency;
 import dev.archetypes.rule.RuleParser;
 import dev.archetypes.rule.RuleSet;
+import java.math.BigDecimal;
 import java.util.NoSuchElementException;
 
 /** Checks shared by the request records: what a client got wrong is an {@link IllegalArgumentException}, a 400. */
@@ -24,6 +25,21 @@ final class Requests {
             throw new IllegalArgumentException("A topic can't contain / ; or \\: " + topicName);
         }
         return topicName;
+    }
+
+    /** The most digits, and the largest scale either way, a number from a request may have (Phase 18b). */
+    static final int MAX_DIGITS = 38;
+
+    /**
+     * {@code value}, if it is small enough to work with: a number like {@code 1E+999999999} would take the server's
+     * memory to write out or round, so it is the client's mistake.
+     */
+    static BigDecimal decimal(BigDecimal value, String field) {
+        if (value != null && (value.precision() > MAX_DIGITS || Math.abs(value.scale()) > MAX_DIGITS)) {
+            throw new IllegalArgumentException(field + " has more than " + MAX_DIGITS
+                    + " digits, or more than that many places either side of the point");
+        }
+        return value;
     }
 
     /** The registered currency with that code; a code the app doesn't know is the client's mistake. */

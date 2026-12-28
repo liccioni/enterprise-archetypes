@@ -35,10 +35,10 @@ const product: ProductView = { id: "WIDGET-1", name: "Widget", description: "A w
 
 let requested: string[] = [];
 
-function renderPage() {
+function renderPage(shown: ProductView = product) {
   requested = [];
   server.use(
-    http.get("/api/products/WIDGET-1", () => HttpResponse.json(product)),
+    http.get("/api/products/WIDGET-1", () => HttpResponse.json(shown)),
     http.get("/api/products/WIDGET-1/stock", () =>
       HttpResponse.json({
         tracked: true,
@@ -118,5 +118,27 @@ describe("ProductPage", () => {
     await userEvent.clear(input);
     await userEvent.type(input, "99");
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("The rule needs the fact isMember"));
+  });
+
+  it("shows a product sold by measure with its prices per unit and a quote by measure", async () => {
+    const unit = (symbol: string, name: string) => ({ symbol, name, display: symbol, definition: null, system: null });
+    const cable: ProductView = {
+      id: "WIDGET-1",
+      name: "Speaker cable",
+      description: null,
+      prices: [{ ...standard, amount: money("3"), perUnit: "£3.00 per m" }],
+      measure: { preferred: unit("m", "meter"), possible: [unit("cm", "centimetre"), unit("ft", "foot")] },
+    };
+    renderPage(cable);
+    expect(await screen.findByText("Sold by m, also in cm, ft")).toBeInTheDocument();
+    expect(screen.getByText("£3.00 per m")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Quote by measure" })).toBeInTheDocument();
+  });
+
+  it("has no quote by measure for a product counted in items", async () => {
+    renderPage();
+    await screen.findByText("Every price");
+    expect(screen.queryByRole("region", { name: "Quote by measure" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sold by/)).not.toBeInTheDocument();
   });
 });

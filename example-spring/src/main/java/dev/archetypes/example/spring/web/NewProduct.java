@@ -16,7 +16,10 @@ import java.util.List;
  * A product type to list (§7.6) with its prices (§7.22). A price may hold only under a rule, written the usual way
  * round, e.g. {@code quantityOrdered >= 10} (§12.16); a quote supplies {@code quantityOrdered}.
  */
-record NewProduct(String id, String name, String description, List<NewPrice> prices) {
+record NewProduct(String id, String name, String description, List<NewPrice> prices, NewMeasure measure) {
+
+    /** How a product is sold by measure (§7.24): its preferred unit and the others it may be sold in, by reference. */
+    record NewMeasure(String preferred, List<String> possible) {}
 
     record NewPrice(BigDecimal amount, String currency, Instant validFrom, Instant validTo, NewRule rule) {}
 

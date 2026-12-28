@@ -3,10 +3,19 @@ package dev.archetypes.example.spring.web;
 import dev.archetypes.common.Preconditions;
 import dev.archetypes.example.spring.money.CurrencyRegistry;
 import dev.archetypes.example.spring.product.JpaProductCatalog;
+import dev.archetypes.example.spring.product.ProductMeasures;
+import dev.archetypes.example.spring.quantity.JpaUnitConverter;
+import dev.archetypes.example.spring.quantity.UnitRegistry;
+import dev.archetypes.money.Money;
+import dev.archetypes.product.MeasuredProductInstance;
+import dev.archetypes.product.MeasuredProductType;
 import dev.archetypes.product.Price;
 import dev.archetypes.product.ProductCatalog;
 import dev.archetypes.product.ProductIdentifier;
+import dev.archetypes.product.ProductInstance;
 import dev.archetypes.product.ProductType;
+import dev.archetypes.quantity.Quantity;
+import dev.archetypes.quantity.Unit;
 import dev.archetypes.rule.RuleContext;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -41,11 +50,22 @@ class ProductController {
     private final ProductCatalog catalog;
     private final JpaProductCatalog allTypes;
     private final CurrencyRegistry currencies;
+    private final ProductMeasures measures;
+    private final UnitRegistry units;
+    private final JpaUnitConverter conversions;
 
-    ProductController(ProductCatalog catalog, JpaProductCatalog allTypes, CurrencyRegistry currencies) {
+    ProductController(ProductCatalog catalog, JpaProductCatalog allTypes, CurrencyRegistry currencies,
+            ProductMeasures measures, UnitRegistry units, JpaUnitConverter conversions) {
         this.catalog = catalog;
         this.allTypes = allTypes;
         this.currencies = currencies;
+        this.measures = measures;
+        this.units = units;
+        this.conversions = conversions;
+    }
+
+    private ProductView view(ProductType type) {
+        return ProductView.of(type, measures.of(type), units);
     }
 
     /** Lists a new product type under a catalog entry of the same identifier; a type already listed is a 409. */
@@ -56,10 +76,20 @@ class ProductController {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "product type " + type.id().identifier() + " is already listed");
         }
+        NewProduct.NewMeasure measure = request.measure();
+        Unit preferred = null;
+        List<Unit> others = List.of();
+        if (measure != null) { // every unit is resolved before anything is listed, so a bad one lists nothing
+            preferred = units.unit(Requests.required(measure.preferred(), "measure.preferred"));
+            others = measure.possible() == null ? List.of() : measure.possible().stream().map(units::unit).toList();
+        }
         catalog.addProductType(type);
+        if (preferred != null) {
+            measures.save(type, preferred, others);
+        }
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
                 .buildAndExpand(type.id().identifier()).toUri();
-        return ResponseEntity.created(location).body(ProductView.of(type));
+        return ResponseEntity.created(location).body(view(type));
     }
 
     /** Every type when no filter is given, otherwise types by exactly one of name, category or catalog entry. */
@@ -69,7 +99,7 @@ class ProductController {
             @RequestParam(required = false) String catalogIdentifier) {
         long filters = Stream.of(name, category, catalogIdentifier).filter(filter -> filter != null).count();
         if (filters == 0) {
-            return allTypes.allProductTypes().stream().map(ProductView::of).toList();
+            return allTypes.allProductTypes().stream().map(this::view).toList();
         }
         if (filters != 1) {
             throw new IllegalArgumentException("give exactly one of name, category or catalogIdentifier");
@@ -82,13 +112,50 @@ class ProductController {
         } else {
             found = catalog.findProductTypeByCatalogIdentifier(catalogIdentifier);
         }
-        return found.stream().map(ProductView::of).toList();
+        return found.stream().map(this::view).toList();
     }
 
     @GetMapping("/{id}")
     ProductView find(@PathVariable String id) {
-        return ProductView.of(type(id));
+        return view(type(id));
     }
+
+    /**
+     * What {@code amount} of {@code unit} costs (Phase 18b, §7.24): the quantity converted to the product's preferred
+     * unit along a stored conversion, at the cheapest price that applies at {@code at} (now if absent) to an order of
+     * one, as {@link #prices} chooses it.
+     */
+    @GetMapping("/{id}/measured-quote")
+    MeasuredQuoteView measuredQuote(@PathVariable String id, @RequestParam BigDecimal amount,
+            @RequestParam String unit, @RequestParam(required = false) String at) {
+        Requests.decimal(amount, "amount");
+        ProductType type = type(id);
+        MeasuredProductType measured = measures.of(type)
+                .orElseThrow(() -> new IllegalArgumentException("product type " + id + " isn't sold by measure"));
+        Quantity quantity = new Quantity(amount, units.unit(unit));
+        MeasuredProductInstance instance = new MeasuredProductInstance(measured,
+                new ProductInstance(null, type, List.of(), null), quantity);
+        Price price = applying(type, 1, at).stream().findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("no price of " + id + " applies then"));
+        Unit preferredUnit = measured.preferredMetric();
+        Quantity inPreferred;
+        Money cost;
+        try {
+            inPreferred = conversions.convert(quantity, preferredUnit);
+            cost = quantity.metric().equals(preferredUnit) ? measured.costPerUnit(price).costOf(quantity)
+                    : instance.cost(price, conversions.converter());
+        } catch (NoSuchElementException none) {
+            throw new IllegalArgumentException("no conversion from " + unit + " to " + units.referenceOf(preferredUnit),
+                    none);
+        }
+        return new MeasuredQuoteView(UnitController.QuantityView.of(quantity, units),
+                UnitController.QuantityView.of(inPreferred, units), ProductView.PriceView.of(price), MoneyView.of(cost),
+                UnitController.text(measured.costPerUnit(price), units));
+    }
+
+    /** A measured quote: the quantity asked for, it in the preferred unit, the price used, the cost and the rate. */
+    record MeasuredQuoteView(UnitController.QuantityView quantity, UnitController.QuantityView inPreferred,
+            ProductView.PriceView price, MoneyView cost, String costPerUnit) {}
 
     /**
      * The prices that apply when ordering {@code quantity} at {@code at} (now if absent), cheapest first: each price's
@@ -100,10 +167,14 @@ class ProductController {
         if (quantity < 1) {
             throw new IllegalArgumentException("quantity must be at least 1: " + quantity);
         }
+        return applying(type(id), quantity, at).stream().map(ProductView.PriceView::of).toList();
+    }
+
+    /** The prices of {@code type} that apply to an order of {@code quantity} at {@code at} (now if null), cheapest first. */
+    private static List<Price> applying(ProductType type, int quantity, String at) {
         Instant when = at == null ? Instant.now() : instant(at);
         RuleContext ordering = RuleContext.named("ordering " + quantity)
                 .withVariable(QUANTITY_ORDERED, BigDecimal.valueOf(quantity));
-        ProductType type = type(id);
         List<Price> prices;
         try {
             prices = type.pricesFor(ordering, when);
@@ -112,7 +183,7 @@ class ProductController {
             throw new IllegalArgumentException("can't quote: a price rule needs a fact a quote doesn't give ("
                     + e.getMessage() + "); a quote gives only " + QUANTITY_ORDERED, e);
         }
-        return prices.stream().map(ProductView.PriceView::of).toList();
+        return prices;
     }
 
     private ProductType type(String id) {
