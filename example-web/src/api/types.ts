@@ -197,6 +197,29 @@ export interface OrderView {
   total: MoneyView | null;
   amountPaid: MoneyView | null;
   balance: MoneyView | null;
+  /** What became of each stock-tracked product on a sales order; empty when none is tracked. */
+  stock: OrderStockView[];
+}
+
+/** One stock-tracked product on a sales order (Phase 16). */
+export interface OrderStockView {
+  product: string;
+  state: "RESERVED" | "WAITING" | "FULFILLED" | "CANCELLED";
+  serials: string[];
+  /** 1-based, among the requests waiting for the same product; null unless WAITING. */
+  waitingPosition: number | null;
+}
+
+/** A product's stock (`GET /api/products/{id}/stock`). */
+export interface StockView {
+  tracked: boolean;
+  available: number;
+  reserved: number;
+  onOrder: number;
+  needsRestock: boolean;
+  reorderLevel: number | null;
+  instances: { serial: string; status: "AVAILABLE" | "RESERVED" }[];
+  waitingList: { requestId: string; requester: string; number: number; received: string }[];
 }
 
 /** One row of `GET /api/orders`. */
@@ -212,6 +235,8 @@ export interface About {
   version: string;
   commit: string;
   startedAt: string;
+  /** How orders reach the stock: "direct" or "events". */
+  inventoryWiring: string;
 }
 
 // ---- requests ----
@@ -272,7 +297,7 @@ export interface NewOrder {
 }
 
 export interface NewOrderEvent {
-  type: "OPEN" | "DESPATCH" | "ACCEPT_PAYMENT" | "CLOSE" | "CANCEL";
+  type: "OPEN" | "DESPATCH" | "ACCEPT_PAYMENT" | "RECEIPT" | "CLOSE" | "CANCEL";
   despatchIdentifier?: string;
   lines?: { line: string; quantity: number }[];
   amount?: string;

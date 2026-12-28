@@ -39,6 +39,18 @@ function renderPage() {
   requested = [];
   server.use(
     http.get("/api/products/WIDGET-1", () => HttpResponse.json(product)),
+    http.get("/api/products/WIDGET-1/stock", () =>
+      HttpResponse.json({
+        tracked: true,
+        available: 20,
+        reserved: 0,
+        onOrder: 0,
+        needsRestock: false,
+        reorderLevel: null,
+        instances: [],
+        waitingList: [],
+      }),
+    ),
     http.get("/api/products/WIDGET-1/prices", ({ request }) => {
       const quantity = new URL(request.url).searchParams.get("quantity") ?? "";
       requested.push(quantity);
@@ -62,6 +74,11 @@ function renderPage() {
 }
 
 describe("ProductPage", () => {
+  it("shows the product's stock", async () => {
+    renderPage();
+    expect(await screen.findByText("Available 20 · Reserved 0 · On order 0")).toBeInTheDocument();
+  });
+
   it("lists every price with its period and rule text", async () => {
     renderPage();
     const prices = await screen.findByRole("table", { name: "Prices" });

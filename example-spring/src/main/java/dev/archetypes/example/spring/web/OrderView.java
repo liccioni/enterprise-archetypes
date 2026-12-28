@@ -1,5 +1,6 @@
 package dev.archetypes.example.spring.web;
 
+import dev.archetypes.example.spring.inventory.OrderStock;
 import dev.archetypes.order.Order;
 import dev.archetypes.order.OrderLine;
 import dev.archetypes.partyrelationship.PartySummary;
@@ -26,9 +27,14 @@ public record OrderView(
         List<LineView> lines,
         MoneyView total,
         MoneyView amountPaid,
-        MoneyView balance) {
+        MoneyView balance,
+        List<OrderStockView> stock) {
 
     static OrderView of(Order order) {
+        return of(order, List.of());
+    }
+
+    static OrderView of(Order order, List<OrderStock.ProductStock> stock) {
         Map<String, PartyRef> parties = new LinkedHashMap<>();
         order.parties().forEach((role, summary) -> parties.put(role.name(), PartyRef.of(summary)));
         boolean priced = !order.lines().isEmpty() || !order.charges().isEmpty();
@@ -37,7 +43,8 @@ public record OrderView(
                 order.lines().stream().map(line -> LineView.of(order, line)).toList(),
                 priced ? MoneyView.of(order.discountedTotal()) : null,
                 priced ? MoneyView.of(order.amountPaid()) : null,
-                priced ? MoneyView.of(order.balance()) : null);
+                priced ? MoneyView.of(order.balance()) : null,
+                stock.stream().map(OrderStockView::of).toList());
     }
 
     /** A party playing a role in the order: its identifier, if the summary has one, and its name. */
