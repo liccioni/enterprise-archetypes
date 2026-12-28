@@ -209,6 +209,8 @@ export interface HistoryEntry {
   summary: string;
   /** A despatch's, delivery's or invoice's identifier; null for other events. */
   identifier: string | null;
+  /** The lines a correction against this event can name; empty when it takes none. */
+  lines: string[];
 }
 
 export interface OrderView {
@@ -308,8 +310,11 @@ export interface OrderSummary {
   id: string;
   status: string;
   purchaser: PartyRef | null;
+  /** Before discounts, as on the order page. */
   total: MoneyView | null;
   dateCreated: string;
+  /** What the order comes to after discounts: what the lists show. */
+  discountedTotal: MoneyView | null;
 }
 
 export interface About {

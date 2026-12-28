@@ -3,7 +3,7 @@ import { useState } from "react";
 import { sendOrderEvent } from "../api/orders";
 import type { DiscountView, NewDiscount, NewOrderEvent, OrderView } from "../api/types";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { formatMoney } from "../lib/money";
+import { formatMoney, minorUnits } from "../lib/money";
 import { useOrderChange } from "./useOrderChange";
 
 type Labelled = { label: string; event: NewOrderEvent };
@@ -53,8 +53,8 @@ function AmountAction(props: {
 
 /**
  * The money events (§9.17, §9.20) past taking payment: discounts, invoices, and payments and refunds on whichever side
- * the order is. Only what the library allows for the order's status is offered: everything while it is open, and once
- * it is cancelled only the refund.
+ * the order is. Only what the library allows is offered: everything while the order is open, and once it is cancelled
+ * only the refund; a refund only once something was paid, and a discount only with its reason.
  */
 export function MoneyActions({ order }: { order: OrderView }) {
   const [kind, setKind] = useState<"PERCENTAGE" | "MONETARY">("PERCENTAGE");
@@ -71,7 +71,8 @@ export function MoneyActions({ order }: { order: OrderView }) {
   if (!open && order.status !== "CANCELLED") return null;
   const currency = order.total?.currency ?? "GBP";
   const sales = order.kind === "SALES";
-  const why = reason.trim() ? { reason: reason.trim() } : {};
+  const paid = order.amountPaid !== null && minorUnits(order.amountPaid).units > 0n;
+  const why = { reason: reason.trim() };
   const discount: NewDiscount =
     kind === "PERCENTAGE"
       ? { kind, percentage: value.trim(), ...why }
@@ -112,10 +113,15 @@ export function MoneyActions({ order }: { order: OrderView }) {
                 ]}
               />
               <TextInput label="Discount" value={value} onChange={(e) => setValue(e.currentTarget.value)} w={120} />
-              <TextInput label="Discount reason" value={reason} onChange={(e) => setReason(e.currentTarget.value)} />
+              <TextInput
+                label="Discount reason"
+                required
+                value={reason}
+                onChange={(e) => setReason(e.currentTarget.value)}
+              />
               <Button
                 variant="default"
-                disabled={!value.trim() || change.isPending}
+                disabled={!value.trim() || !reason.trim() || change.isPending}
                 onClick={() =>
                   change.mutate({ label: "Discount given", event: { type: "DISCOUNT", discounts: [discount] } })
                 }
@@ -156,14 +162,16 @@ export function MoneyActions({ order }: { order: OrderView }) {
             )}
           </>
         )}
-        <AmountAction
-          label="Refund amount"
-          button={sales ? "Refund" : "Accept refund"}
-          type={sales ? "MAKE_REFUND" : "ACCEPT_REFUND"}
-          currency={currency}
-          onSend={change.mutate}
-          pending={change.isPending}
-        />
+        {paid && (
+          <AmountAction
+            label="Refund amount"
+            button={sales ? "Refund" : "Accept refund"}
+            type={sales ? "MAKE_REFUND" : "ACCEPT_REFUND"}
+            currency={currency}
+            onSend={change.mutate}
+            pending={change.isPending}
+          />
+        )}
       </Stack>
       <ProblemAlert error={change.error} />
     </Card>

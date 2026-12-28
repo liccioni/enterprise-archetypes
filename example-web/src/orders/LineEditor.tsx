@@ -7,7 +7,8 @@ import { useOrderChange } from "./useOrderChange";
 
 type Labelled = { label: string; event: NewOrderEvent };
 
-function LineRow({ line, onSend, pending }: { line: LineView; onSend: (a: Labelled) => void; pending: boolean }) {
+function LineRow(props: { line: LineView; only: boolean; onSend: (a: Labelled) => void; pending: boolean }) {
+  const { line, only, onSend, pending } = props;
   const [quantity, setQuantity] = useState<string | number>(line.numberOrdered);
   return (
     <Table.Tr>
@@ -46,7 +47,8 @@ function LineRow({ line, onSend, pending }: { line: LineView; onSend: (a: Labell
             size="xs"
             variant="subtle"
             color="red"
-            disabled={pending}
+            disabled={pending || only}
+            title={only ? "An order needs at least one line" : undefined}
             onClick={() => onSend({ label: `Line ${line.id} removed`, event: { type: "AMEND_LINE", target: line.id } })}
           >
             Remove
@@ -83,6 +85,7 @@ export function LineEditor({ order }: { order: OrderView }) {
             <LineRow
               key={`${line.id}-${line.numberOrdered}`}
               line={line}
+              only={order.lines.length === 1}
               onSend={change.mutate}
               pending={change.isPending}
             />

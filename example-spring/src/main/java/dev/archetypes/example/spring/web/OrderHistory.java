@@ -19,6 +19,7 @@ import dev.archetypes.order.OpenEvent;
 import dev.archetypes.order.Order;
 import dev.archetypes.order.OrderEvent;
 import dev.archetypes.order.OrderLine;
+import dev.archetypes.order.OrderLineIdentifier;
 import dev.archetypes.order.PercentageDiscount;
 import dev.archetypes.order.ReceiptEvent;
 import dev.archetypes.order.ReceiptLine;
@@ -29,7 +30,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * An order's audit trail (§9.10) as the back office reads it (Phase 17): one entry per event, in trail order, with its
@@ -37,8 +40,12 @@ import java.util.stream.Collectors;
  */
 final class OrderHistory {
 
-    /** One event: its index in the trail, its kind (the library class without "Event"), what it did, and its id. */
-    record HistoryEntry(int index, String type, String summary, String identifier) {}
+    /**
+     * One event: its index in the trail, its kind (the library class without "Event"), what it did, its id, and the
+     * lines a correction against it can name: a despatch's or delivery's lines, an amended line (even one removed
+     * since), or every line for a cancellation; none for other events.
+     */
+    record HistoryEntry(int index, String type, String summary, String identifier, List<String> lines) {}
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK)
             .withZone(ZoneOffset.UTC);
@@ -51,9 +58,24 @@ final class OrderHistory {
         for (int i = 0; i < events.size(); i++) {
             OrderEvent event = events.get(i);
             entries.add(new HistoryEntry(i, event.getClass().getSimpleName().replaceFirst("Event$", ""),
-                    summary(event), identifier(event)));
+                    summary(event), identifier(event), lines(order, event)));
         }
         return entries;
+    }
+
+    private static List<String> lines(Order order, OrderEvent event) {
+        Stream<OrderLineIdentifier> ids = Stream.empty();
+        if (event instanceof DespatchEvent despatch) {
+            ids = despatch.lines().stream().map(DespatchLine::line);
+        } else if (event instanceof ReceiptEvent receipt) {
+            ids = receipt.lines().stream().map(ReceiptLine::line);
+        } else if (event instanceof AmendOrderLineEvent amendment) {
+            ids = Stream.of(amendment.target(),
+                    amendment.newOrderLine() == null ? null : amendment.newOrderLine().id()).filter(Objects::nonNull);
+        } else if (event instanceof CancelEvent) {
+            ids = order.lines().stream().map(OrderLine::id);
+        }
+        return ids.map(OrderLineIdentifier::identifier).distinct().toList();
     }
 
     private static String identifier(OrderEvent event) {

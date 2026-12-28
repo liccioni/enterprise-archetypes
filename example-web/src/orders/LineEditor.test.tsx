@@ -22,9 +22,17 @@ describe("LineEditor", () => {
   });
 
   it("removes a line", async () => {
-    const { posted } = renderWithOrder(<LineEditor order={orderFixture()} />);
-    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    const two = orderFixture();
+    two.lines = [...two.lines, { ...two.lines[0], id: "2", productType: "gadget" }];
+    const { posted } = renderWithOrder(<LineEditor order={two} />);
+    const row = screen.getByText("1 · widget").closest("tr")!;
+    await userEvent.click(within(row).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(posted[0].body).toEqual({ type: "AMEND_LINE", target: "1" }));
+  });
+
+  it("can't remove the only line (§9.12)", () => {
+    renderWithOrder(<LineEditor order={orderFixture()} />);
+    expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
   });
 
   it("adds a line", async () => {

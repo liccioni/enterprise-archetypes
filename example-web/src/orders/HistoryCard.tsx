@@ -13,6 +13,7 @@ const LABELS: Record<Kind, string> = { reject: "Reject items", assess: "Mark ass
 
 /** The corrections an event takes after the fact: rejections on a despatch or delivery, and so on. */
 function correctionsFor(entry: HistoryEntry): Kind[] {
+  if (entry.lines.length === 0) return [];
   if (entry.type === "Despatch") return ["reject"];
   if (entry.type === "Receipt") return ["reject", "assess"];
   if (entry.type === "Cancel" || entry.type === "AmendOrderLine") return ["return"];
@@ -36,9 +37,16 @@ function send(orderId: string, { kind, entry, line, count, reason }: Request) {
  */
 export function HistoryCard({ order }: { order: OrderView }) {
   const [open, setOpen] = useState<Correction | null>(null);
-  const [line, setLine] = useState<string | null>(order.lines[0]?.id ?? null);
+  const [line, setLine] = useState<string | null>(null);
   const [count, setCount] = useState<string | number>(1);
   const [reason, setReason] = useState("");
+  const start = (correction: Correction) => {
+    setOpen(correction);
+    setLine(correction.entry.lines[0] ?? null);
+    setCount(1);
+    setReason("");
+  };
+  const product = (id: string) => order.lines.find((l) => l.id === id)?.productType;
   const change = useOrderChange(
     order.id,
     (request: Request) => send(order.id, request),
@@ -66,7 +74,7 @@ export function HistoryCard({ order }: { order: OrderView }) {
               <Table.Td>
                 <Group gap="xs" justify="end">
                   {correctionsFor(entry).map((kind) => (
-                    <Button key={kind} size="xs" variant="default" onClick={() => setOpen({ kind, entry })}>
+                    <Button key={kind} size="xs" variant="default" onClick={() => start({ kind, entry })}>
                       {LABELS[kind]}
                     </Button>
                   ))}
@@ -83,7 +91,7 @@ export function HistoryCard({ order }: { order: OrderView }) {
           </Text>
           <Select
             label="Line"
-            data={order.lines.map((l) => ({ value: l.id, label: `${l.id} · ${l.productType}` }))}
+            data={open.entry.lines.map((id) => ({ value: id, label: product(id) ? `${id} · ${product(id)}` : id }))}
             value={line}
             onChange={setLine}
             allowDeselect={false}
@@ -96,7 +104,9 @@ export function HistoryCard({ order }: { order: OrderView }) {
           <Button
             loading={change.isPending}
             disabled={!line}
-            onClick={() => change.mutate({ ...open, line: line!, count: Number(count), reason })}
+            onClick={() =>
+              change.mutate({ ...open, line: line!, count: Number(count), reason }, { onSuccess: () => setOpen(null) })
+            }
           >
             Record
           </Button>

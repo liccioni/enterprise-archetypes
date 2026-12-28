@@ -150,8 +150,8 @@ describe("OrderPage", () => {
       termsAndConditions: "Payment within 30 days",
       orderReceiver: { id: "p1", name: "Ada Lovelace" },
       history: [
-        { index: 0, type: "Open", summary: "Opened", identifier: null },
-        { index: 1, type: "AmendTermsAndConditions", summary: "Terms set", identifier: null },
+        { index: 0, type: "Open", summary: "Opened", identifier: null, lines: [] },
+        { index: 1, type: "AmendTermsAndConditions", summary: "Terms set", identifier: null, lines: [] },
       ],
     });
     expect(await screen.findByRole("heading", { name: "History" })).toBeInTheDocument();

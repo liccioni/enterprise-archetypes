@@ -39,7 +39,7 @@ export function OrdersPage() {
               <Table.Th>Purchaser</Table.Th>
               <Table.Th>Status</Table.Th>
               <Table.Th>Created</Table.Th>
-              <Table.Th ta="right">Total</Table.Th>
+              <Table.Th ta="right">Total after discounts</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -62,7 +62,7 @@ export function OrdersPage() {
                   <Badge variant="light">{words(o.status)}</Badge>
                 </Table.Td>
                 <Table.Td>{when(o.dateCreated)}</Table.Td>
-                <Table.Td ta="right">{formatMoney(o.total)}</Table.Td>
+                <Table.Td ta="right">{formatMoney(o.discountedTotal)}</Table.Td>
               </Table.Tr>
             ))}
           </Table.Tbody>

@@ -83,6 +83,8 @@ class OrderCorrectionsApiTest extends OrderApiFixtures {
         JsonNode returned = status(correct(order, "returns", """
                 {"event": 2, "items": [{"line": "1", "reason": "unopened"}, {"line": "1"}]}"""), 200);
         assertThat(at(returned, 2)).isEqualTo("Cancelled: changed my mind, 2 items returned");
+        assertThat(returned.get("history").get(2).get("lines").valueStream().map(JsonNode::stringValue))
+                .containsExactly("1");
     }
 
     @Test
@@ -96,6 +98,11 @@ class OrderCorrectionsApiTest extends OrderApiFixtures {
         JsonNode returned = status(correct(order, "returns", "{\"event\": 3, \"items\": [{\"line\": \"1\"}]}"),
                 200);
         assertThat(at(returned, 3)).isEqualTo("Line 1 removed, 1 item returned");
+        assertThat(returned.get("history").get(3).get("lines").valueStream().map(JsonNode::stringValue))
+                .containsExactly("1"); // removed, but still the line its returns name
+        assertThat(returned.get("history").get(1).get("lines").valueStream().map(JsonNode::stringValue))
+                .containsExactly("1");
+        assertThat(returned.get("history").get(0).get("lines")).isEmpty();
     }
 
     @Test

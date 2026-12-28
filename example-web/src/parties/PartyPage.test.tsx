@@ -34,6 +34,7 @@ const order: OrderSummary = {
   purchaser: { id: "p1", name: "Ada Lovelace" },
   total: { amount: "31.725", currency: "GBP" },
   dateCreated: "2026-01-02T03:04:05Z",
+  discountedTotal: { amount: "28.5525", currency: "GBP" },
 };
 
 interface Setup {
@@ -191,7 +192,7 @@ describe("PartyPage", () => {
     expect(link).toHaveAttribute("href", "/orders/abcdef12-0000");
     const row = link.closest("tr")!;
     expect(within(row).getByText("open")).toBeInTheDocument();
-    expect(within(row).getByText(/31\.73/)).toBeInTheDocument();
+    expect(within(row).getByText(/28\.55/)).toBeInTheDocument();
   });
 
   it("opens a new order for this party as the customer", async () => {

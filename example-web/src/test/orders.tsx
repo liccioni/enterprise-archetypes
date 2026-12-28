@@ -39,7 +39,7 @@ export function orderFixture(over: Partial<OrderView> = {}): OrderView {
     amountInvoiced: gbp("0"),
     termsAndConditions: null,
     orderReceiver: { id: "p1", name: "Ada Lovelace" },
-    history: [{ index: 0, type: "Open", summary: "Opened", identifier: null }],
+    history: [{ index: 0, type: "Open", summary: "Opened", identifier: null, lines: [] }],
     ...over,
   };
 }
