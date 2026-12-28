@@ -128,9 +128,13 @@ class ExchangeRateController {
         ExchangeRate rate = new ExchangeRate(Requests.currency(currencies, request.from()),
                 Requests.currency(currencies, request.to()), Requests.required(request.rate(), "rate"),
                 new ValidityPeriod(request.validFrom(), request.validTo()), request.type());
+        BigDecimal value = rate.rate().stripTrailingZeros();
+        if (value.scale() > 9 || value.precision() - value.scale() > 10) {
+            throw new IllegalArgumentException("a rate is kept to at most 10 digits before the point and 9 after");
+        }
         try {
             converter.addExchangeRate(rate);
-        } catch (IllegalArgumentException overlap) { // the type is known, so this is the overlap rule
+        } catch (IllegalArgumentException overlap) { // the type and rate are checked, so this is the overlap rule
             throw new ResponseStatusException(HttpStatus.CONFLICT, overlap.getMessage(), overlap);
         }
         return ResponseEntity.created(URI.create("/api/exchange-rates")).body(ExchangeRateView.of(rate));

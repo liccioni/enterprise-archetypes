@@ -89,7 +89,8 @@ record NewOrderEvent(
             }
             if (kind.equals("CARD")) {
                 if (last4 == null || !last4.matches("\\d{4}")) {
-                    throw new IllegalArgumentException("last4 must be the card number's last four digits: " + last4);
+                    // the value isn't echoed: it may be a whole card number typed in the wrong place
+                    throw new IllegalArgumentException("last4 must be the card number's last four digits");
                 }
                 return new PaymentCard(association, "•••• " + last4, nameOnCard, endOf(expiry), billingAddress,
                         null, null, null);

@@ -106,7 +106,19 @@ class ExchangeRateApiTest {
         JsonNode problem = status(post("/api/exchange-rates", """
                 {"from": "GBP", "to": "EUR", "rate": "1.18", "validFrom": "%s", "validTo": "%s"}
                 """.formatted(at(2), at(4))), 409);
-        assertThat(problem.get("detail").stringValue()).contains("already applies");
+        assertThat(problem.get("detail").stringValue())
+                .contains("already applies from %d-01-01 to %d-03-01".formatted(year, year))
+                .doesNotContain("ValidityPeriod");
+    }
+
+    @Test
+    void aRateTheTableCantHoldIs400AndLeavesTheRatesReadable() throws Exception {
+        status(post("/api/exchange-rates", """
+                {"from": "GBP", "to": "EUR", "rate": "0.0000000001", "validFrom": "%s"}""".formatted(at(1))), 400);
+        status(post("/api/exchange-rates", """
+                {"from": "GBP", "to": "EUR", "rate": "12345678901", "validFrom": "%s"}""".formatted(at(1))), 400);
+        status(mvc.get().uri("/api/exchange-rates").exchange(), 200);
+        assertThat(rate("GBP", "EUR", "1.123456789", 1, 3, null).get("rate").stringValue()).isEqualTo("1.123456789");
     }
 
     @Test

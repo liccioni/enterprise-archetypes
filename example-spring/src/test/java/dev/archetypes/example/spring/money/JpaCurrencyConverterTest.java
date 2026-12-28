@@ -154,6 +154,34 @@ class JpaCurrencyConverterTest {
     }
 
     @Test
+    void anOpenEndedRateIsDescribedInPlainDates() {
+        // EUR→USD: no other test uses the pair, so a rate open to the end of time overlaps none of theirs
+        Currency eur = currencies.currency("EUR");
+        converter.addExchangeRate(new ExchangeRate(eur, usd(), BigDecimal.ONE, ValidityPeriod.from(day(1, 1)), null));
+        assertThatThrownBy(() -> converter.addExchangeRate(new ExchangeRate(eur, usd(), BigDecimal.TWO,
+                ValidityPeriod.between(day(2, 1), day(4, 1)), null)))
+                .hasMessageContaining("already applies from %d-01-01 until further notice".formatted(year));
+    }
+
+    @Test
+    void refusesARateTheTableCantHold() {
+        assertThatThrownBy(() -> converter.addExchangeRate(rate("0.0000000001", 1, 3, null)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("at most 10 digits");
+        assertThatThrownBy(() -> converter.addExchangeRate(rate("12345678901", 1, 3, null)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("at most 10 digits");
+        assertThat(converter.exchangeRateAt(gbp(), usd(), day(2, 1))).isEmpty();
+    }
+
+    @Test
+    void aRateValidFromTheStartIsDescribedSo() {
+        String type = type(); // a type of its own, so a rate open at the start overlaps no other test's
+        converter.addExchangeRate(new ExchangeRate(gbp(), usd(), BigDecimal.ONE,
+                new ValidityPeriod(null, day(3, 1)), type));
+        assertThatThrownBy(() -> converter.addExchangeRate(rate("1.30", 2, 4, type)))
+                .hasMessageContaining("already applies from the start to %d-03-01".formatted(year));
+    }
+
+    @Test
     void aWholeNumberRateKeepsItsDigits() {
         converter.addExchangeRate(rate("100", 1, 3, null));
         assertThat(converter.exchangeRateAt(gbp(), usd(), day(2, 1)).orElseThrow().rate().toPlainString())

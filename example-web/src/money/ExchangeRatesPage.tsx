@@ -149,11 +149,18 @@ function RatesCard({ codes, typeIds }: { codes: string[]; typeIds: string[] }) {
           value={validFrom}
           onChange={(e) => setValidFrom(e.currentTarget.value)}
         />
-        <TextInput label="Valid to" type="date" value={validTo} onChange={(e) => setValidTo(e.currentTarget.value)} />
+        <TextInput
+          label="Valid to"
+          description="A rate with no end would block every later rate for the pair"
+          required
+          type="date"
+          value={validTo}
+          onChange={(e) => setValidTo(e.currentTarget.value)}
+        />
         <Select label="Type" placeholder="Untyped" data={typeIds} value={type} onChange={setType} clearable w={140} />
         <Button
           variant="default"
-          disabled={!from || !to || !rate.trim() || add.isPending}
+          disabled={!from || !to || !rate.trim() || !validTo || add.isPending}
           onClick={() =>
             add.mutate({
               from: from!,

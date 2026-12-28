@@ -87,7 +87,8 @@ class PaymentMethodApiTest extends OrderApiFixtures {
     void last4MustBeFourDigits() throws Exception {
         JsonNode order = opened(salesOrder());
         for (String last4 : new String[] {"42 4", "abcd", "12345", "4111111111111111"}) {
-            status(event(order, pay("ACCEPT_PAYMENT", CARD.replace("4242", last4))), 400);
+            JsonNode problem = status(event(order, pay("ACCEPT_PAYMENT", CARD.replace("4242", last4))), 400);
+            assertThat(problem.toString()).doesNotContain(last4); // a full number typed here is never echoed
         }
         status(event(order, pay("ACCEPT_PAYMENT", CARD.replace("2029-08", "August"))), 400);
         assertThat(get(order).get("amountPaid").get("amount").stringValue()).isEqualTo("0");

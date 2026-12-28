@@ -42,14 +42,17 @@ public class JpaCurrencyConverter implements CurrencyConverter {
     @Override
     public void addExchangeRate(ExchangeRate rate) {
         Objects.requireNonNull(rate, "rate");
+        if (rate.rate().stripTrailingZeros().scale() > 9 || rate.rate().precision() - rate.rate().scale() > 10) {
+            throw new IllegalArgumentException("a rate is kept to at most 10 digits before the point and 9 after: "
+                    + rate.rate().toPlainString());
+        }
         if (rate.rateType() != null && !types.existsById(rate.rateType())) {
             throw new IllegalArgumentException("§11.8.2 no exchange rate type " + rate.rateType() + " is kept");
         }
-        if (ofType(rate.fromCurrency(), rate.toCurrency(), rate.rateType())
-                .anyMatch(r -> r.validity().overlaps(rate.validity()))) {
+        if (existing(rate) != null) {
             throw new IllegalArgumentException("a rate from " + rate.fromCurrency().alphabeticCode() + " to "
                     + rate.toCurrency().alphabeticCode() + (rate.rateType() == null ? "" : " of type " + rate.rateType())
-                    + " already applies during " + rate.validity());
+                    + " already applies " + during(existing(rate)));
         }
         rates.save(new ExchangeRateEntity(rate));
     }
@@ -106,6 +109,23 @@ public class JpaCurrencyConverter implements CurrencyConverter {
     @Transactional(readOnly = true)
     public Optional<ExchangeRateType> findExchangeRateType(String identifier) {
         return types.findById(Objects.requireNonNull(identifier, "identifier")).map(ExchangeRateTypeEntity::toType);
+    }
+
+    /** The stored rate of the same pair and type whose validity overlaps {@code rate}'s, or null. */
+    private ValidityPeriod existing(ExchangeRate rate) {
+        return ofType(rate.fromCurrency(), rate.toCurrency(), rate.rateType())
+                .map(ExchangeRate::validity).filter(validity -> validity.overlaps(rate.validity()))
+                .findFirst().orElse(null);
+    }
+
+    /** A validity in plain dates, e.g. "from 2026-01-01 to 2026-03-01" or "from 2026-01-01 until further notice". */
+    private static String during(ValidityPeriod validity) {
+        String from = validity.validFrom() == null ? "from the start" : "from " + date(validity.validFrom());
+        return from + (validity.validTo() == null ? " until further notice" : " to " + date(validity.validTo()));
+    }
+
+    private static String date(Instant instant) {
+        return instant.atOffset(java.time.ZoneOffset.UTC).toLocalDate().toString();
     }
 
     private Stream<ExchangeRate> ofType(Currency from, Currency to, String rateType) {

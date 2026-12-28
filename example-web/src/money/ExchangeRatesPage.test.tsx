@@ -98,11 +98,21 @@ describe("ExchangeRatesPage", () => {
     await userEvent.type(within(rates).getByLabelText("Rate"), "1.17");
     await userEvent.type(within(rates).getByLabelText("Valid from"), "2027-02-01");
     await choose(rates, "Type", "card");
+    // a rate with no end would block every later rate for the pair, and nothing can end it, so the form asks for one
+    expect(within(rates).getByRole("button", { name: "Add rate" })).toBeDisabled();
+    await userEvent.type(within(rates).getByLabelText(/^Valid to/), "2027-03-01");
     await userEvent.click(within(rates).getByRole("button", { name: "Add rate" }));
     await waitFor(() =>
       expect(seen).toContainEqual({
         path: "rates",
-        body: { from: "GBP", to: "EUR", rate: "1.17", validFrom: "2027-02-01T00:00:00Z", type: "card" },
+        body: {
+          from: "GBP",
+          to: "EUR",
+          rate: "1.17",
+          validFrom: "2027-02-01T00:00:00Z",
+          validTo: "2027-03-01T00:00:00Z",
+          type: "card",
+        },
       }),
     );
     expect(await within(rates).findByText("1.17")).toBeInTheDocument();
@@ -115,6 +125,7 @@ describe("ExchangeRatesPage", () => {
     await choose(rates, "From", "GBP");
     await choose(rates, "To", "USD");
     await userEvent.type(within(rates).getByLabelText("Rate"), "1.3");
+    await userEvent.type(within(rates).getByLabelText(/^Valid to/), "2027-03-01");
     await userEvent.click(within(rates).getByRole("button", { name: "Add rate" }));
     expect(await within(rates).findByText("a rate from GBP to USD already applies")).toBeInTheDocument();
   });
