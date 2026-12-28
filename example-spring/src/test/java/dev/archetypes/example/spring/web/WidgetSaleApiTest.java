@@ -187,8 +187,8 @@ class WidgetSaleApiTest {
         widget();
         String orderId = order(12);
         String[][] badRequests = {
-                {"{}", "type must be one of OPEN, DESPATCH, ACCEPT_PAYMENT, RECEIPT, CLOSE or CANCEL: null"},
-                {"{\"type\": \"REFUND\"}", "type must be one of OPEN, DESPATCH, ACCEPT_PAYMENT, RECEIPT, CLOSE or CANCEL: REFUND"},
+                {"{}", "type must be one of " + NewOrderEvent.TYPES + ": null"},
+                {"{\"type\": \"REFUND\"}", "type must be one of " + NewOrderEvent.TYPES + ": REFUND"},
                 {"{\"type\": \"DESPATCH\", \"despatchIdentifier\": \"D-1\"}", "§9.18 a despatch has at least one line"},
                 {"{\"type\": \"DESPATCH\", \"despatchIdentifier\": \"D-1\", \"lines\": [{\"quantity\": 1}]}",
                         "line is required"},

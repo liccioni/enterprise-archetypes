@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { OrderView } from "../api/types";
+import { orderFixture } from "../test/orders";
 import { actionsFor } from "./lifecycle";
 
 const gbp = (amount: string) => ({ amount, currency: "GBP" });
 
 function order(over: Partial<OrderView> = {}): OrderView {
   return {
+    ...orderFixture(),
     id: "o1",
     kind: "SALES",
     status: "OPEN",
@@ -20,6 +22,7 @@ function order(over: Partial<OrderView> = {}): OrderView {
         numberOrdered: 10,
         numberOutstanding: 10,
         unitPrice: gbp("2"),
+        taxes: [],
       },
       {
         id: "L2",
@@ -28,10 +31,20 @@ function order(over: Partial<OrderView> = {}): OrderView {
         numberOrdered: 5,
         numberOutstanding: 2,
         unitPrice: gbp("3"),
+        taxes: [],
       },
-      { id: "L3", productType: "done", description: null, numberOrdered: 1, numberOutstanding: 0, unitPrice: gbp("1") },
+      {
+        id: "L3",
+        productType: "done",
+        description: null,
+        numberOrdered: 1,
+        numberOutstanding: 0,
+        unitPrice: gbp("1"),
+        taxes: [],
+      },
     ],
     total: gbp("31.725"),
+    discountedTotal: gbp("31.725"),
     amountPaid: gbp("0"),
     balance: gbp("31.725"),
     stock: [],
@@ -112,5 +125,15 @@ describe("actionsFor", () => {
     expect(actions.map((a) => a.label)).toContain("Receive");
     expect(actions.find((a) => a.label === "Receive")?.event).toEqual({ type: "RECEIPT" });
     expect(actions.some((a) => a.event.type === "DESPATCH")).toBe(false);
+  });
+
+  it("pays, rather than takes payment, on a purchase order", () => {
+    const payment = actionsFor(order({ kind: "PURCHASE" })).find((a) => a.label.startsWith("Pay "));
+    expect(payment?.event.type).toBe("MAKE_PAYMENT");
+  });
+
+  it("asks for the discounted balance", () => {
+    const actions = actionsFor(order({ discountedTotal: gbp("20"), amountPaid: gbp("5") }));
+    expect(actions.find((a) => a.label.startsWith("Take payment"))?.label).toBe("Take payment of £15.00");
   });
 });

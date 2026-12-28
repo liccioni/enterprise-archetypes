@@ -15,6 +15,7 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.NoSuchElementException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -89,8 +90,13 @@ class OrderController {
         Order before = orders.findOrder(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "no order " + id));
         Instant now = Instant.now();
-        OrderEvent event = request.toEvent(currencies, now, before);
-        Order after = orders.process(orderId, event);
+        OrderEvent event = request.toEvent(currencies, now, before, parties, catalog);
+        Order after;
+        try {
+            after = orders.process(orderId, event);
+        } catch (NoSuchElementException e) { // the event names a line or role the order lacks
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage(), e);
+        }
         trigger.eventProcessed(before, after, event, now);
         return OrderView.of(after, stock.stockOf(after));
     }

@@ -184,6 +184,31 @@ export interface LineView {
   numberOrdered: number;
   numberOutstanding: number;
   unitPrice: MoneyView;
+  /** Carried over when the line is amended (Phase 17). */
+  taxes: NewTax[];
+}
+
+export interface NewTax {
+  type: string;
+  rate: string;
+}
+
+/** A discount in force (§9.17). */
+export interface DiscountView {
+  kind: "PERCENTAGE" | "MONETARY";
+  percentage: string | null;
+  amount: MoneyView | null;
+  reason: string | null;
+}
+
+/** One event in an order's audit trail (Phase 17), in trail order. */
+export interface HistoryEntry {
+  index: number;
+  /** The library's event class without "Event", e.g. "Despatch", "AmendOrderLine". */
+  type: string;
+  summary: string;
+  /** A despatch's, delivery's or invoice's identifier; null for other events. */
+  identifier: string | null;
 }
 
 export interface OrderView {
@@ -199,6 +224,13 @@ export interface OrderView {
   balance: MoneyView | null;
   /** What became of each stock-tracked product on a sales order; empty when none is tracked. */
   stock: OrderStockView[];
+  discounts: DiscountView[];
+  /** The total less discounts: what the balance is worked out from. */
+  discountedTotal: MoneyView | null;
+  amountInvoiced: MoneyView | null;
+  termsAndConditions: string | null;
+  orderReceiver: PartyRef | null;
+  history: HistoryEntry[];
 }
 
 /** One stock-tracked product on a sales order (Phase 16). */
@@ -346,12 +378,62 @@ export interface NewOrder {
 }
 
 export interface NewOrderEvent {
-  type: "OPEN" | "DESPATCH" | "ACCEPT_PAYMENT" | "RECEIPT" | "CLOSE" | "CANCEL";
+  type:
+    | "OPEN"
+    | "DESPATCH"
+    | "ACCEPT_PAYMENT"
+    | "RECEIPT"
+    | "CLOSE"
+    | "CANCEL"
+    | "DISCOUNT"
+    | "INVOICE"
+    | "MAKE_PAYMENT"
+    | "MAKE_REFUND"
+    | "ACCEPT_REFUND"
+    | "AMEND_LINE"
+    | "AMEND_PARTY"
+    | "AMEND_TERMS";
   despatchIdentifier?: string;
   lines?: { line: string; quantity: number }[];
   amount?: string;
   currency?: string;
   reason?: string;
+  discounts?: NewDiscount[];
+  /** DISCOUNT: false withdraws every discount. */
+  add?: boolean;
+  /** INVOICE: an ISO date. */
+  due?: string;
+  line?: string;
+  target?: string;
+  newLine?: { productType: string; quantity: number; taxes: NewTax[] };
+  role?: string;
+  party?: string;
+  terms?: string;
+}
+
+export interface NewDiscount {
+  kind: "PERCENTAGE" | "MONETARY";
+  percentage?: string;
+  amount?: string;
+  currency?: string;
+  reason?: string;
+}
+
+export interface NewRejection {
+  event: string;
+  line: string;
+  count: number;
+  reason?: string;
+}
+
+export interface NewAssessment {
+  event: string;
+  line: string;
+}
+
+export interface NewReturn {
+  event: number;
+  items: { line: string; reason?: string }[];
 }
 
 export interface NewRuleText {

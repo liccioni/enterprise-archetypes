@@ -5,6 +5,7 @@ import dev.archetypes.inventory.Inventory;
 import dev.archetypes.inventory.Reservation;
 import dev.archetypes.inventory.ReservationIdentifier;
 import dev.archetypes.inventory.ReservationRequest;
+import dev.archetypes.order.AmendOrderLineEvent;
 import dev.archetypes.order.CancelEvent;
 import dev.archetypes.order.CloseEvent;
 import dev.archetypes.order.DespatchEvent;
@@ -16,6 +17,7 @@ import dev.archetypes.order.OrderEvent;
 import dev.archetypes.order.OrderIdentifier;
 import dev.archetypes.order.OrderKind;
 import dev.archetypes.order.OrderLine;
+import dev.archetypes.order.OrderLineIdentifier;
 import dev.archetypes.order.PartySummaryRoleInOrder;
 import dev.archetypes.order.ReceiptEvent;
 import dev.archetypes.order.ReceiptLine;
@@ -106,6 +108,10 @@ public class OrderStock {
             if (event instanceof ReceiptEvent receipt) {
                 receive(after, receipt, at);
             }
+            return;
+        }
+        if (event instanceof AmendOrderLineEvent amendment) {
+            refuseHeldAmendment(before, amendment);
             return;
         }
         Map<ProductIdentifier, Integer> tracked = trackedQuantities(after);
@@ -202,6 +208,54 @@ public class OrderStock {
                 throw new RuleViolationException("§8.9", "the cancellation policy of " + product.identifier()
                         + " doesn't allow cancelling order " + order.id().identifier());
             }
+        }
+    }
+
+    /**
+     * Refuses amending a line of a stock-tracked product while the order holds that product's stock, and refuses ever
+     * adding or raising a tracked quantity on an open order (Phase 17): the reservation was made for the old quantities
+     * when the order opened, and the library can neither change a reservation in part nor make a second one for the
+     * same order and product. Lowering or removing a line whose stock is no longer held is fine.
+     */
+    private void refuseHeldAmendment(Order before, AmendOrderLineEvent amendment) {
+        Optional<OrderLine> old = amendment.target() == null ? Optional.empty() : before.line(amendment.target());
+        Set<ProductIdentifier> products = new LinkedHashSet<>();
+        old.map(OrderLine::productType).ifPresent(products::add);
+        OrderLine replacement = amendment.newOrderLine();
+        if (replacement != null) {
+            products.add(replacement.productType());
+        }
+        for (ProductIdentifier product : products) {
+            if (holds(reservationId(before, product))) {
+                throw new RuleViolationException("§8.9", "order " + before.id().identifier() + " holds stock of "
+                        + product.identifier() + ": release its stock first (despatch or cancel) to amend it");
+            }
+        }
+        if (replacement != null) {
+            boolean tracked = inventory.findInventoryEntry(replacement.productType()).isPresent();
+            boolean raised = old.filter(line -> line.productType().equals(replacement.productType())
+                    && line.numberOrdered() >= replacement.numberOrdered()).isEmpty();
+            if (tracked && raised) {
+                throw new RuleViolationException("§8.9", "order " + before.id().identifier() + " is open: "
+                        + replacement.productType().identifier()
+                        + " is stock-tracked, so its quantity can only be lowered once the order is open");
+            }
+        }
+    }
+
+    /**
+     * Refuses rejecting items on a purchase order's line of a stock-tracked product (Phase 17): receiving them already
+     * added them to stock, and receiving them again would add them twice.
+     */
+    public void refuseRejection(Order order, OrderLineIdentifier lineId) {
+        if (order.kind() != OrderKind.PURCHASE) {
+            return;
+        }
+        Optional<ProductIdentifier> product = order.line(lineId).map(OrderLine::productType)
+                .filter(type -> inventory.findInventoryEntry(type).isPresent());
+        if (product.isPresent()) {
+            throw new RuleViolationException("§8.9", product.get().identifier()
+                    + " is stock-tracked and its delivery is already in stock: items can't be rejected on it");
         }
     }
 

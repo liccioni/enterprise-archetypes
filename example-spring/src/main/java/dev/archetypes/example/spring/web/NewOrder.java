@@ -66,7 +66,7 @@ record NewOrder(
      * The party as the order records it (§9.5): its name, its first postal address, which a summary needs, and its
      * first telephone number and email address if it has them.
      */
-    private static PartySummary summary(PartyManager partyManager, String partyId) {
+    static PartySummary summary(PartyManager partyManager, String partyId) {
         Party party = partyManager.findPartyByPartyIdentifier(new PartyIdentifier(partyId))
                 .orElseThrow(() -> new IllegalArgumentException("no party " + partyId));
         String postal = first(party, GeographicAddress.class)
@@ -80,7 +80,7 @@ record NewOrder(
                 .map(Address::address).findFirst();
     }
 
-    private static OrderLine line(OrderLineIdentifier lineId, NewLine line, ProductCatalog catalog, Instant now) {
+    static OrderLine line(OrderLineIdentifier lineId, NewLine line, ProductCatalog catalog, Instant now) {
         String productId = Requests.required(line.productType(), "productType");
         ProductType type = catalog.findProductTypeByProductIdentifier(new ProductIdentifier(productId))
                 .orElseThrow(() -> new IllegalArgumentException("no product type " + productId));
