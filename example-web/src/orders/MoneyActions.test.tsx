@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { gbp, orderFixture, renderWithOrder } from "../test/orders";
@@ -106,5 +106,42 @@ describe("MoneyActions", () => {
   it("offers a refund only once something is paid", () => {
     renderWithOrder(<MoneyActions order={orderFixture()} />);
     expect(screen.queryByRole("button", { name: "Refund" })).not.toBeInTheDocument();
+  });
+
+  it("records a card on a payment and a cheque on a refund", async () => {
+    const { posted } = renderWithOrder(
+      <MoneyActions order={orderFixture({ kind: "PURCHASE", amountPaid: gbp("30") })} />,
+    );
+    await userEvent.type(screen.getByLabelText("Payment amount"), "30");
+    const paidBy = within(screen.getByRole("group", { name: "Paid by" }));
+    await userEvent.click(paidBy.getByText("Card"));
+    expect(screen.getByRole("button", { name: "Pay" })).toBeDisabled();
+    await userEvent.type(paidBy.getByLabelText("Card network"), "Visa");
+    await userEvent.type(paidBy.getByLabelText("Last four digits"), "4242");
+    await userEvent.type(paidBy.getByLabelText("Name on card"), "ACME LTD");
+    await userEvent.type(paidBy.getByLabelText("Expiry (YYYY-MM)"), "2029-08");
+    await userEvent.type(paidBy.getByLabelText("Billing address"), "1 High Street");
+    await userEvent.click(screen.getByRole("button", { name: "Pay" }));
+    await userEvent.type(screen.getByLabelText("Refund amount"), "5");
+    await userEvent.click(within(screen.getByRole("group", { name: "Refunded by" })).getByText("Cash"));
+    await userEvent.click(screen.getByRole("button", { name: "Accept refund" }));
+    await waitFor(() =>
+      expect(posted.map((p) => p.body)).toEqual([
+        {
+          type: "MAKE_PAYMENT",
+          amount: "30",
+          currency: "GBP",
+          method: {
+            type: "CARD",
+            association: "Visa",
+            last4: "4242",
+            nameOnCard: "ACME LTD",
+            expiry: "2029-08",
+            billingAddress: "1 High Street",
+          },
+        },
+        { type: "ACCEPT_REFUND", amount: "5", currency: "GBP", method: { type: "CASH" } },
+      ]),
+    );
   });
 });

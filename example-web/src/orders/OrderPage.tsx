@@ -1,20 +1,45 @@
-import { Anchor, Badge, Button, Card, Code, Group, Skeleton, Stack, Table, Text, Title } from "@mantine/core";
+import { Anchor, Badge, Button, Card, Code, Group, Select, Skeleton, Stack, Table, Text, Title } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../api/client";
+import { listCurrencies } from "../api/money";
 import { getOrder, sendOrderEvent } from "../api/orders";
+import type { ConvertedTotals } from "../api/types";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { when, words } from "../lib/format";
+import { day, when, words } from "../lib/format";
 import { balanceDue, formatMinor, formatMoney } from "../lib/money";
 import { actionsFor, type OrderAction } from "./lifecycle";
 import { HistoryCard } from "./HistoryCard";
 import { LineEditor } from "./LineEditor";
 import { MoneyActions } from "./MoneyActions";
 import { OrderStockPanel } from "./OrderStockPanel";
+import { emptyPaidBy, methodOf, PaidBy, type PaidByValue } from "./PaidBy";
 import { PartyEditor } from "./PartyEditor";
 import { TermsEditor } from "./TermsEditor";
 import { PageHeader } from "../layout/PageHeader";
+
+/** The order's totals in another currency, or why there are none. */
+function Converted({ converted, from, created }: { converted: ConvertedTotals; from: string; created: string }) {
+  if (converted.rate === null) {
+    return (
+      <Text size="sm" mt="xs">
+        No {from}→{converted.currency} rate on {day(created)}
+      </Text>
+    );
+  }
+  return (
+    <Text size="sm" mt="xs">
+      In {converted.currency} at {converted.rate} from {day(converted.rateValidFrom)}: total{" "}
+      {formatMoney(converted.total)}, discounted {formatMoney(converted.discountedTotal)}, invoiced{" "}
+      {formatMoney(converted.amountInvoiced)}, paid {formatMoney(converted.amountPaid)}, balance{" "}
+      {formatMoney(converted.balance)}
+    </Text>
+  );
+}
+
+const PAYMENTS = ["ACCEPT_PAYMENT", "MAKE_PAYMENT"];
 
 /**
  * One order: its parties and lines, the totals, the events it can take now, the editors and money actions the library
@@ -24,10 +49,22 @@ export function OrderPage() {
   const { id = "" } = useParams();
   const queryClient = useQueryClient();
   const order = useQuery({ queryKey: ["order", id], queryFn: () => getOrder(id) });
+  const [showIn, setShowIn] = useState<string | null>(null);
+  const [paying, setPaying] = useState<OrderAction | null>(null);
+  const [paidBy, setPaidBy] = useState<PaidByValue>(emptyPaidBy);
+  const currencies = useQuery({ queryKey: ["currencies"], queryFn: listCurrencies });
+  const shown = useQuery({
+    queryKey: ["order", id, "in", showIn],
+    queryFn: () => getOrder(id, showIn!),
+    enabled: showIn !== null,
+  });
   const act = useMutation({
     mutationFn: (action: OrderAction) => sendOrderEvent(id, action.event),
     onSuccess: async (updated, action) => {
+      setPaying(null);
+      setPaidBy(emptyPaidBy);
       queryClient.setQueryData(["order", id], updated);
+      await queryClient.invalidateQueries({ queryKey: ["order", id, "in"] });
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
       await queryClient.invalidateQueries({ queryKey: ["stock"] });
       notifications.show({ message: action.label, color: "green" });
@@ -40,6 +77,9 @@ export function OrderPage() {
   const o = order.data;
   const due = balanceDue(o);
   const actions = actionsFor(o);
+  const currency = o.total?.currency;
+  const others = (currencies.data ?? []).map((c) => c.code).filter((code) => code !== currency);
+  const method = methodOf(paidBy);
 
   return (
     <>
@@ -166,7 +206,22 @@ export function OrderPage() {
               {due ? formatMinor(due) : "—"}
             </Text>
           </Text>
+          {currency && others.length > 0 && (
+            <Select
+              label="Show in"
+              placeholder={currency}
+              data={others}
+              value={showIn}
+              onChange={setShowIn}
+              clearable
+              w={120}
+            />
+          )}
         </Group>
+        {currency && showIn && shown.data?.converted && (
+          <Converted converted={shown.data.converted} from={currency} created={o.dateCreated} />
+        )}
+        <ProblemAlert error={shown.error} />
         <Text size="sm" c="dimmed" mt="xs">
           Totals are with tax, rounded to the currency&apos;s minor unit; the balance is the discounted total less what
           was paid. Exact amounts from the API: total <Code>{o.total?.amount ?? "—"}</Code>, discounted{" "}
@@ -188,7 +243,7 @@ export function OrderPage() {
                   variant={action.primary ? "filled" : "default"}
                   loading={act.isPending && act.variables === action}
                   disabled={act.isPending || action.disabledReason !== undefined}
-                  onClick={() => act.mutate(action)}
+                  onClick={() => (PAYMENTS.includes(action.event.type) ? setPaying(action) : act.mutate(action))}
                 >
                   {action.label}
                 </Button>
@@ -200,6 +255,23 @@ export function OrderPage() {
               </Stack>
             ))}
           </Group>
+        )}
+        {paying && (
+          <Stack mt="md" gap="xs">
+            <PaidBy label="Paid by" value={paidBy} onChange={setPaidBy} />
+            <Group>
+              <Button
+                disabled={method === null}
+                loading={act.isPending}
+                onClick={() => act.mutate({ ...paying, event: { ...paying.event, ...(method ? { method } : {}) } })}
+              >
+                Record payment
+              </Button>
+              <Button variant="subtle" onClick={() => setPaying(null)}>
+                Not now
+              </Button>
+            </Group>
+          </Stack>
         )}
         <ProblemAlert error={act.error} />
       </Card>

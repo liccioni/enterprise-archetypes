@@ -4,6 +4,7 @@ import { sendOrderEvent } from "../api/orders";
 import type { DiscountView, NewDiscount, NewOrderEvent, OrderView } from "../api/types";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { formatMoney, minorUnits } from "../lib/money";
+import { emptyPaidBy, methodOf, PaidBy, type PaidByValue } from "./PaidBy";
 import { useOrderChange } from "./useOrderChange";
 
 type Labelled = { label: string; event: NewOrderEvent };
@@ -22,32 +23,43 @@ function asNew(discount: DiscountView): NewDiscount {
     : { kind: "MONETARY", amount: discount.amount!.amount, currency: discount.amount!.currency, ...reason };
 }
 
-/** An amount field and its button, sending an event of one type with that amount. */
+/** An amount field, how it was paid, and its button, sending an event of one type with that amount. */
 function AmountAction(props: {
   label: string;
   button: string;
+  paidBy: string;
   type: NewOrderEvent["type"];
   currency: string;
   onSend: (action: Labelled) => void;
   pending: boolean;
 }) {
   const [amount, setAmount] = useState("");
+  const [paidBy, setPaidBy] = useState<PaidByValue>(emptyPaidBy);
+  const method = methodOf(paidBy);
   return (
-    <Group align="end">
-      <TextInput label={props.label} value={amount} onChange={(e) => setAmount(e.currentTarget.value)} w={140} />
-      <Button
-        variant="default"
-        disabled={!amount.trim() || props.pending}
-        onClick={() =>
-          props.onSend({
-            label: props.button,
-            event: { type: props.type, amount: amount.trim(), currency: props.currency },
-          })
-        }
-      >
-        {props.button}
-      </Button>
-    </Group>
+    <Stack gap="xs">
+      <Group align="end">
+        <TextInput label={props.label} value={amount} onChange={(e) => setAmount(e.currentTarget.value)} w={140} />
+        <Button
+          variant="default"
+          disabled={!amount.trim() || method === null || props.pending}
+          onClick={() =>
+            props.onSend({
+              label: props.button,
+              event: {
+                type: props.type,
+                amount: amount.trim(),
+                currency: props.currency,
+                ...(method ? { method } : {}),
+              },
+            })
+          }
+        >
+          {props.button}
+        </Button>
+      </Group>
+      <PaidBy label={props.paidBy} value={paidBy} onChange={setPaidBy} />
+    </Stack>
   );
 }
 
@@ -154,6 +166,7 @@ export function MoneyActions({ order }: { order: OrderView }) {
               <AmountAction
                 label="Payment amount"
                 button="Pay"
+                paidBy="Paid by"
                 type="MAKE_PAYMENT"
                 currency={currency}
                 onSend={change.mutate}
@@ -166,6 +179,7 @@ export function MoneyActions({ order }: { order: OrderView }) {
           <AmountAction
             label="Refund amount"
             button={sales ? "Refund" : "Accept refund"}
+            paidBy="Refunded by"
             type={sales ? "MAKE_REFUND" : "ACCEPT_REFUND"}
             currency={currency}
             onSend={change.mutate}

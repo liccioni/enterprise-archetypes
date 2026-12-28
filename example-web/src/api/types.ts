@@ -233,7 +233,86 @@ export interface OrderView {
   termsAndConditions: string | null;
   orderReceiver: PartyRef | null;
   history: HistoryEntry[];
+  /** With ?currency=, the totals in that currency (Phase 18a); otherwise null. */
+  converted: ConvertedTotals | null;
 }
+
+/**
+ * An order's totals in another currency at the untyped rate valid when the order was created; with no such rate, the
+ * rate and amounts are null.
+ */
+export interface ConvertedTotals {
+  currency: string;
+  rate: string | null;
+  rateValidFrom: string | null;
+  total: MoneyView | null;
+  discountedTotal: MoneyView | null;
+  amountInvoiced: MoneyView | null;
+  amountPaid: MoneyView | null;
+  balance: MoneyView | null;
+}
+
+/** A registered currency (Phase 18a). */
+export interface CurrencyView {
+  code: string;
+  name: string;
+  symbol: string;
+  minorUnitSymbol: string | null;
+  ratio: string;
+}
+
+export interface ExchangeRateTypeView {
+  identifier: string;
+  description: string | null;
+  validFrom: string | null;
+  validTo: string | null;
+}
+
+export interface NewExchangeRateType {
+  identifier: string;
+  description?: string;
+}
+
+/** An exchange rate (§11.8.2); type null for an untyped rate. */
+export interface ExchangeRateView {
+  from: string;
+  to: string;
+  rate: string;
+  validFrom: string | null;
+  validTo: string | null;
+  type: string | null;
+}
+
+export interface NewExchangeRate {
+  from: string;
+  to: string;
+  rate: string;
+  validFrom?: string;
+  validTo?: string;
+  type?: string;
+}
+
+export interface ConversionView {
+  amount: MoneyView;
+  converted: MoneyView;
+  rate: ExchangeRateView;
+}
+
+/** How a payment was made (§11.10): a card only ever by its last four digits. */
+export type NewPaymentMethod =
+  | { type: "CASH" }
+  | {
+      type: "CHEQUE";
+      chequeNumber: string;
+      accountName: string;
+      accountNumber: string;
+      bankName: string;
+      bankAddress: string;
+      bankIdentificationNumber: string;
+      payee: string;
+      dateWritten?: string;
+    }
+  | { type: "CARD"; association: string; last4: string; nameOnCard: string; expiry: string; billingAddress: string };
 
 /** One stock-tracked product on a sales order (Phase 16). */
 export interface OrderStockView {
@@ -414,6 +493,8 @@ export interface NewOrderEvent {
   role?: string;
   party?: string;
   terms?: string;
+  /** The payment events: how the payment was made, if recorded. */
+  method?: NewPaymentMethod;
 }
 
 export interface NewDiscount {

@@ -24,3 +24,15 @@ export function slotTime(start: string, end: string): string {
   });
   return `${day}–${new Date(end).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
 }
+
+/** An instant's day in UTC, e.g. "1 Jan 2026": rates and orders are dated by instant, not local time. */
+export function day(instant?: string | null): string {
+  return instant
+    ? new Date(instant).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : "—";
+}

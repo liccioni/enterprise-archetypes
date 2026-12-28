@@ -7,13 +7,13 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 18 (quantity and money, #26) is next. Phases 0–17 and every extra are done:
+- **Current phase:** 18b (quantity tools, #26) is next. Phases 0–17, 18a and every extra are done:
   Phases 0–6 and extras 7a–7y (2026-12-21/22), the demo page (8), end-to-end Cucumber (9) and the order flow
   (10) on 2026-12-22, roles and responsibilities (11, PR #27), addresses (12, PR #37) and the rule playground (13,
   PR #46) on 2026-12-23, the back-office UI (14, PR #57) and customer service cases (15, PR #67) on 2026-12-24,
   the clean-and-light refresh with the Overview page (PR #69, 2026-12-24) and goods inventory (16, PR #74,
-  2026-12-28) with its follow-ups (PR #76), service inventory (16b, PR #78, 2026-12-28) and the rest of the order
-  events (17, 2026-12-28)
+  2026-12-28) with its follow-ups (PR #76), service inventory (16b, PR #78, 2026-12-28), the rest of the order
+  events (17, 2026-12-28) and the money tools (18a, 2026-12-28)
 - **Released:** v0.9.0 (2026-12-28, Phase 16b); v0.8.1 (2026-12-28, Phase 16 follow-ups); v0.8.0 (2026-12-28, Phase 16); v0.7.0 (2026-12-24, the refresh and Overview); v0.6.0 (2026-12-24, Phase 15); v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
@@ -528,6 +528,29 @@ events" (#25, tasks #80–#86).
       opened, with terms, the case line amended 1→2, a 10% loyal-customer discount and an invoice for what's due
 - [x] Checked by `OrderEventsApiTest`, `OrderCorrectionsApiTest`, `OrderStockApiTest` (both wirings),
       `OrderEventsRunnerTest`, the web tests and the e2e journey `journey/order-events.feature`
+
+## Phase 18a: Money tools (2026-12-28)
+
+The library's money chapter through the Spring app (ch 11). Spec `docs/superpowers/specs/2026-12-28-money-tools-design.md`,
+plan `docs/superpowers/plans/2026-12-28-phase-18a-money-tools.md`; GitHub milestone "Phase 18: Quantity and money
+tools" (#26, tasks #106–#112). Quantity tools follow in 18b.
+
+- [x] Storage: Flyway `V12__exchange_rates.sql` (`exchange_rate_type`, `exchange_rate`) and `JpaCurrencyConverter`,
+      the library's `CurrencyConverter` with the in-memory one's rules: one rate per pair and type at a time, rates
+      only of kept types, untyped queries see untyped rates. Types are stored without applicability rules
+- [x] API: `GET /api/currencies`; `GET|POST /api/exchange-rate-types` (a duplicate is 409); `GET|POST
+      /api/exchange-rates` (an overlap is 409, an unknown type, bad rate or one currency 400); `GET /api/conversions`
+      (no rate valid then is 404); `GET /api/orders/{id}?currency=` adds `converted`, the totals at the untyped rate
+      valid when the order was created, or null amounts with no such rate
+- [x] Payment methods: the payment and refund events take `method` (cash, cheque, or card by its last four digits
+      only, stored as `•••• 1234`), and the history names it ("by card (Visa •••• 4242)"). The widget sale's card is
+      stored masked too
+- [x] Back office: an Exchange rates page (currencies, rates, a converter, rate types); "Show in" on an order's
+      totals; a "Paid by" control on Take payment, Pay, Refund and Accept refund
+- [x] Demo data (`ExchangeRatesRunner`): a `card` rate type, untyped GBP→EUR 1.17 and GBP→USD 1.27 for 30 days
+      either side of start-up, 1.16 and 1.25 back to 2026-01-01, and a card GBP→USD 1.24 now
+- [x] Checked by `JpaCurrencyConverterTest`, `ExchangeRateApiTest`, `OrderConversionApiTest`, `PaymentMethodApiTest`,
+      `ExchangeRatesRunnerTest`, the web tests and the e2e journey `journey/exchange-rates.feature`
 
 ## The container image (2026-12-22)
 

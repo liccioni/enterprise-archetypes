@@ -15,6 +15,7 @@ import { OverviewPage } from "./overview/OverviewPage";
 import { ProductPage } from "./products/ProductPage";
 import { ProductsPage } from "./products/ProductsPage";
 import { PlaygroundProvider } from "./rules/PlaygroundProvider";
+import { ExchangeRatesPage } from "./money/ExchangeRatesPage";
 import { RulesPage } from "./rules/RulesPage";
 import { theme } from "./theme";
 
@@ -36,6 +37,7 @@ export default function App() {
             <Route path="cases" element={<CasesPage />} />
             <Route path="cases/:id" element={<CasePage />} />
             <Route path="rules" element={<RulesPage />} />
+            <Route path="exchange-rates" element={<ExchangeRatesPage />} />
           </Route>
         </Routes>
       </PlaygroundProvider>

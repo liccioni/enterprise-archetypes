@@ -49,6 +49,11 @@ public class CurrencyRegistry {
         return currency;
     }
 
+    /** Every registered currency, in the order registered. */
+    public List<Currency> all() {
+        return List.copyOf(currencies.values());
+    }
+
     /**
      * The code to store for {@code currency}.
      *
