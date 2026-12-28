@@ -25,6 +25,7 @@ import dev.archetypes.product.ProductInstance;
 import dev.archetypes.product.ProductType;
 import dev.archetypes.product.SerialNumber;
 import dev.archetypes.rule.RuleContext;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -33,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,14 +67,14 @@ public class OrderStock {
 
     private final Inventory inventory;
     private final ProductCatalog catalog;
-    private final UsedReservationIdentifierRepository usedIdentifiers;
+    private final OrderStockRequestRepository requests;
     private final SerialNumberHighWaterRepository highWater;
 
-    OrderStock(Inventory inventory, ProductCatalog catalog, UsedReservationIdentifierRepository usedIdentifiers,
+    OrderStock(Inventory inventory, ProductCatalog catalog, OrderStockRequestRepository requests,
             SerialNumberHighWaterRepository highWater) {
         this.inventory = inventory;
         this.catalog = catalog;
-        this.usedIdentifiers = usedIdentifiers;
+        this.requests = requests;
         this.highWater = highWater;
     }
 
@@ -142,8 +144,9 @@ public class OrderStock {
         PartySummary requester = order.parties().get(PartySummaryRoleInOrder.PURCHASER);
         PartySummary receiver = Optional.ofNullable(order.orderReceiver()).map(DeliveryReceiver::summary)
                 .orElse(requester);
-        inventory.makeReservation(new ReservationRequest(reservationId(order, product), product, at, number, requester,
-                List.of(receiver), null), at);
+        ReservationIdentifier id = reservationId(order, product);
+        inventory.makeReservation(new ReservationRequest(id, product, at, number, requester, List.of(receiver), null), at);
+        requests.save(new OrderStockRequestEntity(id.identifier()));
     }
 
     private void despatch(Order order, DespatchEvent despatch, Map<ProductIdentifier, Integer> tracked) {
@@ -217,7 +220,7 @@ public class OrderStock {
 
     /** Whether the order ever asked for this stock: an order opened before its product was tracked never did. */
     private boolean everRequested(ReservationIdentifier id) {
-        return usedIdentifiers.existsById(id.identifier());
+        return requests.existsById(id.identifier());
     }
 
     private boolean holds(ReservationIdentifier id) {
@@ -247,8 +250,12 @@ public class OrderStock {
         return tracked;
     }
 
+    /**
+     * The id of the order's reservation of {@code product}: a name-based UUID of both ids, so it is always a valid
+     * reservation id and two products never share one, whatever characters their ids hold.
+     */
     static ReservationIdentifier reservationId(Order order, ProductIdentifier product) {
-        return new ReservationIdentifier(
-                (order.id().identifier() + "-" + product.identifier()).replaceAll("[^A-Za-z0-9-]", "-"));
+        String name = order.id().identifier() + "\0" + product.identifier();
+        return new ReservationIdentifier(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)).toString());
     }
 }

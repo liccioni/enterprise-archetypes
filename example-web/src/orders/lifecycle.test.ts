@@ -86,12 +86,25 @@ describe("actionsFor", () => {
     expect(actionsFor(order({ status: "CANCELLED" }))).toEqual([]);
   });
 
-  it("disables despatch while a product waits for stock", () => {
+  it("disables despatch while every outstanding product waits for stock", () => {
+    const waiting = order({
+      stock: [
+        { product: "widget", state: "WAITING", serials: [], waitingPosition: 2 },
+        { product: "gadget", state: "WAITING", serials: [], waitingPosition: 1 },
+      ],
+    });
+    const despatch = actionsFor(waiting).find((a) => a.event.type === "DESPATCH");
+    expect(despatch?.disabledReason).toBe("Waiting for stock");
+  });
+
+  it("despatches the lines that aren't waiting while another product waits for stock", () => {
     const waiting = order({
       stock: [{ product: "widget", state: "WAITING", serials: [], waitingPosition: 2 }],
     });
     const despatch = actionsFor(waiting).find((a) => a.event.type === "DESPATCH");
-    expect(despatch?.disabledReason).toBe("Waiting for stock");
+    expect(despatch?.label).toBe("Despatch 2 outstanding");
+    expect(despatch?.disabledReason).toBeUndefined();
+    expect(despatch?.event).toMatchObject({ lines: [{ line: "L2", quantity: 2 }] });
   });
 
   it("offers Receive, not Despatch, on an open purchase order", () => {

@@ -255,6 +255,25 @@ abstract class OrderStockApiTest {
         assertThat(event(id(order), "{\"type\": \"CLOSE\"}")).hasStatus(HttpStatus.CONFLICT)
                 .bodyJson().hasPathSatisfying("$.detail",
                         d -> d.assertThat().asString().contains("despatch or cancel it first"));
+        JsonNode after = get("/api/orders/" + id(order));
+        assertThat(after.get("status").stringValue()).isEqualTo("OPEN");
+        assertThat(after.get("stock").get(0).get("state").stringValue()).isEqualTo("RESERVED");
+        assertThat(stock(widget).get("reserved").intValue()).isEqualTo(6);
+    }
+
+    @Test
+    void productsWhoseIdsDifferOnlyByPunctuationGetTheirOwnReservations() throws Exception {
+        String dotted = "W." + suffix;
+        assertThat(post("/api/products", """
+                {"id": "%s", "name": "%s", "prices": [{"amount": "2.00", "currency": "GBP"}]}
+                """.formatted(dotted, dotted))).satisfies(OrderStockApiTest::created);
+        assertThat(mvc.put().uri("/api/products/" + dotted + "/inventory").contentType(MediaType.APPLICATION_JSON)
+                .content("{}").exchange()).satisfies(OrderStockApiTest::created);
+        assertThat(post("/api/products/" + dotted + "/stock", "{\"count\": 5}")).hasStatusOk();
+        JsonNode opened = open(salesOrder(widget, 2, dotted, 3));
+        assertThat(opened.get("stock")).hasSize(2);
+        assertThat(stock(widget).get("reserved").intValue()).isEqualTo(2);
+        assertThat(stock(dotted).get("reserved").intValue()).isEqualTo(3);
     }
 
     @Test

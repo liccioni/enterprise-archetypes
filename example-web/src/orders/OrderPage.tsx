@@ -21,6 +21,7 @@ export function OrderPage() {
     onSuccess: async (updated, action) => {
       queryClient.setQueryData(["order", id], updated);
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
+      await queryClient.invalidateQueries({ queryKey: ["stock"] });
       notifications.show({ message: action.label, color: "green" });
     },
   });

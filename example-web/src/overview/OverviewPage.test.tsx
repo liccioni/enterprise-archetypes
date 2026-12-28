@@ -99,6 +99,18 @@ describe("OverviewPage", () => {
     expect(await within(await waitForTile("Needs restock")).findByText("2")).toBeInTheDocument();
   });
 
+  it("links the restock tile to the product when only one needs restocking", async () => {
+    given({ needsRestock: [false, true] });
+    const link = await within(await waitForTile("Needs restock")).findByRole("link");
+    expect(link).toHaveAttribute("href", "/products/P1");
+  });
+
+  it("links the restock tile to the product list when several need restocking", async () => {
+    given({ needsRestock: [true, true] });
+    const link = await within(await waitForTile("Needs restock")).findByRole("link");
+    expect(link).toHaveAttribute("href", "/products");
+  });
+
   it("has no restock tile while nothing needs restocking", async () => {
     given({ needsRestock: [false] });
     expect(await within(tile("Rule sets")).findByText("2")).toBeInTheDocument();
