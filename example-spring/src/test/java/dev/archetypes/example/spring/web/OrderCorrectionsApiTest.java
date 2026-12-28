@@ -55,6 +55,27 @@ class OrderCorrectionsApiTest extends OrderApiFixtures {
     }
 
     @Test
+    void aPartlyAssessedDeliverySaysHowManyLines() throws Exception {
+        JsonNode order = opened(purchaseOrder());
+        ok(order, """
+                {"type": "AMEND_LINE", "newLine": {"productType": "%s", "quantity": 2,
+                 "taxes": [{"type": "VAT", "rate": "0"}]}}""".formatted(gadget));
+        JsonNode received = ok(order, "{\"type\": \"RECEIPT\"}");
+        JsonNode receipt = received.get("history").get(2);
+        String delivery = receipt.get("identifier").stringValue();
+        assertThat(receipt.get("unassessed").valueStream().map(JsonNode::stringValue)).containsExactly("1", "2");
+        JsonNode partly = status(correct(order, "assessments",
+                "{\"event\": \"%s\", \"line\": \"1\"}".formatted(delivery)), 200);
+        assertThat(at(partly, 2)).endsWith("), 1 of 2 lines assessed");
+        assertThat(partly.get("history").get(2).get("unassessed").valueStream().map(JsonNode::stringValue))
+                .containsExactly("2");
+        JsonNode all = status(correct(order, "assessments",
+                "{\"event\": \"%s\", \"line\": \"2\"}".formatted(delivery)), 200);
+        assertThat(at(all, 2)).endsWith("), assessed");
+        assertThat(all.get("history").get(2).get("unassessed")).isEmpty();
+    }
+
+    @Test
     void assessingADelivery() throws Exception {
         JsonNode order = opened(purchaseOrder());
         JsonNode received = ok(order, "{\"type\": \"RECEIPT\"}");

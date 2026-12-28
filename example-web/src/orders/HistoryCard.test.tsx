@@ -6,12 +6,33 @@ import { HistoryCard } from "./HistoryCard";
 
 const order = orderFixture({
   history: [
-    { index: 0, type: "Open", summary: "Opened", identifier: null, lines: [] },
-    { index: 1, type: "Despatch", summary: "Despatched 2 items (D-1)", identifier: "D-1", lines: ["1"] },
-    { index: 2, type: "Receipt", summary: "Received 2 items (R-1)", identifier: "R-1", lines: ["1"] },
-    { index: 3, type: "AmendOrderLine", summary: "Line 1 changed to 5 × widget", identifier: null, lines: ["1"] },
-    { index: 4, type: "Cancel", summary: "Cancelled: changed my mind", identifier: null, lines: ["1"] },
-    { index: 5, type: "AmendOrderLine", summary: "Line 2 removed", identifier: null, lines: ["2"] },
+    { index: 0, type: "Open", summary: "Opened", identifier: null, lines: [], unassessed: [] },
+    {
+      index: 1,
+      type: "Despatch",
+      summary: "Despatched 2 items (D-1)",
+      identifier: "D-1",
+      lines: ["1"],
+      unassessed: [],
+    },
+    {
+      index: 2,
+      type: "Receipt",
+      summary: "Received 2 items (R-1)",
+      identifier: "R-1",
+      lines: ["1"],
+      unassessed: ["1"],
+    },
+    {
+      index: 3,
+      type: "AmendOrderLine",
+      summary: "Line 1 changed to 5 × widget",
+      identifier: null,
+      lines: ["1"],
+      unassessed: [],
+    },
+    { index: 4, type: "Cancel", summary: "Cancelled: changed my mind", identifier: null, lines: ["1"], unassessed: [] },
+    { index: 5, type: "AmendOrderLine", summary: "Line 2 removed", identifier: null, lines: ["2"], unassessed: [] },
   ],
 });
 
@@ -93,5 +114,27 @@ describe("HistoryCard", () => {
     await userEvent.click(within(row("Despatched 2 items (D-1)")).getByRole("button", { name: "Reject items" }));
     await userEvent.click(screen.getByRole("button", { name: "Record" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Record" })).not.toBeInTheDocument());
+  });
+
+  it("stops offering Mark assessed once every line of the delivery is assessed", () => {
+    renderWithOrder(
+      <HistoryCard
+        order={orderFixture({
+          history: [
+            {
+              index: 0,
+              type: "Receipt",
+              summary: "Received 2 items (R-1), assessed",
+              identifier: "R-1",
+              lines: ["1"],
+              unassessed: [],
+            },
+          ],
+        })}
+      />,
+    );
+    expect(
+      within(row("Received 2 items (R-1), assessed")).queryByRole("button", { name: "Mark assessed" }),
+    ).not.toBeInTheDocument();
   });
 });

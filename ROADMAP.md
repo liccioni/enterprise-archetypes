@@ -13,14 +13,16 @@ Tick items off as they land, so this file shows where the project stands.
   PR #46) on 2026-12-23, the back-office UI (14, PR #57) and customer service cases (15, PR #67) on 2026-12-24,
   the clean-and-light refresh with the Overview page (PR #69, 2026-12-24) and goods inventory (16, PR #74,
   2026-12-28) with its follow-ups (PR #76), service inventory (16b, PR #78, 2026-12-28), the rest of the order
-  events (17, 2026-12-28), the money tools (18a, PR #113, 2026-12-28) and the quantity tools (18b, 2026-12-28)
-- **Released:** v0.9.0 (2026-12-28, Phase 16b); v0.8.1 (2026-12-28, Phase 16 follow-ups); v0.8.0 (2026-12-28, Phase 16); v0.7.0 (2026-12-24, the refresh and Overview); v0.6.0 (2026-12-24, Phase 15); v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
+  events (17, 2026-12-28), the money tools (18a, PR #113, 2026-12-28), the quantity tools (18b, PR #136, 2026-12-28) and the bug-fix batch
+  for the Phase 16b/17 follow-ups (#87, #90, #92–#100, 2026-12-28)
+- **Released:** v0.12.0 (2026-12-28, Phase 18b); v0.11.0 (2026-12-28, Phase 18a); v0.10.1 and v0.10.0 (2026-12-28, Phase 17); v0.9.0 (2026-12-28, Phase 16b); v0.8.1 (2026-12-28, Phase 16 follow-ups); v0.8.0 (2026-12-28, Phase 16); v0.7.0 (2026-12-24, the refresh and Overview); v0.6.0 (2026-12-24, Phase 15); v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
   for the GitHub Actions
-- **Next:** Phases 18–19 (GitHub milestones: quantity and money, and a second example app for kitchen operations), each shown through the Spring app. Open
-  issues outside the phases: #59 (the 404 route and product search beyond names), #60 (customer profiles), and the review follow-ups from Phases 16b and 17 (#87–#100). Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
+- **Next:** Phase 19 (GitHub milestone: a second example app for kitchen operations), shown through the Spring app. Open
+  issues outside the phases: #59 (the 404 route and product search beyond names), #60 (customer profiles), the Phase 18
+  follow-ups (#114–#120, #132–#135) and its deferred features (#122–#125). Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
   as it stood before release-please (`23005c3`), so `CHANGELOG.md`'s first compare link works
 - **Last updated:** 2026-12-28
 

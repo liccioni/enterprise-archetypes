@@ -255,6 +255,8 @@ export interface LineView {
   unitPrice: MoneyView;
   /** Carried over when the line is amended (Phase 17). */
   taxes: NewTax[];
+  /** Who receives this line, when it differs from the order's receiver; kept when the line is amended. */
+  receiver?: PartyRef | null;
 }
 
 export interface NewTax {
@@ -280,6 +282,8 @@ export interface HistoryEntry {
   identifier: string | null;
   /** The lines a correction against this event can name; empty when it takes none. */
   lines: string[];
+  /** A receipt's lines not yet assessed; empty for other events. */
+  unassessed: string[];
 }
 
 export interface OrderView {

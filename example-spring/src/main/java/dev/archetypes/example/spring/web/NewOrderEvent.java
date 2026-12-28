@@ -172,6 +172,14 @@ record NewOrderEvent(
         OrderLineIdentifier targetId = target == null ? null : new OrderLineIdentifier(target);
         OrderLine replacement = newLine == null ? null : NewOrder.line(
                 targetId == null ? OrderLineIdentifier.of(nextLineNumber(order)) : targetId, newLine, catalog, now);
+        if (replacement != null && targetId != null) { // a replaced line keeps what the request can't restate
+            OrderLine old = order.lines().stream().filter(line -> line.id().equals(targetId)).findFirst().orElse(null);
+            if (old != null) {
+                replacement = new OrderLine(replacement.id(), replacement.productType(), replacement.serialNumber(),
+                        replacement.description(), old.comment(), replacement.numberOrdered(), replacement.unitPrice(),
+                        old.expectedDeliveryDate(), old.receiver(), replacement.taxes(), replacement.charges());
+            }
+        }
         return new AmendOrderLineEvent(Authorization.NONE, reason, targetId, replacement, null, List.of());
     }
 

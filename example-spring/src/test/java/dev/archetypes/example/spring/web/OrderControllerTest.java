@@ -98,16 +98,16 @@ class OrderControllerTest {
                              "PURCHASER": {"id": "%2$s", "name": "Bob Jones"}},
                  "lines": [{"id": "1", "productType": "WIDGET-1", "description": "Widget", "numberOrdered": 12,
                             "numberOutstanding": 12, "unitPrice": {"amount": "2.25", "currency": "GBP"},
-                            "taxes": [{"type": "VAT", "rate": "17.5"}]}],
+                            "taxes": [{"type": "VAT", "rate": "17.5"}], "receiver": null}],
                  "total": {"amount": "31.725", "currency": "GBP"},
                  "amountPaid": {"amount": "31.73", "currency": "GBP"},
                  "balance": {"amount": "-0.005", "currency": "GBP"}, "stock": [], "discounts": [],
                  "discountedTotal": {"amount": "31.725", "currency": "GBP"},
                  "amountInvoiced": {"amount": "0", "currency": "GBP"}, "termsAndConditions": null,
                  "orderReceiver": {"id": "%2$s", "name": "Bob Jones"},
-                 "history": [{"index": 0, "type": "Open", "summary": "Opened", "identifier": null, "lines": []},
+                 "history": [{"index": 0, "type": "Open", "summary": "Opened", "identifier": null, "lines": [], "unassessed": []},
                              {"index": 1, "type": "AcceptPayment", "summary": "Payment of £31.73 accepted by card (Visa •••• 1111)",
-                              "identifier": null, "lines": []}],
+                              "identifier": null, "lines": [], "unassessed": []}],
                  "converted": null}
                 """.formatted(acme.identifier(), bob.identifier(), order.id().identifier()));
         assertThat(result.getResponse().getContentAsString())

@@ -15,10 +15,13 @@ const LABELS: Record<Kind, string> = { reject: "Reject items", assess: "Mark ass
 function correctionsFor(entry: HistoryEntry): Kind[] {
   if (entry.lines.length === 0) return [];
   if (entry.type === "Despatch") return ["reject"];
-  if (entry.type === "Receipt") return ["reject", "assess"];
+  if (entry.type === "Receipt") return entry.unassessed.length > 0 ? ["reject", "assess"] : ["reject"];
   if (entry.type === "Cancel" || entry.type === "AmendOrderLine") return ["return"];
   return [];
 }
+
+/** The lines a correction can name: an assessment only those not yet assessed. */
+const linesFor = ({ kind, entry }: Correction) => (kind === "assess" ? entry.unassessed : entry.lines);
 
 function send(orderId: string, { kind, entry, line, count, reason }: Request) {
   const why = reason.trim() || undefined;
@@ -42,7 +45,7 @@ export function HistoryCard({ order }: { order: OrderView }) {
   const [reason, setReason] = useState("");
   const start = (correction: Correction) => {
     setOpen(correction);
-    setLine(correction.entry.lines[0] ?? null);
+    setLine(linesFor(correction)[0] ?? null);
     setCount(1);
     setReason("");
   };
@@ -91,7 +94,7 @@ export function HistoryCard({ order }: { order: OrderView }) {
           </Text>
           <Select
             label="Line"
-            data={open.entry.lines.map((id) => ({ value: id, label: product(id) ? `${id} · ${product(id)}` : id }))}
+            data={linesFor(open).map((id) => ({ value: id, label: product(id) ? `${id} · ${product(id)}` : id }))}
             value={line}
             onChange={setLine}
             allowDeselect={false}

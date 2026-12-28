@@ -1,6 +1,7 @@
 package dev.archetypes.example.spring.web;
 
 import dev.archetypes.common.RuleViolationException;
+import dev.archetypes.example.spring.inventory.CapacityManagers;
 import dev.archetypes.example.spring.inventory.OrderStock;
 import dev.archetypes.inventory.Inventory;
 import dev.archetypes.inventory.InventoryEntry;
@@ -38,8 +39,11 @@ class StockController {
     private final ProductCatalog catalog;
     private final OrderManager orders;
     private final OrderStock orderStock;
+    private final CapacityManagers capacityManagers;
 
-    StockController(Inventory inventory, ProductCatalog catalog, OrderManager orders, OrderStock orderStock) {
+    StockController(Inventory inventory, ProductCatalog catalog, OrderManager orders, OrderStock orderStock,
+            CapacityManagers capacityManagers) {
+        this.capacityManagers = capacityManagers;
         this.inventory = inventory;
         this.catalog = catalog;
         this.orders = orders;
@@ -48,7 +52,7 @@ class StockController {
 
     @GetMapping("/stock")
     StockView stock(@PathVariable String id) {
-        return StockView.of(inventory, orders, product(id).id(), Instant.now());
+        return StockView.of(inventory, orders, capacityManagers, product(id).id(), Instant.now());
     }
 
     /**
@@ -70,7 +74,7 @@ class StockController {
                 ruleSet(request.cancellation()), restock));
         URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/api/products/{id}/stock").buildAndExpand(id).toUri();
-        return ResponseEntity.created(location).body(StockView.of(inventory, orders, type.id(), Instant.now()));
+        return ResponseEntity.created(location).body(StockView.of(inventory, orders, capacityManagers, type.id(), Instant.now()));
     }
 
     /** Adds {@code count} new instances, numbered after the product's highest serial number. */
@@ -88,7 +92,7 @@ class StockController {
             throw new IllegalArgumentException("count must be from 1 to " + MOST_AT_ONCE + ": " + request.count());
         }
         orderStock.addInstances(type.id(), request.count(), Instant.now());
-        return StockView.of(inventory, orders, type.id(), Instant.now());
+        return StockView.of(inventory, orders, capacityManagers, type.id(), Instant.now());
     }
 
     private ProductType product(String id) {

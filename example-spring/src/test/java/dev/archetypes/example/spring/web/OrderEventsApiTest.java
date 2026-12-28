@@ -239,6 +239,20 @@ class OrderEventsApiTest extends OrderApiFixtures {
         ok(order, "{\"type\": \"AMEND_PARTY\", \"role\": \"ORDER_LINE_RECEIVER\", \"line\": \"1\"}");
     }
 
+    @Test
+    void aQuantityAmendmentKeepsTheLinesReceiver() throws Exception {
+        JsonNode order = opened(salesOrder());
+        JsonNode received = ok(order, """
+                {"type": "AMEND_PARTY", "role": "ORDER_LINE_RECEIVER", "line": "1", "party": "%s"}""".formatted(carol));
+        assertThat(line(received, "1").get("receiver").get("id").stringValue()).isEqualTo(carol);
+        JsonNode amended = ok(order, """
+                {"type": "AMEND_LINE", "target": "1", "reason": "wants one",
+                 "newLine": {"productType": "%s", "quantity": 1, "taxes": [{"type": "VAT", "rate": "0"}]}}
+                """.formatted(gizmo));
+        assertThat(line(amended, "1").get("numberOrdered").intValue()).isEqualTo(1);
+        assertThat(line(amended, "1").get("receiver").get("id").stringValue()).isEqualTo(carol);
+    }
+
     // ---- history (Task 3) ----
 
     static java.util.List<String> summaries(JsonNode view) {

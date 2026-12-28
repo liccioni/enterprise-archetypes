@@ -1,4 +1,4 @@
-import { Anchor, Badge, Button, Card, Group, NumberInput, Table, Text, TextInput, Title } from "@mantine/core";
+import { Anchor, Badge, Button, Card, Group, List, NumberInput, Table, Text, TextInput, Title } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -136,6 +136,20 @@ export function SlotsCard({ productId }: { productId: string }) {
         <Text size="sm" c="dimmed">
           Released by: {s.releasedBy}
         </Text>
+      )}
+      {s.waitingList.length > 0 && (
+        <>
+          <Text size="sm" fw={500} mt="sm">
+            Waiting for a slot
+          </Text>
+          <List size="sm" aria-label="Waiting for a slot">
+            {s.waitingList.map((w) => (
+              <List.Item key={w.requestId}>
+                {w.requester} wants {w.number} {w.number === 1 ? "slot" : "slots"}
+              </List.Item>
+            ))}
+          </List>
+        </>
       )}
       <Group mt="md" align="end">
         <TextInput

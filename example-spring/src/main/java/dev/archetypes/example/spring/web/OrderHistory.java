@@ -50,7 +50,9 @@ final class OrderHistory {
      * lines a correction against it can name: a despatch's or delivery's lines, an amended line (even one removed
      * since), or every line for a cancellation; none for other events.
      */
-    record HistoryEntry(int index, String type, String summary, String identifier, List<String> lines) {}
+    /** One event; {@code unassessed} lists a receipt's lines not yet assessed (§9.14), and is empty otherwise. */
+    record HistoryEntry(int index, String type, String summary, String identifier, List<String> lines,
+            List<String> unassessed) {}
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK)
             .withZone(ZoneOffset.UTC);
@@ -63,7 +65,7 @@ final class OrderHistory {
         for (int i = 0; i < events.size(); i++) {
             OrderEvent event = events.get(i);
             entries.add(new HistoryEntry(i, event.getClass().getSimpleName().replaceFirst("Event$", ""),
-                    summary(event), identifier(event), lines(order, event)));
+                    summary(event), identifier(event), lines(order, event), unassessed(event)));
         }
         return entries;
     }
@@ -81,6 +83,14 @@ final class OrderHistory {
             ids = order.lines().stream().map(OrderLine::id);
         }
         return ids.map(OrderLineIdentifier::identifier).distinct().toList();
+    }
+
+    private static List<String> unassessed(OrderEvent event) {
+        if (event instanceof ReceiptEvent receipt) {
+            return receipt.lines().stream().filter(line -> !line.isAssessed())
+                    .map(line -> line.line().identifier()).distinct().toList();
+        }
+        return List.of();
     }
 
     private static String identifier(OrderEvent event) {
@@ -112,9 +122,11 @@ final class OrderHistory {
         if (event instanceof ReceiptEvent receipt) {
             int received = receipt.lines().stream().mapToInt(ReceiptLine::numberReceived).sum();
             int rejected = receipt.lines().stream().mapToInt(line -> line.rejectedItems().size()).sum();
-            boolean assessed = receipt.lines().stream().allMatch(ReceiptLine::isAssessed);
+            long assessed = receipt.lines().stream().filter(ReceiptLine::isAssessed).count();
+            int all = receipt.lines().size();
             return "Received " + items(received) + " (" + receipt.deliveryIdentifier() + ")" + rejected(rejected)
-                    + (assessed ? ", assessed" : "");
+                    + (assessed == all ? ", assessed" : assessed > 0 ? ", " + assessed + " of " + all
+                            + " lines assessed" : "");
         }
         if (event instanceof AcceptPaymentEvent payment) {
             return "Payment of " + money(payment.payment().payment().amount()) + " accepted" + by(payment.payment().payment());

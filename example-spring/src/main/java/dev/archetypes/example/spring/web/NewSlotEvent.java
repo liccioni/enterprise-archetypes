@@ -20,7 +20,11 @@ record NewSlotEvent(String type, Instant start, Instant end) {
     ServiceInstance applyTo(ServiceInstance slot, Instant now) {
         String step = Requests.required(type, "type");
         if (step.equals("RESCHEDULE")) {
-            return slot.reschedule(Requests.required(start, "start"), Requests.required(end, "end"));
+            Instant from = Requests.required(start, "start");
+            if (from.isBefore(now.truncatedTo(java.time.temporal.ChronoUnit.MINUTES))) { // a picker sends whole minutes
+                throw new IllegalArgumentException("a slot can't be rescheduled to start in the past: " + from);
+            }
+            return slot.reschedule(from, Requests.required(end, "end"));
         }
         if (step.equals("START")) {
             return slot.execute(now);

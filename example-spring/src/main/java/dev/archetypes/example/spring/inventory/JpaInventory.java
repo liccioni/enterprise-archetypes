@@ -583,6 +583,36 @@ public class JpaInventory implements Inventory {
 
     // ---- the waiting list ----
 
+    /**
+     * Puts a reservation back on the waiting list at its first place, freeing what it holds, then serves the list
+     * (bug #96): a booked slot that is cancelled can't be delivered, so the order needs another. No cancellation policy
+     * applies, since the customer didn't cancel.
+     */
+    public void requeue(ReservationIdentifier id, Instant at) {
+        ReservationRequestEntity reservation = requireReservation(id);
+        stock.findByReservedByOrderByArrivedAscSeqAsc(reservation.id).forEach(stocked -> stocked.reservedBy = null);
+        reservation.status = Status.WAITING;
+        reservation.dateActioned = null;
+        reservation.reservedSeq = null;
+        reservation.cancellationPolicy = null;
+        requests.saveAndFlush(reservation);
+        serveWaitingList(reservation.productId, at);
+    }
+
+    /**
+     * Serves the waiting list of every product at {@code at} (bug #95): the library re-runs its capacity check only
+     * when stock is added, so slots a capacity manager releases as time passes would otherwise never serve it.
+     *
+     * @return the requests served, in the order they were waiting
+     */
+    public List<ReservationIdentifier> serveWaitingList(Instant at) {
+        Objects.requireNonNull(at, "at");
+        List<ReservationRequestEntity> waiting = requests.findByStatusOrderByDateReceivedAscSeqAsc(Status.WAITING);
+        waiting.stream().map(request -> request.productId).distinct().forEach(product -> serveWaitingList(product, at));
+        return waiting.stream().filter(request -> request.status == Status.RESERVED)
+                .map(request -> new ReservationIdentifier(request.id)).toList();
+    }
+
     /** Meets waiting requests for {@code productId} in order, stopping at the first that can't be met in full. */
     private void serveWaitingList(String productId, Instant at) {
         while (true) {

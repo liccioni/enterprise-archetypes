@@ -162,17 +162,6 @@ export function MoneyActions({ order }: { order: OrderView }) {
                 Invoice
               </Button>
             </Group>
-            {!sales && (
-              <AmountAction
-                label="Payment amount"
-                button="Pay"
-                paidBy="Paid by"
-                type="MAKE_PAYMENT"
-                currency={currency}
-                onSend={change.mutate}
-                pending={change.isPending}
-              />
-            )}
           </>
         )}
         {paid && (
