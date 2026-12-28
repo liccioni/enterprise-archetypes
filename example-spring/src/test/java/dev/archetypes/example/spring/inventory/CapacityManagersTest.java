@@ -50,4 +50,19 @@ class CapacityManagersTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("yield");
     }
+
+    @Test
+    void listsEveryManagerByNameWithItsDescription() {
+        CapacityManagers managers = new CapacityManagers(Map.of("none", none, "twoWeeksAhead", new TwoWeeksAhead()));
+        assertThat(managers.all()).containsExactly(
+                new CapacityManagers.Named("none", "none"),
+                new CapacityManagers.Named("twoWeeksAhead", "Puts a slot on sale 14 days before it starts"));
+    }
+
+    @Test
+    void findsAManagerByName() {
+        CapacityManagers managers = new CapacityManagers(Map.of("all", all));
+        assertThat(managers.find("all")).containsSame(all);
+        assertThat(managers.find("nobody")).isEmpty();
+    }
 }

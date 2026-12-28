@@ -89,8 +89,8 @@ describe("actionsFor", () => {
   it("disables despatch while every outstanding product waits for stock", () => {
     const waiting = order({
       stock: [
-        { product: "widget", state: "WAITING", serials: [], waitingPosition: 2 },
-        { product: "gadget", state: "WAITING", serials: [], waitingPosition: 1 },
+        { product: "widget", state: "WAITING", serials: [], waitingPosition: 2, slots: [] },
+        { product: "gadget", state: "WAITING", serials: [], waitingPosition: 1, slots: [] },
       ],
     });
     const despatch = actionsFor(waiting).find((a) => a.event.type === "DESPATCH");
@@ -99,7 +99,7 @@ describe("actionsFor", () => {
 
   it("despatches the lines that aren't waiting while another product waits for stock", () => {
     const waiting = order({
-      stock: [{ product: "widget", state: "WAITING", serials: [], waitingPosition: 2 }],
+      stock: [{ product: "widget", state: "WAITING", serials: [], waitingPosition: 2, slots: [] }],
     });
     const despatch = actionsFor(waiting).find((a) => a.event.type === "DESPATCH");
     expect(despatch?.label).toBe("Despatch 2 outstanding");
