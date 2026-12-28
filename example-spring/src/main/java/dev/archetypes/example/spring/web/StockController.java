@@ -51,8 +51,12 @@ class StockController {
     }
 
     @GetMapping("/stock")
+    @Transactional
     StockView stock(@PathVariable String id) {
-        return StockView.of(inventory, orders, capacityManagers, product(id).id(), Instant.now());
+        ProductIdentifier product = product(id).id();
+        Instant now = Instant.now();
+        orderStock.serveWaitingList(product, now); // slots released since the last look go to whoever waits
+        return StockView.of(inventory, orders, capacityManagers, product, now);
     }
 
     /**

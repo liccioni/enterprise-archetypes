@@ -103,9 +103,14 @@ public class OrderStock {
                 .ifPresent(reservation -> inventory.requeue(reservation.id(), at));
     }
 
-    /** Serves waiting requests that stock or slots released by now can meet in full, in order (bug #95). */
-    public List<ReservationIdentifier> serveWaitingList(Instant at) {
-        return inventory.serveWaitingList(at);
+    /** Serves {@code product}'s waiting requests that what is on sale at {@code at} can meet in full, in order (#95). */
+    public List<ReservationIdentifier> serveWaitingList(ProductIdentifier product, Instant at) {
+        return inventory.serveWaitingList(product, at);
+    }
+
+    /** Serves the waiting lists of the stock-tracked products on {@code order}, before it is shown. */
+    public void serveWaitingFor(Order order, Instant at) {
+        trackedQuantities(order).keySet().forEach(product -> inventory.serveWaitingList(product, at));
     }
 
     /** Registers a new purchase order with a stock-tracked line, so it counts as on order once it is open. */

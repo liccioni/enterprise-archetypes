@@ -108,7 +108,7 @@ class ServiceController {
 
     /** The slots of {@code id} scheduled between {@code from} and {@code to} (default: the next 28 days). */
     @GetMapping("/api/products/{id}/slots")
-    @Transactional(readOnly = true)
+    @Transactional
     List<SlotView> slots(@PathVariable String id, @RequestParam(required = false) Instant from,
             @RequestParam(required = false) Instant to) {
         ServiceInventoryEntry entry = serviceEntry(id);
@@ -116,6 +116,7 @@ class ServiceController {
         Instant start = from == null ? now : from;
         Instant end = to == null ? start.plus(WINDOW) : to;
         ProductIdentifier product = entry.serviceType().id();
+        orderStock.serveWaitingList(product, now); // slots released since the last look go to whoever waits
         return views(product, inventory.serviceInstances(product, ValidityPeriod.between(start, end)), now);
     }
 
@@ -137,7 +138,7 @@ class ServiceController {
         if (updated.status() == ServiceDeliveryStatus.CANCELLED) {
             orderStock.slotCancelled(updated.serialNumber(), now);
         }
-        orderStock.serveWaitingList(now); // a slot moved back within the horizon may serve the waiting list
+        orderStock.serveWaitingList(product, now); // a slot moved back within the horizon may serve the waiting list
         return views(product, List.of(updated), now).getFirst();
     }
 

@@ -107,9 +107,11 @@ class OrderController {
 
     /** The order, and with {@code currency} its totals in that currency too (Phase 18a). */
     @GetMapping("/{id}")
+    @Transactional
     OrderView find(@PathVariable String id, @RequestParam(required = false) String currency) {
         Order order = orders.findOrder(new OrderIdentifier(id))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "no order " + id));
+        stock.serveWaitingFor(order, Instant.now()); // a slot released since the last look may be this order's
         OrderView.ConvertedTotals converted = null;
         if (currency != null) {
             Currency target = Requests.currency(currencies, currency);

@@ -600,15 +600,21 @@ public class JpaInventory implements Inventory {
     }
 
     /**
-     * Serves the waiting list of every product at {@code at} (bug #95): the library re-runs its capacity check only
-     * when stock is added, so slots a capacity manager releases as time passes would otherwise never serve it.
+     * Serves the waiting list of {@code product} at {@code at} (#95): the library re-runs its capacity check only when
+     * stock is added or freed, so slots a capacity manager releases as time passes are given out when someone next
+     * looks at the product or an order waiting for it.
      *
      * @return the requests served, in the order they were waiting
      */
-    public List<ReservationIdentifier> serveWaitingList(Instant at) {
+    public List<ReservationIdentifier> serveWaitingList(ProductIdentifier product, Instant at) {
+        Objects.requireNonNull(product, "product");
         Objects.requireNonNull(at, "at");
-        List<ReservationRequestEntity> waiting = requests.findByStatusOrderByDateReceivedAscSeqAsc(Status.WAITING);
-        waiting.stream().map(request -> request.productId).distinct().forEach(product -> serveWaitingList(product, at));
+        List<ReservationRequestEntity> waiting = requests.findByStatusOrderByDateReceivedAscSeqAsc(Status.WAITING)
+                .stream().filter(request -> request.productId.equals(product.identifier())).toList();
+        if (waiting.isEmpty()) {
+            return List.of();
+        }
+        serveWaitingList(product.identifier(), at);
         return waiting.stream().filter(request -> request.status == Status.RESERVED)
                 .map(request -> new ReservationIdentifier(request.id)).toList();
     }
