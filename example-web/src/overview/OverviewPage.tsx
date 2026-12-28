@@ -32,13 +32,15 @@ function Tile<T>({ label, query, count }: { label: string; query: UseQueryResult
   );
 }
 
-/** How many products need restocking: one stock request per listed product (the demo lists one). */
-function useRestockCount(): number {
+/** The products that need restocking: one stock request per listed product (the demo lists one). */
+function useRestockIds(): string[] {
   const products = useQuery({ queryKey: ["products"], queryFn: listProducts });
   const stocks = useQueries({
     queries: (products.data ?? []).map((p) => ({ queryKey: ["stock", p.id], queryFn: () => getStock(p.id) })),
   });
-  return stocks.filter((s) => s.data?.tracked && s.data.needsRestock).length;
+  return (products.data ?? [])
+    .filter((_, n) => stocks[n]?.data?.tracked && stocks[n]?.data?.needsRestock)
+    .map((p) => p.id);
 }
 
 /** The home screen: how many of each thing the shop holds, and the newest customer service cases. */
@@ -47,7 +49,8 @@ export function OverviewPage() {
   const orders = useQuery({ queryKey: ["orders"], queryFn: listOrders });
   const cases = useQuery({ queryKey: ["cases"], queryFn: () => listCases() });
   const ruleSets = useQuery({ queryKey: ["rule-sets"], queryFn: listRuleSets });
-  const restock = useRestockCount();
+  const restockIds = useRestockIds();
+  const restock = restockIds.length;
 
   const recent = [...(cases.data ?? [])].sort((a, b) => b.start.localeCompare(a.start)).slice(0, RECENT);
 
@@ -65,9 +68,14 @@ export function OverviewPage() {
         <Tile label="Rule sets" query={ruleSets} count={(rows) => rows.length} />
         {restock > 0 && (
           <Card withBorder padding="md" data-tile="Needs restock">
-            <Text c="orange" size="sm">
+            <Anchor
+              component={Link}
+              to={restock === 1 ? `/products/${restockIds[0]}` : "/products"}
+              c="orange"
+              size="sm"
+            >
               Needs restock
-            </Text>
+            </Anchor>
             <Text fz={26} fw={600} lh={1.3}>
               {restock}
             </Text>

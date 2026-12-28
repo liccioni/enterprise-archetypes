@@ -35,7 +35,11 @@ const open: OrderView = {
   stock: [],
 };
 
-function renderPage(onEvent?: (body: unknown) => Response | undefined, shown: OrderView = open) {
+function renderPage(
+  onEvent?: (body: unknown) => Response | undefined,
+  shown: OrderView = open,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   const posted: unknown[] = [];
   server.use(
     http.get("/api/orders/:id", () => HttpResponse.json(shown)),
@@ -48,7 +52,7 @@ function renderPage(onEvent?: (body: unknown) => Response | undefined, shown: Or
   render(
     <MantineProvider>
       <Notifications />
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={["/orders/abcdef12-0000"]}>
           <Routes>
             <Route path="orders/:id" element={<OrderPage />} />
@@ -107,5 +111,13 @@ describe("OrderPage", () => {
     const posted = renderPage(() => HttpResponse.json({ ...open, kind: "PURCHASE" }), { ...open, kind: "PURCHASE" });
     await userEvent.click(await screen.findByRole("button", { name: "Receive" }));
     await waitFor(() => expect(posted).toEqual([{ type: "RECEIPT" }]));
+  });
+
+  it("refreshes cached stock after an order event", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["stock", "widget"], { tracked: true });
+    renderPage(undefined, open, client);
+    await userEvent.click(await screen.findByRole("button", { name: "Despatch 12 outstanding" }));
+    await waitFor(() => expect(client.getQueryState(["stock", "widget"])?.isInvalidated).toBe(true));
   });
 });

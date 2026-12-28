@@ -11,7 +11,8 @@ export type OrderAction = {
 
 /**
  * The events an order can be sent now (the legacy page's rules). An action that could not apply is left out rather than
- * disabled, except Despatch while stock is awaited (Phase 16). A purchase order is received rather than despatched,
+ * disabled, except Despatch while every outstanding product awaits stock (Phase 16); a product on the waiting list is
+ * left out of the despatch, so the other lines can still go. A purchase order is received rather than despatched,
  * all outstanding lines at once. The library leaves judging an order complete to whoever closes it, so Close is
  * offered only once nothing is outstanding and nothing is due.
  */
@@ -25,16 +26,18 @@ export function actionsFor(order: OrderView): OrderAction[] {
   if (outstanding.length > 0 && order.kind === "PURCHASE") {
     actions.push({ label: "Receive", event: { type: "RECEIPT" }, primary: true });
   } else if (outstanding.length > 0) {
-    const waiting = order.stock.some((s) => s.state === "WAITING");
-    const count = outstanding.reduce((n, line) => n + line.numberOutstanding, 0);
+    const waiting = new Set(order.stock.filter((s) => s.state === "WAITING").map((s) => s.product));
+    const ready = outstanding.filter((line) => !waiting.has(line.productType));
+    const sent = ready.length > 0 ? ready : outstanding;
+    const count = sent.reduce((n, line) => n + line.numberOutstanding, 0);
     actions.push({
       label: `Despatch ${count} outstanding`,
       event: {
         type: "DESPATCH",
         despatchIdentifier: `D-${Date.now()}`,
-        lines: outstanding.map((line) => ({ line: line.id, quantity: line.numberOutstanding })),
+        lines: sent.map((line) => ({ line: line.id, quantity: line.numberOutstanding })),
       },
-      disabledReason: waiting ? "Waiting for stock" : undefined,
+      disabledReason: ready.length > 0 ? undefined : "Waiting for stock",
     });
   }
   if (due !== null && due.units > 0n) {

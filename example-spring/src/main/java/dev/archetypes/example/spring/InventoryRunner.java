@@ -39,6 +39,7 @@ import java.util.Set;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Seeds the demo's stock (Phase 16, §8) after the widget sale: Widgets become stock-tracked with twenty in stock
@@ -46,7 +47,8 @@ import org.springframework.stereotype.Component;
  * restocking when what is available plus what is on order falls below 25. Acme has an open purchase order with a
  * supplier, Northern Widget Works, for ten more.
  *
- * <p>Runs with {@link WidgetSaleRunner}, under the same property.
+ * <p>Runs with {@link WidgetSaleRunner}, under the same property, in one transaction, so a failure leaves no half-seeded
+ * stock.
  */
 @Component
 @org.springframework.core.annotation.Order(4)
@@ -73,6 +75,7 @@ public class InventoryRunner implements CommandLineRunner {
     }
 
     @Override
+    @Transactional
     public void run(String... args) {
         Instant now = Instant.now();
         ProductType widget = catalog.findProductTypeByCatalogIdentifier("WIDGET-1").getFirst();
