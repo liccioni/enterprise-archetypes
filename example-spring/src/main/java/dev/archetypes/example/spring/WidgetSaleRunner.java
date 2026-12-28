@@ -141,7 +141,7 @@ public class WidgetSaleRunner implements CommandLineRunner {
         Instant shipped = Instant.parse("2026-12-05T09:00:00Z");
         orders.process(orderId, new DespatchEvent(Authorization.NONE, "D-1", shipped, null,
                 List.of(new DespatchLine(line.id(), quantity, List.of()))));
-        PaymentCard card = new PaymentCard("Visa", "4111111111111111", "B JONES",
+        PaymentCard card = new PaymentCard("Visa", "•••• 1111", "B JONES", // never a full card number (Phase 18a)
                 Instant.parse("2028-12-31T23:59:59Z"), "2 Mill Road, Manchester", null, null, null);
         orders.process(orderId, new AcceptPaymentEvent(Authorization.NONE, null, null,
                 new OrderPayment(new Payment(due, shipped, shipped, null, null, card))));

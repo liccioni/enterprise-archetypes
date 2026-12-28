@@ -86,13 +86,17 @@ class DemoPageTest {
                 "/api/orders/", "/api/cases", "/api/cases/", "/api/products", "/api/products/", "/api/role-types/",
                 "/api/roles", "/api/roles/",
                 "/api/rules/parse", "/api/rules/evaluate", "/api/rule-sets", "/api/rule-sets/",
-                "/api/capacity-managers");
+                "/api/capacity-managers", "/api/currencies", "/api/exchange-rate-types", "/api/exchange-rates",
+                "/api/conversions");
         String acme = URLEncoder.encode("Acme Ltd", StandardCharsets.UTF_8);
         assertThat(get("/api/parties?name=" + acme).body()).contains("\"name\":\"Acme Ltd\"");
         assertThat(get("/api/products?name=Widget").body()).contains("\"id\":\"WIDGET-1\"");
         assertThat(get("/api/products/WIDGET-1/prices?quantity=12").statusCode()).isEqualTo(200);
         assertThat(get("/api/role-types/Employee").statusCode()).isEqualTo(200);
         assertThat(get("/api/rule-sets").body()).contains("\"name\":\"weekday member\"");
+        assertThat(get("/api/currencies").body()).contains("\"code\":\"GBP\"");
+        assertThat(get("/api/exchange-rates").statusCode()).isEqualTo(200);
+        assertThat(get("/api/exchange-rate-types").statusCode()).isEqualTo(200);
         assertThat(get("/api/about").statusCode()).isEqualTo(200);
         assertThat(get("/api/parties").statusCode()).isEqualTo(200);
         assertThat(get("/api/products").statusCode()).isEqualTo(200);

@@ -1,6 +1,11 @@
 package dev.archetypes.example.spring.web;
 
+import dev.archetypes.money.Cash;
+import dev.archetypes.money.Check;
 import dev.archetypes.money.Money;
+import dev.archetypes.money.Payment;
+import dev.archetypes.money.PaymentCard;
+import dev.archetypes.money.PaymentMethod;
 import dev.archetypes.order.AcceptPaymentEvent;
 import dev.archetypes.order.AcceptRefundEvent;
 import dev.archetypes.order.AmendOrderLineEvent;
@@ -112,16 +117,16 @@ final class OrderHistory {
                     + (assessed ? ", assessed" : "");
         }
         if (event instanceof AcceptPaymentEvent payment) {
-            return "Payment of " + money(payment.payment().payment().amount()) + " accepted";
+            return "Payment of " + money(payment.payment().payment().amount()) + " accepted" + by(payment.payment().payment());
         }
         if (event instanceof MakePaymentEvent payment) {
-            return "Payment of " + money(payment.payment().payment().amount()) + " made";
+            return "Payment of " + money(payment.payment().payment().amount()) + " made" + by(payment.payment().payment());
         }
         if (event instanceof MakeRefundEvent refund) {
-            return "Refund of " + money(refund.payment().payment().amount()) + " made";
+            return "Refund of " + money(refund.payment().payment().amount()) + " made" + by(refund.payment().payment());
         }
         if (event instanceof AcceptRefundEvent refund) {
-            return "Refund of " + money(refund.payment().payment().amount()) + " accepted";
+            return "Refund of " + money(refund.payment().payment().amount()) + " accepted" + by(refund.payment().payment());
         }
         if (event instanceof InvoiceEvent invoice) {
             return "Invoice " + invoice.invoiceIdentifier() + " for " + money(invoice.payment().payment().amount())
@@ -143,6 +148,23 @@ final class OrderHistory {
             return terms.newTermsAndConditions() == null ? "Terms removed" : "Terms set";
         }
         return "Closed";
+    }
+
+    /** How a payment was made, e.g. " by card (Visa •••• 4242)"; nothing when it wasn't recorded. */
+    private static String by(Payment payment) {
+        PaymentMethod method = payment.method();
+        if (method instanceof Cash) {
+            return " by cash";
+        }
+        if (method instanceof Check cheque) {
+            return " by cheque " + cheque.checkNumber();
+        }
+        if (method instanceof PaymentCard card) {
+            String number = card.cardNumber();
+            return " by card (" + card.cardAssociationName() + " •••• "
+                    + number.substring(Math.max(0, number.length() - 4)) + ")";
+        }
+        return "";
     }
 
     private static String amendment(AmendOrderLineEvent amendment) {

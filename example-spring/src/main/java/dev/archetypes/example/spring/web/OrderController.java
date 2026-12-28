@@ -2,6 +2,8 @@ package dev.archetypes.example.spring.web;
 
 import dev.archetypes.example.spring.inventory.OrderStock;
 import dev.archetypes.example.spring.inventory.OrderStockTrigger;
+import dev.archetypes.money.Currency;
+import dev.archetypes.money.CurrencyConverter;
 import dev.archetypes.order.OrderEvent;
 import org.springframework.transaction.annotation.Transactional;
 import dev.archetypes.example.spring.money.CurrencyRegistry;
@@ -44,15 +46,17 @@ class OrderController {
 
     private final OrderStock stock;
     private final OrderStockTrigger trigger;
+    private final CurrencyConverter converter;
 
     OrderController(OrderManager orders, PartyManager parties, ProductCatalog catalog, CurrencyRegistry currencies,
-            OrderStock stock, OrderStockTrigger trigger) {
+            OrderStock stock, OrderStockTrigger trigger, CurrencyConverter converter) {
         this.orders = orders;
         this.parties = parties;
         this.catalog = catalog;
         this.currencies = currencies;
         this.stock = stock;
         this.trigger = trigger;
+        this.converter = converter;
     }
 
     /** Orders newest first, or only those in which {@code partyId} plays a role among the order's parties. */
@@ -101,9 +105,19 @@ class OrderController {
         return OrderView.of(after, stock.stockOf(after));
     }
 
+    /** The order, and with {@code currency} its totals in that currency too (Phase 18a). */
     @GetMapping("/{id}")
-    OrderView find(@PathVariable String id) {
-        return orders.findOrder(new OrderIdentifier(id)).map(order -> OrderView.of(order, stock.stockOf(order)))
+    OrderView find(@PathVariable String id, @RequestParam(required = false) String currency) {
+        Order order = orders.findOrder(new OrderIdentifier(id))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "no order " + id));
+        OrderView.ConvertedTotals converted = null;
+        if (currency != null) {
+            Currency target = Requests.currency(currencies, currency);
+            if (OrderView.priced(order) && order.total().currency().equals(target)) {
+                throw new IllegalArgumentException("the order is already in " + currency);
+            }
+            converted = OrderView.ConvertedTotals.of(order, target, converter);
+        }
+        return OrderView.of(order, stock.stockOf(order), converted);
     }
 }

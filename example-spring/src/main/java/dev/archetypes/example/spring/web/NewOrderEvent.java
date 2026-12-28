@@ -1,8 +1,12 @@
 package dev.archetypes.example.spring.web;
 
 import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.money.Cash;
+import dev.archetypes.money.Check;
 import dev.archetypes.money.Money;
 import dev.archetypes.money.Payment;
+import dev.archetypes.money.PaymentCard;
+import dev.archetypes.money.PaymentMethod;
 import dev.archetypes.order.AcceptPaymentEvent;
 import dev.archetypes.order.AcceptRefundEvent;
 import dev.archetypes.order.AmendOrderLineEvent;
@@ -37,6 +41,8 @@ import dev.archetypes.order.ReceiptLine;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
@@ -53,12 +59,53 @@ import java.util.stream.Stream;
 record NewOrderEvent(
         String type, String despatchIdentifier, List<NewDespatchLine> lines, BigDecimal amount, String currency,
         String reason, List<NewDiscount> discounts, Boolean add, LocalDate due, String line,
-        String invoiceIdentifier, String target, NewOrder.NewLine newLine, String role, String party, String terms) {
+        String invoiceIdentifier, String target, NewOrder.NewLine newLine, String role, String party, String terms,
+        NewPaymentMethod method) {
 
     static final String TYPES = "OPEN, DESPATCH, ACCEPT_PAYMENT, RECEIPT, CLOSE, CANCEL, DISCOUNT, INVOICE,"
             + " MAKE_PAYMENT, MAKE_REFUND, ACCEPT_REFUND, AMEND_LINE, AMEND_PARTY or AMEND_TERMS";
 
     record NewDespatchLine(String line, int quantity) {}
+
+    /**
+     * How a payment was made (§11.10, Phase 18a): {@code CASH}; {@code CHEQUE} with the cheque's details, written now
+     * unless dated; or {@code CARD} with its association, the last four digits of its number, the name on it, its expiry
+     * month ({@code YYYY-MM}) and billing address. A card's full number is never taken: the stored number is
+     * {@code •••• } and the last four digits.
+     */
+    record NewPaymentMethod(
+            String type, String chequeNumber, String accountName, String accountNumber, String bankName,
+            String bankAddress, String bankIdentificationNumber, String payee, Instant dateWritten,
+            String association, String last4, String nameOnCard, String expiry, String billingAddress) {
+
+        PaymentMethod toMethod(Instant now) {
+            String kind = Requests.required(type, "method type");
+            if (kind.equals("CASH")) {
+                return new Cash();
+            }
+            if (kind.equals("CHEQUE")) {
+                return new Check(accountName, accountNumber, chequeNumber, payee,
+                        dateWritten == null ? now : dateWritten, bankName, bankAddress, bankIdentificationNumber);
+            }
+            if (kind.equals("CARD")) {
+                if (last4 == null || !last4.matches("\\d{4}")) {
+                    throw new IllegalArgumentException("last4 must be the card number's last four digits: " + last4);
+                }
+                return new PaymentCard(association, "•••• " + last4, nameOnCard, endOf(expiry), billingAddress,
+                        null, null, null);
+            }
+            throw new IllegalArgumentException("method type must be CASH, CHEQUE or CARD: " + kind);
+        }
+
+        private static Instant endOf(String expiry) {
+            try {
+                return YearMonth.parse(Requests.required(expiry, "expiry")).atEndOfMonth().atTime(23, 59, 59)
+                        .toInstant(ZoneOffset.UTC);
+            } catch (DateTimeParseException e) {
+                throw new IllegalArgumentException("expiry must be a month, YYYY-MM: " + expiry, e);
+            }
+        }
+    }
 
     /** A discount (§9.17): {@code PERCENTAGE} with a percentage, or {@code MONETARY} with an amount and currency. */
     record NewDiscount(String kind, BigDecimal percentage, BigDecimal amount, String currency, String reason) {
@@ -90,10 +137,10 @@ record NewOrderEvent(
                             .map(l -> new DespatchLine(new OrderLineIdentifier(Requests.required(l.line(), "line")),
                                     l.quantity(), List.of()))
                             .toList());
-            case "ACCEPT_PAYMENT" -> new AcceptPaymentEvent(none, lineId(), invoiceIdentifier, payment(currencies));
-            case "MAKE_PAYMENT" -> new MakePaymentEvent(none, lineId(), invoiceIdentifier, payment(currencies));
-            case "MAKE_REFUND" -> new MakeRefundEvent(none, lineId(), invoiceIdentifier, payment(currencies));
-            case "ACCEPT_REFUND" -> new AcceptRefundEvent(none, lineId(), invoiceIdentifier, payment(currencies));
+            case "ACCEPT_PAYMENT" -> new AcceptPaymentEvent(none, lineId(), invoiceIdentifier, payment(currencies, now));
+            case "MAKE_PAYMENT" -> new MakePaymentEvent(none, lineId(), invoiceIdentifier, payment(currencies, now));
+            case "MAKE_REFUND" -> new MakeRefundEvent(none, lineId(), invoiceIdentifier, payment(currencies, now));
+            case "ACCEPT_REFUND" -> new AcceptRefundEvent(none, lineId(), invoiceIdentifier, payment(currencies, now));
             case "INVOICE" -> new InvoiceEvent(none, lineId(),
                     invoiceIdentifier == null ? "INV-" + (invoices(order) + 1) : invoiceIdentifier,
                     new OrderPayment(new Payment(money(currencies), null, null,
@@ -156,8 +203,9 @@ record NewOrderEvent(
         return new Money(Requests.required(amount, "amount"), Requests.currency(currencies, currency));
     }
 
-    private OrderPayment payment(CurrencyRegistry currencies) {
-        return new OrderPayment(new Payment(money(currencies)));
+    private OrderPayment payment(CurrencyRegistry currencies, Instant now) {
+        return new OrderPayment(new Payment(money(currencies), null, null, null, null,
+                method == null ? null : method.toMethod(now)));
     }
 
     private OrderLineIdentifier lineId() {

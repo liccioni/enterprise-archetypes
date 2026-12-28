@@ -1,6 +1,10 @@
 package dev.archetypes.example.spring.web;
 
 import dev.archetypes.example.spring.inventory.OrderStock;
+import dev.archetypes.money.Currency;
+import dev.archetypes.money.CurrencyConverter;
+import dev.archetypes.money.ExchangeRate;
+import dev.archetypes.money.Money;
 import dev.archetypes.order.Discount;
 import dev.archetypes.order.MonetaryDiscount;
 import dev.archetypes.order.Order;
@@ -11,6 +15,8 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * An order in a response (§9.3): its parties by role, its lines and what it comes to.
@@ -37,16 +43,26 @@ public record OrderView(
         MoneyView amountInvoiced,
         String termsAndConditions,
         PartyRef orderReceiver,
-        List<OrderHistory.HistoryEntry> history) {
+        List<OrderHistory.HistoryEntry> history,
+        ConvertedTotals converted) {
 
     static OrderView of(Order order) {
         return of(order, List.of());
     }
 
     static OrderView of(Order order, List<OrderStock.ProductStock> stock) {
+        return of(order, stock, null);
+    }
+
+    /** Whether the order has anything priced yet, and so has totals. */
+    static boolean priced(Order order) {
+        return !order.lines().isEmpty() || !order.charges().isEmpty();
+    }
+
+    static OrderView of(Order order, List<OrderStock.ProductStock> stock, ConvertedTotals converted) {
         Map<String, PartyRef> parties = new LinkedHashMap<>();
         order.parties().forEach((role, summary) -> parties.put(role.name(), PartyRef.of(summary)));
-        boolean priced = !order.lines().isEmpty() || !order.charges().isEmpty();
+        boolean priced = priced(order);
         return new OrderView(order.id().identifier(), order.kind().name(), order.status().name(),
                 order.dateCreated(), order.salesChannel(), parties,
                 order.lines().stream().map(line -> LineView.of(order, line)).toList(),
@@ -59,7 +75,32 @@ public record OrderView(
                 priced ? MoneyView.of(order.amountInvoiced()) : null,
                 order.termsAndConditions(),
                 order.orderReceiver() == null ? null : PartyRef.of(order.orderReceiver().summary()),
-                OrderHistory.of(order));
+                OrderHistory.of(order),
+                converted);
+    }
+
+    /**
+     * The order's totals in another currency (Phase 18a), at the untyped rate valid when the order was created; with
+     * no such rate, or nothing priced yet, the rate and amounts are null rather than worked out from another rate.
+     */
+    public record ConvertedTotals(
+            String currency, String rate, Instant rateValidFrom, MoneyView total, MoneyView discountedTotal,
+            MoneyView amountInvoiced, MoneyView amountPaid, MoneyView balance) {
+
+        static ConvertedTotals of(Order order, Currency target, CurrencyConverter converter) {
+            boolean priced = priced(order);
+            Optional<ExchangeRate> found = priced
+                    ? converter.exchangeRateAt(order.total().currency(), target, order.dateCreated())
+                    : Optional.empty();
+            if (found.isEmpty()) {
+                return new ConvertedTotals(target.alphabeticCode(), null, null, null, null, null, null, null);
+            }
+            ExchangeRate rate = found.get();
+            Function<Money, MoneyView> in = money -> MoneyView.of(converter.exchange(money, target, rate));
+            return new ConvertedTotals(target.alphabeticCode(), rate.rate().toPlainString(),
+                    rate.validity().validFrom(), in.apply(order.total()), in.apply(order.discountedTotal()),
+                    in.apply(order.amountInvoiced()), in.apply(order.amountPaid()), in.apply(order.balance()));
+        }
     }
 
     /** A discount in force (§9.17): a percentage off, or an amount off, and why. */

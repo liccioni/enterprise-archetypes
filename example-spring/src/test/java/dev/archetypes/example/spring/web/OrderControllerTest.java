@@ -106,8 +106,9 @@ class OrderControllerTest {
                  "amountInvoiced": {"amount": "0", "currency": "GBP"}, "termsAndConditions": null,
                  "orderReceiver": {"id": "%2$s", "name": "Bob Jones"},
                  "history": [{"index": 0, "type": "Open", "summary": "Opened", "identifier": null, "lines": []},
-                             {"index": 1, "type": "AcceptPayment", "summary": "Payment of £31.73 accepted",
-                              "identifier": null, "lines": []}]}
+                             {"index": 1, "type": "AcceptPayment", "summary": "Payment of £31.73 accepted by card (Visa •••• 1111)",
+                              "identifier": null, "lines": []}],
+                 "converted": null}
                 """.formatted(acme.identifier(), bob.identifier(), order.id().identifier()));
         assertThat(result.getResponse().getContentAsString())
                 .doesNotContain("4111", "cardNumber", "B JONES", "Mill Road", "0161", "acme.example");

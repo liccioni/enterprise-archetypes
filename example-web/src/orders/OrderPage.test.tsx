@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { OrderView } from "../api/types";
+import { formatMoney } from "../lib/money";
 import { orderFixture } from "../test/orders";
 import { server } from "../test/server";
 import { OrderPage } from "./OrderPage";
@@ -39,6 +40,39 @@ const open: OrderView = {
   stock: [],
 };
 
+const usd = (amount: string) => ({ amount, currency: "USD" });
+
+function convertedTo(currency: string) {
+  return currency === "USD"
+    ? {
+        currency,
+        rate: "1.27",
+        rateValidFrom: "2026-01-01T00:00:00Z",
+        total: usd("40.29075"),
+        discountedTotal: usd("40.29075"),
+        amountInvoiced: usd("0"),
+        amountPaid: usd("0"),
+        balance: usd("40.29075"),
+      }
+    : {
+        currency,
+        rate: null,
+        rateValidFrom: null,
+        total: null,
+        discountedTotal: null,
+        amountInvoiced: null,
+        amountPaid: null,
+        balance: null,
+      };
+}
+
+async function choose(label: string, option: string) {
+  const input = screen.getByRole("combobox", { name: label });
+  await userEvent.click(input);
+  const listbox = document.getElementById(input.getAttribute("aria-controls")!)!;
+  await userEvent.click(await within(listbox).findByRole("option", { name: option }));
+}
+
 function renderPage(
   onEvent?: (body: unknown) => Response | undefined,
   shown: OrderView = open,
@@ -46,7 +80,15 @@ function renderPage(
 ) {
   const posted: unknown[] = [];
   server.use(
-    http.get("/api/orders/:id", () => HttpResponse.json(shown)),
+    http.get("/api/orders/:id", ({ request }) => {
+      const currency = new URL(request.url).searchParams.get("currency");
+      return HttpResponse.json(currency ? { ...shown, converted: convertedTo(currency) } : shown);
+    }),
+    http.get("/api/currencies", () =>
+      HttpResponse.json(
+        ["GBP", "EUR", "USD"].map((code) => ({ code, name: code, symbol: code, minorUnitSymbol: null, ratio: "100" })),
+      ),
+    ),
     http.get("/api/parties", () => HttpResponse.json([])),
     http.post("/api/orders/:id/events", async ({ request }) => {
       const body = await request.json();
@@ -55,7 +97,7 @@ function renderPage(
     }),
   );
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <Notifications />
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={["/orders/abcdef12-0000"]}>
@@ -162,5 +204,49 @@ describe("OrderPage", () => {
     for (const heading of ["Amend lines", "Amend parties", "Money"]) {
       expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
     }
+  });
+
+  it("shows the totals in another currency at the rate valid when the order was created", async () => {
+    renderPage();
+    await screen.findByText("widget");
+    await choose("Show in", "USD");
+    const converted = await screen.findByText(/In USD at 1.27/);
+    const dollars = formatMoney(usd("40.29"));
+    expect(converted).toHaveTextContent(`total ${dollars}`);
+    expect(converted).toHaveTextContent(`balance ${dollars}`);
+    expect(converted).toHaveTextContent("from 1 Jan 2026");
+  });
+
+  it("says when there's no rate rather than guessing one", async () => {
+    renderPage();
+    await screen.findByText("widget");
+    await choose("Show in", "EUR");
+    expect(await screen.findByText("No GBP→EUR rate on 2 Jan 2026")).toBeInTheDocument();
+  });
+
+  it("asks how a payment was made before taking it", async () => {
+    const posted = renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Take payment of £31.73" }));
+    expect(posted).toEqual([]);
+    const paidBy = within(screen.getByRole("group", { name: "Paid by" }));
+    await userEvent.click(paidBy.getByText("Cash"));
+    await userEvent.click(screen.getByRole("button", { name: "Record payment" }));
+    await waitFor(() =>
+      expect(posted).toEqual([{ type: "ACCEPT_PAYMENT", amount: "31.73", currency: "GBP", method: { type: "CASH" } }]),
+    );
+  });
+
+  it("takes a payment without recording how", async () => {
+    const posted = renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Take payment of £31.73" }));
+    await userEvent.click(screen.getByRole("button", { name: "Record payment" }));
+    await waitFor(() => expect(posted).toEqual([{ type: "ACCEPT_PAYMENT", amount: "31.73", currency: "GBP" }]));
+  });
+
+  it("can put the payment off", async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Take payment of £31.73" }));
+    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(screen.queryByRole("group", { name: "Paid by" })).not.toBeInTheDocument();
   });
 });

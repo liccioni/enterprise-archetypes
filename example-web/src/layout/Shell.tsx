@@ -1,6 +1,7 @@
 import { ActionIcon, AppShell, Burger, Container, Group, NavLink, Title, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
+  IconArrowsExchange,
   IconHeadset,
   IconLayoutDashboard,
   IconListCheck,
@@ -21,6 +22,7 @@ const sections = [
   { to: "/orders", label: "Orders", icon: IconReceipt },
   { to: "/cases", label: "Customer service", icon: IconHeadset },
   { to: "/rules", label: "Rules", icon: IconListCheck },
+  { to: "/exchange-rates", label: "Exchange rates", icon: IconArrowsExchange },
 ];
 
 const isActive = (pathname: string, to: string) =>
