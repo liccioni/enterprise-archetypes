@@ -69,4 +69,12 @@ describe("ProductsPage", () => {
     renderPage([]);
     expect(await screen.findByText("No products yet")).toBeInTheDocument();
   });
+
+  it("marks a product sold by measure", async () => {
+    const metre = { symbol: "m", name: "meter", display: "m", definition: null, system: "SI" };
+    renderPage([{ ...products[0], measure: { preferred: metre, possible: [] } }, products[1]]);
+    const row = (await screen.findByText("Widget")).closest("tr")!;
+    expect(within(row).getByText("by m")).toBeInTheDocument();
+    expect(within((await screen.findByText("Gadget")).closest("tr")!).queryByText(/^by /)).not.toBeInTheDocument();
+  });
 });

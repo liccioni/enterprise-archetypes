@@ -17,6 +17,7 @@ import { ProductsPage } from "./products/ProductsPage";
 import { PlaygroundProvider } from "./rules/PlaygroundProvider";
 import { ExchangeRatesPage } from "./money/ExchangeRatesPage";
 import { RulesPage } from "./rules/RulesPage";
+import { UnitsPage } from "./units/UnitsPage";
 import { theme } from "./theme";
 
 /** The back office: the routes inside the shell. The router itself comes from the caller (main.tsx, or a test). */
@@ -38,6 +39,7 @@ export default function App() {
             <Route path="cases/:id" element={<CasePage />} />
             <Route path="rules" element={<RulesPage />} />
             <Route path="exchange-rates" element={<ExchangeRatesPage />} />
+            <Route path="units" element={<UnitsPage />} />
           </Route>
         </Routes>
       </PlaygroundProvider>

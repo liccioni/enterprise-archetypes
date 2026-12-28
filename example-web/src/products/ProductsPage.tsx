@@ -1,4 +1,4 @@
-import { Anchor, Group, Skeleton, Table, Text, TextInput } from "@mantine/core";
+import { Anchor, Badge, Group, Skeleton, Table, Text, TextInput } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -58,6 +58,11 @@ export function ProductsPage() {
                   <Anchor component={Link} to={`/products/${encodeURIComponent(p.id)}`}>
                     {p.name}
                   </Anchor>
+                  {p.measure && (
+                    <Badge variant="light" ml="xs">
+                      by {p.measure.preferred.symbol}
+                    </Badge>
+                  )}
                 </Table.Td>
                 <Table.Td>
                   <code>{p.id}</code>

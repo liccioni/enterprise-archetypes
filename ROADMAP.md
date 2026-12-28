@@ -7,13 +7,13 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 18b (quantity tools, #26) is next. Phases 0–17, 18a and every extra are done:
+- **Current phase:** 19 (#36) is next. Phases 0–18 and every extra are done:
   Phases 0–6 and extras 7a–7y (2026-12-21/22), the demo page (8), end-to-end Cucumber (9) and the order flow
   (10) on 2026-12-22, roles and responsibilities (11, PR #27), addresses (12, PR #37) and the rule playground (13,
   PR #46) on 2026-12-23, the back-office UI (14, PR #57) and customer service cases (15, PR #67) on 2026-12-24,
   the clean-and-light refresh with the Overview page (PR #69, 2026-12-24) and goods inventory (16, PR #74,
   2026-12-28) with its follow-ups (PR #76), service inventory (16b, PR #78, 2026-12-28), the rest of the order
-  events (17, 2026-12-28) and the money tools (18a, 2026-12-28)
+  events (17, 2026-12-28), the money tools (18a, PR #113, 2026-12-28) and the quantity tools (18b, 2026-12-28)
 - **Released:** v0.9.0 (2026-12-28, Phase 16b); v0.8.1 (2026-12-28, Phase 16 follow-ups); v0.8.0 (2026-12-28, Phase 16); v0.7.0 (2026-12-24, the refresh and Overview); v0.6.0 (2026-12-24, Phase 15); v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
@@ -528,6 +528,28 @@ events" (#25, tasks #80–#86).
       opened, with terms, the case line amended 1→2, a 10% loyal-customer discount and an invoice for what's due
 - [x] Checked by `OrderEventsApiTest`, `OrderCorrectionsApiTest`, `OrderStockApiTest` (both wirings),
       `OrderEventsRunnerTest`, the web tests and the e2e journey `journey/order-events.feature`
+
+## Phase 18b: Quantity tools (2026-12-28)
+
+The library's quantity chapter through the Spring app (ch 10, §7.24). Spec
+`docs/superpowers/specs/2026-12-28-quantity-tools-design.md`, plan
+`docs/superpowers/plans/2026-12-28-phase-18b-quantity-tools.md`; GitHub milestone "Phase 18: Quantity and money
+tools" (#26, tasks #126–#131). Left for later: ordering by measure (#122), chained or inverse conversions (#123),
+editing preference weights and customer value (#124), a rounding policy per currency (#125).
+
+- [x] Storage: Flyway `V13__units.sql` (`unit`, `unit_conversion`, `product_type_measure`, `product_type_measure_unit`),
+      `UnitRegistry` (built-in units from the library plus added ones, by reference; derived units written as terms
+      such as `kg*m/s^2`) and `JpaUnitConverter` (the library's `UnitConverter` over stored conversions)
+- [x] API: `GET|POST /api/units` (a clash is 409), `GET /api/units/describe`, `GET|POST /api/unit-conversions` (a
+      second for a pair is 409), `GET /api/quantities/convert` (no conversion is 404), `GET /api/rounding` (the seven
+      strategies), `GET /api/cost-per-unit` (money ÷ quantity)
+- [x] Products sold by measure: `POST /api/products` takes `measure {preferred, possible}`; a measured product's prices
+      show a cost per unit, and `GET /api/products/{id}/measured-quote` prices a quantity in any unit it is sold in
+- [x] Back office: a Units page (units, conversions, convert, every rounding strategy side by side, cost per unit,
+      derived units); a measured product's page shows its units, prices per unit and a Quote by measure card
+- [x] Demo data (`UnitsRunner`): centimetre and foot, cm↔m and ft→m, and `CABLE-1` speaker cable at £3.00 a metre
+- [x] Checked by `UnitRegistryTest`, `JpaUnitConverterTest`, `UnitApiTest`, `RoundingApiTest`, `CostPerUnitApiTest`,
+      `MeasuredProductApiTest`, `UnitsRunnerTest`, the web tests and the e2e journey `journey/units.feature`
 
 ## Phase 18a: Money tools (2026-12-28)
 

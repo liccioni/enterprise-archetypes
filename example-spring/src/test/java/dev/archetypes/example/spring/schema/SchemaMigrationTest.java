@@ -70,7 +70,8 @@ class SchemaMigrationTest {
                 "party_role_type_responsibility", "party_capabilities", "assigned_responsibility",
                 "inventory_entry", "inventory_entry_purchase_order", "inventory_stock", "reservation_request",
                 "used_reservation_identifier",
-                "serial_number_high_water", "order_stock_request", "exchange_rate_type", "exchange_rate",
+                "serial_number_high_water", "order_stock_request", "exchange_rate_type", "exchange_rate", "unit", "unit_conversion", "product_type_measure",
+                "product_type_measure_unit",
                 "customer_service_case", "used_communication_identifier",
                 "saved_rule_set");
     }

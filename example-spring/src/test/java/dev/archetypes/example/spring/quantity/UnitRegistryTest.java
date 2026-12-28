@@ -1,0 +1,111 @@
+package dev.archetypes.example.spring.quantity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import dev.archetypes.quantity.BaseUnit;
+import dev.archetypes.quantity.DerivedUnit;
+import dev.archetypes.quantity.Unit;
+import dev.archetypes.quantity.Units;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+/**
+ * Unit references (Phase 18b, ch 10): the library's built-in units and the app's added ones by symbol, and derived
+ * units written as terms, as the API and the page take them.
+ */
+@SpringBootTest
+class UnitRegistryTest {
+
+    @Autowired
+    UnitRegistry units;
+
+    private static String unique() {
+        return "u" + UUID.randomUUID().toString().substring(0, 6);
+    }
+
+    @Test
+    void listsTheBuiltInsFirst() {
+        assertThat(units.all()).startsWith(Units.METER, Units.KILOGRAM, Units.SECOND, Units.AMPERE, Units.KELVIN,
+                Units.MOLE, Units.CANDELA, Units.MAN_HOUR, Units.ONE);
+    }
+
+    @Test
+    void resolvesSymbolsManHourAndOne() {
+        assertThat(units.unit("kg")).isEqualTo(Units.KILOGRAM);
+        assertThat(units.unit(" m ")).isEqualTo(Units.METER);
+        assertThat(units.unit("man-hour")).isEqualTo(Units.MAN_HOUR);
+        assertThat(units.unit("1")).isEqualTo(Units.ONE);
+    }
+
+    @Test
+    void parsesDerivedUnits() {
+        Unit area = units.unit("m^2");
+        assertThat(area).isInstanceOf(DerivedUnit.class);
+        assertThat(area.name()).isEqualTo("meter^2");
+        assertThat(units.unit("kg*m/s^2").symbol()).isEqualTo("kg·m·s^-2");
+        assertThat(units.unit("kg m / s^2")).isEqualTo(units.unit("kg*m/s^2"));
+        assertThat(units.unit("m/s")).isEqualTo(Units.METER.per(Units.SECOND));
+        assertThat(units.unit("m^1")).isEqualTo(Units.METER);
+    }
+
+    @Test
+    void refusesMalformedReferences() {
+        assertThatThrownBy(() -> units.unit("m^0")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("m^0");
+        assertThatThrownBy(() -> units.unit("m m")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("m appears twice");
+        assertThatThrownBy(() -> units.unit("m/")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("after /");
+        assertThatThrownBy(() -> units.unit("m/s/s")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("one /");
+        assertThatThrownBy(() -> units.unit("xyz")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("no unit xyz");
+        assertThatThrownBy(() -> units.unit("m^x")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("m^x");
+        assertThatThrownBy(() -> units.unit("1*m")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("1");
+        assertThatThrownBy(() -> units.unit(" ")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> units.unit("/s")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("a unit is required");
+        assertThatThrownBy(() -> units.unit(null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void addsAUnitAndRefusesClashes() {
+        String symbol = unique();
+        BaseUnit added = units.add("name " + symbol, symbol, "a test unit");
+        assertThat(added.systemOfUnits()).isNull();
+        assertThat(units.unit(symbol)).isEqualTo(added);
+        assertThat(units.unit(symbol + "^2").name()).isEqualTo("name " + symbol + "^2");
+        assertThat(units.all()).contains(added);
+        assertThatThrownBy(() -> units.add("other", symbol, null)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("already");
+        assertThatThrownBy(() -> units.add("name " + symbol, unique(), null))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("already");
+        assertThatThrownBy(() -> units.add("metre", "m", null)).hasMessageContaining("already");
+        assertThatThrownBy(() -> units.add("meter", unique(), null)).hasMessageContaining("already");
+        assertThatThrownBy(() -> units.add("man-hour", unique(), null)).hasMessageContaining("already");
+        assertThatThrownBy(() -> units.add("thing", "a/b", null)).hasMessageContaining("symbol");
+        assertThatThrownBy(() -> units.add("thing", "12", null)).hasMessageContaining("symbol");
+        assertThatThrownBy(() -> units.add(" ", unique(), null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> units.add(null, unique(), null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> units.add("thing", null, null)).hasMessageContaining("symbol");
+        String plain = unique();
+        assertThat(units.add("plain " + plain, plain, "  ").definition()).isNull();
+        assertThatThrownBy(() -> units.add("one", unique(), null)).hasMessageContaining("already");
+        assertThatThrownBy(() -> units.add("1", unique(), null)).hasMessageContaining("already");
+    }
+
+    @Test
+    void referenceOfRoundTrips() {
+        for (String reference : new String[] {"m", "man-hour", "1", "m^2", "kg*m*s^-2"}) {
+            Unit unit = units.unit(reference);
+            assertThat(units.unit(units.referenceOf(unit))).isEqualTo(unit);
+        }
+        assertThat(units.referenceOf(units.unit("kg m/s^2"))).isEqualTo("kg*m*s^-2");
+        assertThat(units.referenceOf(Units.MAN_HOUR)).isEqualTo("man-hour");
+    }
+}
