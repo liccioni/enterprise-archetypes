@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.7.0...v0.8.0) (2026-12-28)
+
+
+### Features
+
+* goods inventory tied to orders ([4c8ac9c](https://github.com/liccioni/enterprise-archetypes/commit/4c8ac9c875bf12a415d5caf97da5ada1aec7c25c))
+
 ## [0.7.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.6.0...v0.7.0) (2026-12-24)
 
 
