@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.11.0...v0.12.0) (2026-12-28)
+
+
+### Features
+
+* quantity tools — units, conversions, rounding, cost per unit, products sold by measure ([33098f8](https://github.com/liccioni/enterprise-archetypes/commit/33098f848082dd7f102bed35ba25632f7920dd22))
+
 ## [0.11.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.10.1...v0.11.0) (2026-12-28)
 
 
