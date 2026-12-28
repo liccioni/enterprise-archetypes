@@ -17,7 +17,7 @@ data or journey. This phase shows it the way a small business would use it. Acme
 - The capacity manager decides which unbooked slots are **on sale**. The demo's manager puts a slot on sale only
   once its start is within 14 days, so the screen shows slots held back as well as slots on sale.
 - **Orders book slots through the same path as goods.** Opening a sales order for N of a tracked service reserves
-  the N earliest slots on sale. If there aren't enough, the order joins the waiting list. Scheduling more slots
+  N slots on sale, taking them in the order they were scheduled (the library's oldest-arrival-first rule). If there aren't enough, the order joins the waiting list. Scheduling more slots
   serves the waiting list, despatching delivers the booking, cancelling releases it under the cancellation rule, and
   closing is refused while the order still holds a booking. All of it reuses Phase 16's `OrderStock` and both
   wirings.
@@ -27,7 +27,7 @@ data or journey. This phase shows it the way a small business would use it. Acme
 
 - No change to the library (`archetypes/`).
 - **Picking a specific slot.** The library's reservation request names a product and a number, not a slot, and it
-  takes the earliest slots that can be reserved. Choosing a slot would mean changing the library, so it is left out.
+  takes the slots that can be reserved in the order they went into stock. Choosing a slot would mean changing the library, so it is left out.
   The order page shows which slots were booked.
 - No calendar widget. Slots are listed in a table.
 - No new order events (Phase 17, #25).
@@ -108,7 +108,7 @@ A new `ServiceRunner` (`@Order(5)`, gated by `archetypes.widget-sale.enabled` an
 - Tracks INSTALL-1 as a service with the capacity manager `twoWeeksAhead` and the cancellation rule `NOT paid`.
 - Schedules two 2-hour slots (10:00 and 14:00 UTC) on each weekday for the next 4 weeks, starting tomorrow. That
   gives about 40 slots, roughly half on sale and half held back.
-- Bob opens one sales order for 1 × INSTALL-1, which books the earliest slot.
+- Bob opens one sales order for 1 × INSTALL-1, which books the first slot on sale (slots are scheduled in time order, so it is also the earliest).
 
 ## Testing
 
@@ -126,7 +126,7 @@ A new `ServiceRunner` (`@Order(5)`, gated by `archetypes.widget-sale.enabled` an
 ## Calls made (hands-off; the user can overrule)
 
 - Booking goes through orders (approach A) rather than a separate booking API.
-- The slot chosen is the library's earliest reservable slot. No slot picking.
+- The slot booked is the first reservable one in scheduling order (the library's rule). No slot picking.
 - The demo's capacity manager uses a 14-day release horizon, and the slot list's default window is 28 days.
 - Times are UTC throughout. The UI formats them in the browser's zone.
 - Recording `order_id` with each request is a new column, which is fine because the database is in-memory H2.

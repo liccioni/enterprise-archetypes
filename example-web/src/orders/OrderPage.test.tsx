@@ -100,7 +100,7 @@ describe("OrderPage", () => {
   it("shows the order's stock and holds despatch while it waits", async () => {
     renderPage(undefined, {
       ...open,
-      stock: [{ product: "widget", state: "WAITING", serials: [], waitingPosition: 1 }],
+      stock: [{ product: "widget", state: "WAITING", serials: [], waitingPosition: 1, slots: [] }],
     });
     expect(await screen.findByText("On the waiting list (1st)")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Despatch 12 outstanding" })).toBeDisabled();

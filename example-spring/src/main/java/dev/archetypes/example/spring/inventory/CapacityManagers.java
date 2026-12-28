@@ -1,7 +1,9 @@
 package dev.archetypes.example.spring.inventory;
 
 import dev.archetypes.inventory.CapacityManager;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
@@ -11,6 +13,14 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class CapacityManagers {
+
+    /** A capacity manager that can say in a sentence what it releases, for the back office. */
+    public interface Described {
+        String description();
+    }
+
+    /** A registered capacity manager, its bean name and what it does. */
+    public record Named(String name, String description) {}
 
     private final Map<String, CapacityManager> byName;
 
@@ -51,5 +61,19 @@ public class CapacityManagers {
                     + " stored service entry names it");
         }
         return manager;
+    }
+
+    /** Every registered capacity manager, by name; a manager that doesn't describe itself is described by its name. */
+    public List<Named> all() {
+        return byName.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> new Named(entry.getKey(), entry.getValue() instanceof Described described
+                        ? described.description() : entry.getKey()))
+                .toList();
+    }
+
+    /** The registered bean named {@code name}, if there is one. */
+    public Optional<CapacityManager> find(String name) {
+        return Optional.ofNullable(byName.get(name));
     }
 }

@@ -9,7 +9,7 @@ import { when } from "../lib/format";
 import { formatMoney } from "../lib/money";
 import { ruleSetText } from "./ruleSetText";
 import { PageHeader } from "../layout/PageHeader";
-import { StockCard } from "./StockCard";
+import { InventoryCard } from "./InventoryCard";
 
 function PriceTable({ prices, label }: { prices: PriceView[]; label: string }) {
   return (
@@ -101,7 +101,7 @@ export function ProductPage() {
         The prices whose rules allow this quantity today, cheapest first.
       </Text>
       <Quote id={p.id} />
-      <StockCard productId={p.id} />
+      <InventoryCard productId={p.id} />
     </Stack>
   );
 }

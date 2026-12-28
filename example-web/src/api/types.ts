@@ -208,16 +208,65 @@ export interface OrderStockView {
   serials: string[];
   /** 1-based, among the requests waiting for the same product; null unless WAITING. */
   waitingPosition: number | null;
+  /** The booked slots of a reserved service (Phase 16b); empty for goods. */
+  slots: BookedSlot[];
 }
+
+export type SlotStatus = "SCHEDULED" | "EXECUTING" | "COMPLETED" | "CANCELLED";
+
+export interface BookedSlot {
+  serial: string;
+  scheduledStart: string;
+  scheduledEnd: string;
+  status: SlotStatus;
+}
+
+/** One slot of a service (Phase 16b). */
+export interface SlotView {
+  serial: string;
+  scheduledStart: string;
+  scheduledEnd: string;
+  status: SlotStatus;
+  start: string | null;
+  end: string | null;
+  booking: { reservationId: string; orderId: string } | null;
+  onSale: boolean;
+}
+
+export interface CapacityManagerView {
+  name: string;
+  description: string;
+}
+
+export interface NewServiceInventory {
+  capacityManager: string | null;
+  cancellation: { name: string; condition: string } | null;
+}
+
+export interface NewSlots {
+  start: string;
+  minutes: number;
+  count: number;
+  everyMinutes?: number;
+}
+
+export type NewSlotEvent =
+  { type: "RESCHEDULE"; start: string; end: string } | { type: "START" } | { type: "COMPLETE" } | { type: "CANCEL" };
 
 /** A product's stock (`GET /api/products/{id}/stock`). */
 export interface StockView {
   tracked: boolean;
+  /** null while untracked. */
+  kind: "GOODS" | "SERVICE" | null;
   available: number;
   reserved: number;
   onOrder: number;
   needsRestock: boolean;
   reorderLevel: number | null;
+  /** A service's scheduled, unbooked slots not yet on sale (Phase 16b); 0 for goods. */
+  heldBack: number;
+  /** What the service's capacity manager releases; null for goods or when every slot is on sale. */
+  releasedBy: string | null;
   instances: { serial: string; status: "AVAILABLE" | "RESERVED" }[];
   waitingList: { requestId: string; requester: string; number: number; received: string }[];
 }

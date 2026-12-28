@@ -85,7 +85,8 @@ class DemoPageTest {
         assertThat(called).containsExactlyInAnyOrder("/api/about", "/api/parties", "/api/parties/", "/api/orders",
                 "/api/orders/", "/api/cases", "/api/cases/", "/api/products", "/api/products/", "/api/role-types/",
                 "/api/roles", "/api/roles/",
-                "/api/rules/parse", "/api/rules/evaluate", "/api/rule-sets", "/api/rule-sets/");
+                "/api/rules/parse", "/api/rules/evaluate", "/api/rule-sets", "/api/rule-sets/",
+                "/api/capacity-managers");
         String acme = URLEncoder.encode("Acme Ltd", StandardCharsets.UTF_8);
         assertThat(get("/api/parties?name=" + acme).body()).contains("\"name\":\"Acme Ltd\"");
         assertThat(get("/api/products?name=Widget").body()).contains("\"id\":\"WIDGET-1\"");

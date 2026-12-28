@@ -10,11 +10,14 @@ import { StockCard } from "./StockCard";
 
 const stock = (over: Partial<StockView> = {}): StockView => ({
   tracked: true,
+  kind: "GOODS",
   available: 20,
   reserved: 0,
   onOrder: 10,
   needsRestock: false,
   reorderLevel: 25,
+  heldBack: 0,
+  releasedBy: null,
   instances: [{ serial: "WIDGET-1-0001", status: "AVAILABLE" }],
   waitingList: [],
   ...over,

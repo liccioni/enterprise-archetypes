@@ -7,20 +7,19 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 16b (service inventory, #72) is next. Phases 0–16 and every extra are done and on `main`:
+- **Current phase:** 17 (the rest of the order events, #25) is next. Phases 0–16b and every extra are done:
   Phases 0–6 and extras 7a–7y (2026-12-21/22), the demo page (8), end-to-end Cucumber (9) and the order flow
   (10) on 2026-12-22, roles and responsibilities (11, PR #27), addresses (12, PR #37) and the rule playground (13,
   PR #46) on 2026-12-23, the back-office UI (14, PR #57) and customer service cases (15, PR #67) on 2026-12-24,
   the clean-and-light refresh with the Overview page (PR #69, 2026-12-24) and goods inventory (16, PR #74,
-  2026-12-28)
-- **Released:** v0.8.0 (2026-12-28, Phase 16); v0.7.0 (2026-12-24, the refresh and Overview); v0.6.0 (2026-12-24, Phase 15); v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
+  2026-12-28) with its follow-ups (PR #76) and service inventory (16b, 2026-12-28)
+- **Released:** v0.8.1 (2026-12-28, Phase 16 follow-ups); v0.8.0 (2026-12-28, Phase 16); v0.7.0 (2026-12-24, the refresh and Overview); v0.6.0 (2026-12-24, Phase 15); v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
   for the GitHub Actions
-- **Next:** Phases 16b–19 (GitHub milestones: service inventory, the rest of the order events,
-  quantity and money, and a second example app for kitchen operations), each shown through the Spring app. Open
-  issues outside the phases: #73 (Phase 16 follow-ups), #59 (the 404 route and product search beyond names) and #60 (customer profiles). Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
+- **Next:** Phases 17–19 (GitHub milestones: the rest of the order events, quantity and money, and a second example app for kitchen operations), each shown through the Spring app. Open
+  issues outside the phases: #59 (the 404 route and product search beyond names) and #60 (customer profiles). Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
   as it stood before release-please (`23005c3`), so `CHANGELOG.md`'s first compare link works
 - **Last updated:** 2026-12-28
 
@@ -479,6 +478,30 @@ service half is Phase 16b (#72).
       `NOT paid`, reorder level 25, and an open purchase order from Northern Widget Works for 10
 - [x] Checked by `StockApiTest`, `OrderStockApiTest` (run in both wirings), `SerialNumbersTest`, the runner and
       about tests, the web tests and the e2e journey `journey/stock.feature`
+
+## Phase 16b: Service inventory (2026-12-28)
+
+Service inventory and capacity management (§8.6–8.7) through the Spring app. Spec
+`docs/superpowers/specs/2026-12-28-service-inventory-design.md`, plan
+`docs/superpowers/plans/2026-12-28-phase-16b-service-inventory.md`; GitHub milestone "Phase 16b: Service inventory".
+
+- [x] API (app-level; nothing in `archetypes/` changed): `PUT /api/products/{id}/service-inventory` tracks a product
+      as a service (period of operation, cancellation rule, capacity manager by bean name); `GET
+      /api/capacity-managers`; `POST /api/products/{id}/slots` schedules slots (count 1–200, minutes 1–1440, every N
+      minutes), `GET .../slots?from&to` lists them (default 28 days) with booking and on-sale, and `POST
+      .../slots/{serial}/events` reschedules, starts, completes or cancels one (§7.26). The stock view gains `kind`,
+      `heldBack` and `releasedBy`; the goods endpoints refuse a service and the slot endpoints refuse goods (409)
+- [x] Capacity: the `twoWeeksAhead` bean puts a slot on sale only within 14 days of its start
+- [x] Orders book slots through Phase 16's `OrderStock`, in both wirings: opening reserves slots on sale in the order
+      they were scheduled (the library's rule; no slot picking), waits when none is, and a new slot serves the
+      waiting list; despatch, cancel and close behave as for goods. An order's stock lists its booked slots
+- [x] Back office: a Slots card on a service (on sale · held back · booked, what releases them, Add slots, each
+      slot's time, status, booking and sale, with Reschedule, Start, Complete and Cancel where allowed), a Track as a
+      service card on an untracked product, and booked slot times on the order's Stock panel
+- [x] Demo data (`ServiceRunner`): Widget installation (`INSTALL-1`, 45.00) with two 2-hour slots each weekday for
+      four weeks from tomorrow, released by `twoWeeksAhead`, cancellable while unpaid, and one booked by Bob
+- [x] Checked by `ServiceStockApiTest` (both wirings), `TwoWeeksAheadTest`, `CapacityManagersTest`,
+      `ServiceRunnerTest`, the web tests and the e2e journey `journey/services.feature`
 
 ## The container image (2026-12-22)
 

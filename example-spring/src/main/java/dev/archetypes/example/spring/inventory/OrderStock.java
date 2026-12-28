@@ -13,6 +13,7 @@ import dev.archetypes.order.DespatchLine;
 import dev.archetypes.order.OpenEvent;
 import dev.archetypes.order.Order;
 import dev.archetypes.order.OrderEvent;
+import dev.archetypes.order.OrderIdentifier;
 import dev.archetypes.order.OrderKind;
 import dev.archetypes.order.OrderLine;
 import dev.archetypes.order.PartySummaryRoleInOrder;
@@ -24,8 +25,12 @@ import dev.archetypes.product.ProductIdentifier;
 import dev.archetypes.product.ProductInstance;
 import dev.archetypes.product.ProductType;
 import dev.archetypes.product.SerialNumber;
+import dev.archetypes.product.ServiceDeliveryStatus;
+import dev.archetypes.product.ServiceInstance;
+import dev.archetypes.product.ServiceType;
 import dev.archetypes.rule.RuleContext;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -55,8 +60,14 @@ public class OrderStock {
     /** The fact the cancellation policy may weigh: whether the order has been paid for. */
     public static final String PAID = "paid";
 
-    /** What became of one stock-tracked product on a sales order. */
-    public record ProductStock(ProductIdentifier product, State state, List<SerialNumber> serials, Integer waitingPosition) {}
+    /**
+     * What became of one stock-tracked product on a sales order; for a service (Phase 16b), the booked slots too.
+     */
+    public record ProductStock(ProductIdentifier product, State state, List<SerialNumber> serials, Integer waitingPosition,
+            List<Slot> slots) {}
+
+    /** A booked slot of a service, as it is now. */
+    public record Slot(SerialNumber serial, Instant scheduledStart, Instant scheduledEnd, ServiceDeliveryStatus status) {}
 
     public enum State {
         RESERVED,
@@ -128,15 +139,21 @@ public class OrderStock {
         }
         Optional<Reservation> reservation = inventory.findReservation(id);
         if (reservation.isPresent()) {
-            return Optional.of(new ProductStock(product, State.RESERVED, reservation.get().instances(), null));
+            List<SerialNumber> serials = reservation.get().instances();
+            List<Slot> slots = serials.stream()
+                    .flatMap(serial -> inventory.findServiceInstance(serial).stream())
+                    .map(slot -> new Slot(slot.serialNumber(), slot.scheduledStart(), slot.scheduledEnd(), slot.status()))
+                    .toList();
+            return Optional.of(new ProductStock(product, State.RESERVED, serials, null, slots));
         }
         int position = waitingPosition(id);
         if (position > 0) {
-            return Optional.of(new ProductStock(product, State.WAITING, List.of(), position));
+            return Optional.of(new ProductStock(product, State.WAITING, List.of(), position, List.of()));
         }
         boolean despatched = order.lines().stream()
                 .anyMatch(line -> line.productType().equals(product) && order.numberDespatched(line.id()) > 0);
-        return Optional.of(new ProductStock(product, despatched ? State.FULFILLED : State.CANCELLED, List.of(), null));
+        return Optional.of(new ProductStock(product, despatched ? State.FULFILLED : State.CANCELLED, List.of(), null,
+                List.of()));
     }
 
     private void reserve(Order order, ProductIdentifier product, int number, Instant at) {
@@ -146,7 +163,7 @@ public class OrderStock {
                 .orElse(requester);
         ReservationIdentifier id = reservationId(order, product);
         inventory.makeReservation(new ReservationRequest(id, product, at, number, requester, List.of(receiver), null), at);
-        requests.save(new OrderStockRequestEntity(id.identifier()));
+        requests.save(new OrderStockRequestEntity(id.identifier(), order.id().identifier()));
     }
 
     private void despatch(Order order, DespatchEvent despatch, Map<ProductIdentifier, Integer> tracked) {
@@ -209,13 +226,55 @@ public class OrderStock {
     /** Adds {@code count} new instances of {@code product}, numbered after its highest serial number, at {@code at}. */
     public void addInstances(ProductIdentifier product, int count, Instant at) {
         ProductType type = catalog.findProductTypeByProductIdentifier(product).orElseThrow();
+        nextSerials(product, count)
+                .forEach(serial -> inventory.addProductInstance(new ProductInstance(serial, type, null, null, null), at));
+    }
+
+    /**
+     * Schedules {@code count} slots of {@code service}, each {@code length} long, the first at {@code firstStart} and
+     * one every {@code every}, numbered like goods, and puts them in stock at {@code at}, which serves the waiting list.
+     *
+     * @throws IllegalArgumentException (§7.26) if a slot falls outside the service's period of operation; nothing is
+     *     added then
+     */
+    public List<ServiceInstance> addSlots(ServiceType service, Instant firstStart, Duration length, Duration every,
+            int count, Instant at) {
+        List<SerialNumber> serials = nextSerials(service.id(), count);
+        List<ServiceInstance> slots = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            Instant start = firstStart.plus(every.multipliedBy(i));
+            slots.add(ServiceInstance.schedule(service, new ProductInstance(serials.get(i), service.type(), null, null,
+                    null), start, start.plus(length)));
+        }
+        slots.forEach(slot -> inventory.addServiceInstance(slot, at));
+        return slots;
+    }
+
+    /** The order and reservation holding each booked slot or instance of {@code product}, by serial number. */
+    @Transactional(readOnly = true)
+    public Map<SerialNumber, Booking> bookings(ProductIdentifier product) {
+        Map<SerialNumber, Booking> bookings = new LinkedHashMap<>();
+        for (OrderStockRequestEntity request : requests.findAll()) {
+            inventory.findReservation(new ReservationIdentifier(request.reservationId))
+                    .filter(reservation -> reservation.request().product().equals(product))
+                    .ifPresent(reservation -> reservation.instances().forEach(serial -> bookings.put(serial,
+                            new Booking(reservation.id(), new OrderIdentifier(request.orderId)))));
+        }
+        return bookings;
+    }
+
+    /** Which order's reservation holds a booked slot or instance. */
+    public record Booking(ReservationIdentifier reservation, OrderIdentifier order) {}
+
+    /** The next {@code count} serial numbers of {@code product}, recorded as given so none is used twice. */
+    private List<SerialNumber> nextSerials(ProductIdentifier product, int count) {
         List<SerialNumber> existing = inventory.productInstances(product).stream()
                 .map(ProductInstance::serialNumber).toList();
         int highestGiven = highWater.findById(product.identifier()).map(mark -> mark.highest).orElse(0);
         List<SerialNumber> serials = SerialNumbers.next(product.identifier(), existing, highestGiven, count);
-        serials.forEach(serial -> inventory.addProductInstance(new ProductInstance(serial, type, null, null, null), at));
         highWater.save(new SerialNumberHighWaterEntity(product.identifier(),
                 SerialNumbers.numberOf(product.identifier(), serials.getLast())));
+        return serials;
     }
 
     /** Whether the order ever asked for this stock: an order opened before its product was tracked never did. */

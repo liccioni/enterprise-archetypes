@@ -48,7 +48,7 @@ class StockController {
 
     @GetMapping("/stock")
     StockView stock(@PathVariable String id) {
-        return StockView.of(inventory, orders, product(id).id());
+        return StockView.of(inventory, orders, product(id).id(), Instant.now());
     }
 
     /**
@@ -70,7 +70,7 @@ class StockController {
                 ruleSet(request.cancellation()), restock));
         URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/api/products/{id}/stock").buildAndExpand(id).toUri();
-        return ResponseEntity.created(location).body(StockView.of(inventory, orders, type.id()));
+        return ResponseEntity.created(location).body(StockView.of(inventory, orders, type.id(), Instant.now()));
     }
 
     /** Adds {@code count} new instances, numbered after the product's highest serial number. */
@@ -81,11 +81,14 @@ class StockController {
         if (inventory.findInventoryEntry(type.id()).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, id + " isn't tracked");
         }
+        if (inventory.findServiceInventoryEntry(type.id()).isPresent()) {
+            throw new RuleViolationException("§8.6", id + " is a service: schedule slots instead");
+        }
         if (request.count() < 1 || request.count() > MOST_AT_ONCE) {
             throw new IllegalArgumentException("count must be from 1 to " + MOST_AT_ONCE + ": " + request.count());
         }
         orderStock.addInstances(type.id(), request.count(), Instant.now());
-        return StockView.of(inventory, orders, type.id());
+        return StockView.of(inventory, orders, type.id(), Instant.now());
     }
 
     private ProductType product(String id) {
@@ -93,7 +96,7 @@ class StockController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "no product " + id));
     }
 
-    private static RuleSet ruleSet(NewRuleText rule) {
+    static RuleSet ruleSet(NewRuleText rule) {
         if (rule == null) {
             return null;
         }
