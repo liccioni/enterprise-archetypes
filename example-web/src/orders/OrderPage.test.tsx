@@ -192,8 +192,15 @@ describe("OrderPage", () => {
       termsAndConditions: "Payment within 30 days",
       orderReceiver: { id: "p1", name: "Ada Lovelace" },
       history: [
-        { index: 0, type: "Open", summary: "Opened", identifier: null, lines: [] },
-        { index: 1, type: "AmendTermsAndConditions", summary: "Terms set", identifier: null, lines: [] },
+        { index: 0, type: "Open", summary: "Opened", identifier: null, lines: [], unassessed: [] },
+        {
+          index: 1,
+          type: "AmendTermsAndConditions",
+          summary: "Terms set",
+          identifier: null,
+          lines: [],
+          unassessed: [],
+        },
       ],
     });
     expect(await screen.findByRole("heading", { name: "History" })).toBeInTheDocument();
@@ -258,7 +265,7 @@ describe("OrderPage", () => {
       balance: gbp("28.5525"),
       history: [
         ...open.history,
-        { index: 1, type: "Discount", summary: "10% off (loyal)", identifier: null, lines: [] },
+        { index: 1, type: "Discount", summary: "10% off (loyal)", identifier: null, lines: [], unassessed: [] },
       ],
     };
     const posted = renderPage(() => {

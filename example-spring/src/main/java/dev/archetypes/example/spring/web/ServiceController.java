@@ -12,6 +12,7 @@ import dev.archetypes.product.ProductCatalog;
 import dev.archetypes.product.ProductIdentifier;
 import dev.archetypes.product.ProductType;
 import dev.archetypes.product.SerialNumber;
+import dev.archetypes.product.ServiceDeliveryStatus;
 import dev.archetypes.product.ServiceInstance;
 import dev.archetypes.product.ServiceType;
 import java.net.URI;
@@ -84,7 +85,7 @@ class ServiceController {
                 StockController.ruleSet(request.cancellation()), manager));
         URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/api/products/{id}/stock").buildAndExpand(id).toUri();
-        return ResponseEntity.created(location).body(StockView.of(inventory, orders, type.id(), Instant.now()));
+        return ResponseEntity.created(location).body(StockView.of(inventory, orders, capacityManagers, type.id(), Instant.now()));
     }
 
     /**
@@ -133,6 +134,10 @@ class ServiceController {
         Instant now = Instant.now();
         ServiceInstance updated = request.applyTo(slot, now);
         inventory.updateServiceInstance(updated);
+        if (updated.status() == ServiceDeliveryStatus.CANCELLED) {
+            orderStock.slotCancelled(updated.serialNumber(), now);
+        }
+        orderStock.serveWaitingList(now); // a slot moved back within the horizon may serve the waiting list
         return views(product, List.of(updated), now).getFirst();
     }
 

@@ -68,20 +68,17 @@ describe("MoneyActions", () => {
     await waitFor(() => expect(posted[0].body).toEqual({ type: "MAKE_REFUND", amount: "4", currency: "GBP" }));
   });
 
-  it("pays and accepts refunds on a purchase order", async () => {
+  it("accepts refunds on a purchase order and leaves paying to Next steps", async () => {
     const { posted } = renderWithOrder(
       <MoneyActions order={orderFixture({ kind: "PURCHASE", amountPaid: gbp("30") })} />,
     );
     expect(screen.queryByRole("button", { name: "Refund" })).not.toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText("Payment amount"), "30");
-    await userEvent.click(screen.getByRole("button", { name: "Pay" }));
+    expect(screen.queryByRole("button", { name: "Pay" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Payment amount")).not.toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Refund amount"), "5");
     await userEvent.click(screen.getByRole("button", { name: "Accept refund" }));
     await waitFor(() =>
-      expect(posted.map((p) => p.body)).toEqual([
-        { type: "MAKE_PAYMENT", amount: "30", currency: "GBP" },
-        { type: "ACCEPT_REFUND", amount: "5", currency: "GBP" },
-      ]),
+      expect(posted.map((p) => p.body)).toEqual([{ type: "ACCEPT_REFUND", amount: "5", currency: "GBP" }]),
     );
   });
 
@@ -108,38 +105,15 @@ describe("MoneyActions", () => {
     expect(screen.queryByRole("button", { name: "Refund" })).not.toBeInTheDocument();
   });
 
-  it("records a card on a payment and a cheque on a refund", async () => {
+  it("records how a refund was paid", async () => {
     const { posted } = renderWithOrder(
       <MoneyActions order={orderFixture({ kind: "PURCHASE", amountPaid: gbp("30") })} />,
     );
-    await userEvent.type(screen.getByLabelText("Payment amount"), "30");
-    const paidBy = within(screen.getByRole("group", { name: "Paid by" }));
-    await userEvent.click(paidBy.getByText("Card"));
-    expect(screen.getByRole("button", { name: "Pay" })).toBeDisabled();
-    await userEvent.type(paidBy.getByLabelText("Card network"), "Visa");
-    await userEvent.type(paidBy.getByLabelText("Last four digits"), "4242");
-    await userEvent.type(paidBy.getByLabelText("Name on card"), "ACME LTD");
-    await userEvent.type(paidBy.getByLabelText("Expiry (YYYY-MM)"), "2029-08");
-    await userEvent.type(paidBy.getByLabelText("Billing address"), "1 High Street");
-    await userEvent.click(screen.getByRole("button", { name: "Pay" }));
     await userEvent.type(screen.getByLabelText("Refund amount"), "5");
     await userEvent.click(within(screen.getByRole("group", { name: "Refunded by" })).getByText("Cash"));
     await userEvent.click(screen.getByRole("button", { name: "Accept refund" }));
     await waitFor(() =>
       expect(posted.map((p) => p.body)).toEqual([
-        {
-          type: "MAKE_PAYMENT",
-          amount: "30",
-          currency: "GBP",
-          method: {
-            type: "CARD",
-            association: "Visa",
-            last4: "4242",
-            nameOnCard: "ACME LTD",
-            expiry: "2029-08",
-            billingAddress: "1 High Street",
-          },
-        },
         { type: "ACCEPT_REFUND", amount: "5", currency: "GBP", method: { type: "CASH" } },
       ]),
     );

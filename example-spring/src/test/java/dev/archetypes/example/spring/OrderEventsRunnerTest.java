@@ -43,7 +43,9 @@ class OrderEventsRunnerTest {
         assertThat(order.termsAndConditions()).isEqualTo("Payment within 30 days");
         assertThat(order.discountedTotal().amount())
                 .isEqualByComparingTo(order.total().amount().multiply(new BigDecimal("0.9")));
-        assertThat(order.amountInvoiced().amount()).isEqualByComparingTo(order.discountedTotal().amount());
+        assertThat(order.amountInvoiced().amount().stripTrailingZeros().scale()).isLessThanOrEqualTo(2);
+        assertThat(order.amountInvoiced().amount())
+                .isEqualByComparingTo(order.discountedTotal().amount().setScale(2, java.math.RoundingMode.HALF_UP));
         assertThat(mvc.get().uri("/api/orders/" + order.id().identifier())).hasStatusOk().bodyJson()
                 .satisfies(json -> {
                     assertThat(json).extractingPath("$.history[*].type").asArray().containsExactly(
@@ -53,5 +55,18 @@ class OrderEventsRunnerTest {
                     assertThat(json).extractingPath("$.stock[0].state").isEqualTo("RESERVED");
                     assertThat(json).extractingPath("$.stock[0].serials").asArray().hasSize(3);
                 });
+    }
+
+    @Test
+    void theInvoiceIsRoundedToTheCurrencysMinorUnit() {
+        dev.archetypes.money.Currency gbp = dev.archetypes.money.Currency.iso("GBP", "£", "p");
+        dev.archetypes.money.Currency jpy = dev.archetypes.money.Currency.iso("JPY", "¥", null);
+        dev.archetypes.money.Currency bhd = dev.archetypes.money.Currency.iso("BHD", "BD", "fils");
+        assertThat(OrderEventsRunner.payable(new dev.archetypes.money.Money(new BigDecimal("8.9955"), gbp)).amount())
+                .isEqualByComparingTo("9.00");
+        assertThat(OrderEventsRunner.payable(new dev.archetypes.money.Money(new BigDecimal("1234.5"), jpy)).amount())
+                .isEqualByComparingTo("1235");
+        assertThat(OrderEventsRunner.payable(new dev.archetypes.money.Money(new BigDecimal("1.23456"), bhd)).amount())
+                .isEqualByComparingTo("1.235");
     }
 }

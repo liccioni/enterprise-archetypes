@@ -48,10 +48,10 @@ const slots: SlotView[] = [
   slot("INSTALL-1-0005", { status: "COMPLETED", onSale: false }),
 ];
 
-function renderCard() {
+function renderCard(shown: StockView = stock) {
   const posted: { path: string; body: unknown }[] = [];
   server.use(
-    http.get("/api/products/INSTALL-1/stock", () => HttpResponse.json(stock)),
+    http.get("/api/products/INSTALL-1/stock", () => HttpResponse.json(shown)),
     http.get("/api/products/INSTALL-1/slots", () => HttpResponse.json(slots)),
     http.post("/api/products/INSTALL-1/slots", async ({ request }) => {
       posted.push({ path: "slots", body: await request.json() });
@@ -129,5 +129,27 @@ describe("SlotsCard", () => {
     const body = posted[0]!.body as { start: string; everyMinutes?: number };
     expect(new Date(body.start).toISOString()).toBe(body.start);
     expect(body.everyMinutes).toBeUndefined();
+  });
+
+  it("lists the orders waiting for a slot, first first", async () => {
+    renderCard({
+      ...stock,
+      waitingList: [
+        { requestId: "r7", requester: "Bob Jones", number: 2, received: "2026-12-28T09:00:00Z" },
+        { requestId: "r8", requester: "Carol Smith", number: 1, received: "2026-12-28T10:00:00Z" },
+      ],
+    });
+    const waiting = await screen.findByRole("list", { name: "Waiting for a slot" });
+    expect(
+      within(waiting)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Bob Jones wants 2 slots", "Carol Smith wants 1 slot"]);
+  });
+
+  it("shows no waiting list when nobody waits", async () => {
+    renderCard();
+    await screen.findByText(/On sale 1/);
+    expect(screen.queryByRole("list", { name: "Waiting for a slot" })).not.toBeInTheDocument();
   });
 });

@@ -128,13 +128,14 @@ public record OrderView(
     /** An order line (§9.5), how many of it are still to come, and its taxes, which an amendment carries over. */
     public record LineView(
             String id, String productType, String description, int numberOrdered, int numberOutstanding,
-            MoneyView unitPrice, List<TaxView> taxes) {
+            MoneyView unitPrice, List<TaxView> taxes, PartyRef receiver) {
 
         static LineView of(Order order, OrderLine line) {
             return new LineView(line.id().identifier(), line.productType().identifier(), line.description(),
                     line.numberOrdered(), order.numberOutstanding(line.id()), MoneyView.of(line.unitPrice()),
                     line.taxes().stream().map(tax -> new TaxView(tax.taxationType(),
-                            tax.taxationRate().stripTrailingZeros().toPlainString())).toList());
+                            tax.taxationRate().stripTrailingZeros().toPlainString())).toList(),
+                    line.receiver() == null ? null : PartyRef.of(line.receiver().summary()));
         }
     }
 

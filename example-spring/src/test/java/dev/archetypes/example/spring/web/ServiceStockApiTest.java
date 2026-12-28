@@ -31,6 +31,12 @@ abstract class ServiceStockApiTest {
     @Autowired
     MockMvcTester mvc;
 
+    @Autowired
+    dev.archetypes.example.spring.inventory.OrderStock orderStock;
+
+    @Autowired
+    dev.archetypes.example.spring.inventory.WaitingListServer waitingListServer;
+
     final String suffix = UUID.randomUUID().toString().substring(0, 8);
     final String install = "I-" + suffix;
     final String widget = "W-" + suffix;
@@ -458,17 +464,6 @@ abstract class ServiceStockApiTest {
     }
 
     @Test
-    void aBookedSlotThatIsCancelledShowsItsStatusOnTheOrder() throws Exception {
-        tracked();
-        String serial = slot(inDays(1)).get("serial").stringValue();
-        JsonNode sale = salesOrder(install, 1);
-        open(sale);
-        status(slotEvent(serial, "{\"type\": \"CANCEL\"}"), 200);
-        assertThat(order(sale).get("stock").get(0).get("slots").get(0).get("status").stringValue())
-                .isEqualTo("CANCELLED");
-    }
-
-    @Test
     void aSlotThatAlreadyStartedIsNeitherOnSaleNorHeldBackNorBooked() throws Exception {
         tracked();
         slot(inDays(-1));
@@ -476,5 +471,84 @@ abstract class ServiceStockApiTest {
         assertThat(stock.get("available").intValue()).isZero();
         assertThat(stock.get("heldBack").intValue()).isZero();
         assertThat(open(salesOrder(install, 1)).get("stock").get(0).get("state").stringValue()).isEqualTo("WAITING");
+    }
+
+    // ---- bug-fix batch (#95, #96, #100) ----
+
+    @Test
+    void aSlotReleasedOverTimeServesTheWaitingList() throws Exception {
+        tracked();
+        slot(inDays(20));
+        JsonNode sale = salesOrder(install, 1);
+        assertThat(open(sale).get("stock").get(0).get("state").stringValue()).isEqualTo("WAITING");
+        orderStock.serveWaitingList(inDays(1)); // still beyond two weeks
+        assertThat(order(sale).get("stock").get(0).get("state").stringValue()).isEqualTo("WAITING");
+        orderStock.serveWaitingList(inDays(7));
+        JsonNode booked = order(sale).get("stock").get(0);
+        assertThat(booked.get("state").stringValue()).isEqualTo("RESERVED");
+        assertThat(booked.get("slots")).hasSize(1);
+    }
+
+    @Test
+    void theWaitingListIsServedInOrder() throws Exception {
+        tracked();
+        slot(inDays(20));
+        JsonNode two = salesOrder(install, 2);
+        open(two);
+        JsonNode one = salesOrder(install, 1);
+        open(one);
+        orderStock.serveWaitingList(inDays(7)); // the first wants two; the second waits behind it
+        waitingListServer.serve(); // what runs every minute: nothing is released now either
+        assertThat(order(two).get("stock").get(0).get("waitingPosition").intValue()).isEqualTo(1);
+        assertThat(order(one).get("stock").get(0).get("waitingPosition").intValue()).isEqualTo(2);
+    }
+
+    @Test
+    void aCancelledBookedSlotRequeuesTheOrderForTheNextSlot() throws Exception {
+        tracked();
+        String first = slot(inDays(1)).get("serial").stringValue();
+        String second = slot(inDays(2)).get("serial").stringValue();
+        JsonNode sale = salesOrder(install, 1);
+        open(sale);
+        status(event(sale, "{\"type\": \"ACCEPT_PAYMENT\", \"amount\": \"2.00\", \"currency\": \"GBP\"}"), 200);
+        status(slotEvent(first, "{\"type\": \"CANCEL\"}"), 200);
+        JsonNode stock = order(sale).get("stock").get(0);
+        assertThat(stock.get("state").stringValue()).isEqualTo("RESERVED");
+        assertThat(stock.get("slots").get(0).get("serial").stringValue()).isEqualTo(second);
+        String line = order(sale).get("lines").get(0).get("id").stringValue();
+        status(event(sale, """
+                {"type": "DESPATCH", "despatchIdentifier": "d-%s", "lines": [{"line": "%s", "quantity": 1}]}
+                """.formatted(UUID.randomUUID(), line)), 200);
+    }
+
+    @Test
+    void aCancelledBookedSlotWithNoOtherPutsThePaidOrderBackOnTheWaitingList() throws Exception {
+        tracked();
+        String only = slot(inDays(1)).get("serial").stringValue();
+        JsonNode sale = salesOrder(install, 1);
+        open(sale);
+        status(event(sale, "{\"type\": \"ACCEPT_PAYMENT\", \"amount\": \"2.00\", \"currency\": \"GBP\"}"), 200);
+        status(slotEvent(only, "{\"type\": \"CANCEL\"}"), 200);
+        JsonNode stock = order(sale).get("stock").get(0);
+        assertThat(stock.get("state").stringValue()).isEqualTo("WAITING");
+        assertThat(stock.get("waitingPosition").intValue()).isEqualTo(1);
+        slot(inDays(3)); // a new slot serves it
+        assertThat(order(sale).get("stock").get(0).get("state").stringValue()).isEqualTo("RESERVED");
+    }
+
+    @Test
+    void aRescheduleIntoThePastIs400() throws Exception {
+        tracked();
+        String serial = slot(inDays(1)).get("serial").stringValue();
+        Instant past = Instant.now().minus(Duration.ofHours(1));
+        JsonNode refused = status(slotEvent(serial, """
+                {"type": "RESCHEDULE", "start": "%s", "end": "%s"}""".formatted(past, inDays(1))), 400);
+        assertThat(refused.get("detail").stringValue()).contains("can't be rescheduled to start in the past");
+        Instant thisMinute = Instant.now().truncatedTo(ChronoUnit.MINUTES); // what a datetime picker sends for "now"
+        status(slotEvent(serial, """
+                {"type": "RESCHEDULE", "start": "%s", "end": "%s"}""".formatted(thisMinute, inDays(1))), 200);
+        Instant soon = Instant.now().plus(Duration.ofMinutes(1));
+        status(slotEvent(serial, """
+                {"type": "RESCHEDULE", "start": "%s", "end": "%s"}""".formatted(soon, inDays(1))), 200);
     }
 }

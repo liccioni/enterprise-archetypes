@@ -361,6 +361,19 @@ abstract class OrderStockApiTest {
     }
 
     @Test
+    void aTrackedLineAddedByAmendmentIsOnOrder() throws Exception {
+        int before = stock(widget).get("onOrder").intValue();
+        JsonNode purchase = purchaseOrder(gadget, 2);
+        open(purchase);
+        ok(event(id(purchase), """
+                {"type": "AMEND_LINE", "newLine": {"productType": "%s", "quantity": 5, "taxes": [{"type": "VAT", "rate": "0"}]}}""".formatted(widget)));
+        assertThat(stock(widget).get("onOrder").intValue()).isEqualTo(before + 5);
+        ok(event(id(purchase), """
+                {"type": "AMEND_LINE", "newLine": {"productType": "%s", "quantity": 3, "taxes": [{"type": "VAT", "rate": "0"}]}}""".formatted(widget)));
+        assertThat(stock(widget).get("onOrder").intValue()).isEqualTo(before + 8);
+    }
+
+    @Test
     void receiptIsOnlyForPurchaseOrders() throws Exception {
         JsonNode order = salesOrder(widget, 1);
         open(order);

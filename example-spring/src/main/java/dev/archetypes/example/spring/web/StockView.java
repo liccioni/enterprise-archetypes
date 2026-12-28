@@ -57,7 +57,8 @@ record StockView(
     static final String SERVICE = "SERVICE";
 
     /** The stock of {@code product}, with a service's slots on sale as of {@code now}. */
-    static StockView of(Inventory inventory, OrderManager orders, ProductIdentifier product, Instant now) {
+    static StockView of(Inventory inventory, OrderManager orders, CapacityManagers managers, ProductIdentifier product,
+            Instant now) {
         Optional<InventoryEntry> entry = inventory.findInventoryEntry(product);
         if (entry.isEmpty()) {
             return new StockView(false, null, 0, 0, 0, false, null, 0, null, List.of(), List.of());
@@ -68,7 +69,7 @@ record StockView(
                 .toList();
         Optional<ServiceInventoryEntry> service = inventory.findServiceInventoryEntry(product);
         if (service.isPresent()) {
-            return service(inventory, service.get(), now, waiting);
+            return service(inventory, managers, service.get(), now, waiting);
         }
         int available = inventory.numberAvailable(product);
         int onOrder = inventory.quantityOnOrder(product, orders);
@@ -87,7 +88,8 @@ record StockView(
                 inventory.needsRestock(product, cover, orders), reorderLevel, 0, null, instances, waiting);
     }
 
-    private static StockView service(Inventory inventory, ServiceInventoryEntry entry, Instant now,
+    private static StockView service(Inventory inventory, CapacityManagers managers, ServiceInventoryEntry entry,
+            Instant now,
             List<Waiting> waiting) {
         ProductIdentifier product = entry.serviceType().id();
         Set<SerialNumber> onSale = inventory.availableServiceInstances(product, ValidityPeriod.ALWAYS, now).stream()
@@ -99,8 +101,9 @@ record StockView(
                 .filter(slot -> !onSale.contains(slot.serialNumber()))
                 .filter(slot -> inventory.reservationStatus(slot.serialNumber()) == ReservationStatus.AVAILABLE)
                 .count();
+        // A manager that doesn't describe itself is named by its bean (bug #98); null when there is no manager.
         String releasedBy = entry.capacityManager() instanceof CapacityManagers.Described described
-                ? described.description() : null;
+                ? described.description() : managers.nameOf(entry.capacityManager());
         return new StockView(true, SERVICE, onSale.size(), inventory.numberReserved(product), 0, false, null,
                 (int) heldBack, releasedBy, List.of(), waiting);
     }

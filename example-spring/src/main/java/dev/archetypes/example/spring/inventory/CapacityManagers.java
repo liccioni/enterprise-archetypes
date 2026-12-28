@@ -34,7 +34,7 @@ public class CapacityManagers {
      * @throws IllegalArgumentException if {@code manager} isn't one of the registered beans themselves: an equal
      *     instance isn't enough, since an unregistered one couldn't be found again
      */
-    String nameOf(CapacityManager manager) {
+    public String nameOf(CapacityManager manager) {
         if (manager == null) {
             return null;
         }

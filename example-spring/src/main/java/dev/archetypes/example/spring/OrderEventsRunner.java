@@ -101,10 +101,16 @@ public class OrderEventsRunner implements CommandLineRunner {
                 line(2, carryCase, 2, casePrice), null, List.of()), now);
         process(orderId, new DiscountEvent(new Authorization(List.of(), now),
                 List.of(new PercentageDiscount(new BigDecimal("10"), "loyal customer")), true), now);
-        Money due = orders.findOrder(orderId).orElseThrow().discountedTotal();
+        Money due = payable(orders.findOrder(orderId).orElseThrow().discountedTotal());
         process(orderId, new InvoiceEvent(Authorization.NONE, null, "INV-1",
                 new OrderPayment(new Payment(due, null, null, now.plus(java.time.Duration.ofDays(30)), null, null)),
                 null), now);
+    }
+
+    /** {@code amount} rounded half up to its currency's minor unit, as an invoice is (e.g. pence for GBP). */
+    static Money payable(Money amount) {
+        int digits = -amount.currency().ratioOfMinorUnitToMajorUnit().stripTrailingZeros().scale();
+        return new Money(amount.amount().setScale(digits, java.math.RoundingMode.HALF_UP), amount.currency());
     }
 
     private void process(OrderIdentifier orderId, OrderEvent event, Instant now) {

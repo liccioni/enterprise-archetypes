@@ -1,6 +1,7 @@
 package dev.archetypes.example.spring.inventory;
 
 import dev.archetypes.common.RuleViolationException;
+import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.inventory.Inventory;
 import dev.archetypes.inventory.Reservation;
 import dev.archetypes.inventory.ReservationIdentifier;
@@ -78,17 +79,33 @@ public class OrderStock {
         CANCELLED
     }
 
-    private final Inventory inventory;
+    private final JpaInventory inventory;
     private final ProductCatalog catalog;
     private final OrderStockRequestRepository requests;
     private final SerialNumberHighWaterRepository highWater;
 
-    OrderStock(Inventory inventory, ProductCatalog catalog, OrderStockRequestRepository requests,
+    OrderStock(JpaInventory inventory, ProductCatalog catalog, OrderStockRequestRepository requests,
             SerialNumberHighWaterRepository highWater) {
         this.inventory = inventory;
         this.catalog = catalog;
         this.requests = requests;
         this.highWater = highWater;
+    }
+
+    /**
+     * A booked slot was cancelled (bug #96): the reservation holding it goes back to the waiting list at its place, so
+     * its order is given the next slot on sale or waits for one, instead of holding a slot that can't be delivered.
+     */
+    public void slotCancelled(SerialNumber serial, Instant at) {
+        inventory.findReservations(ValidityPeriod.ALWAYS, null).stream()
+                .filter(reservation -> reservation.instances().contains(serial))
+                .findFirst()
+                .ifPresent(reservation -> inventory.requeue(reservation.id(), at));
+    }
+
+    /** Serves waiting requests that stock or slots released by now can meet in full, in order (bug #95). */
+    public List<ReservationIdentifier> serveWaitingList(Instant at) {
+        return inventory.serveWaitingList(at);
     }
 
     /** Registers a new purchase order with a stock-tracked line, so it counts as on order once it is open. */
@@ -107,6 +124,8 @@ public class OrderStock {
         if (after.kind() == OrderKind.PURCHASE) {
             if (event instanceof ReceiptEvent receipt) {
                 receive(after, receipt, at);
+            } else if (event instanceof AmendOrderLineEvent) {
+                orderAdded(after); // a tracked line added by amendment is on order too; registering twice is a no-op
             }
             return;
         }
@@ -307,12 +326,19 @@ public class OrderStock {
     /** The order and reservation holding each booked slot or instance of {@code product}, by serial number. */
     @Transactional(readOnly = true)
     public Map<SerialNumber, Booking> bookings(ProductIdentifier product) {
+        // One call for the current reservations and one for the orders behind them, not a lookup per request (#97).
+        List<Reservation> reservations = inventory.findReservations(ValidityPeriod.ALWAYS, null).stream()
+                .filter(reservation -> reservation.request().product().equals(product)).toList();
+        Map<String, String> orderOf = new java.util.HashMap<>();
+        requests.findAllById(reservations.stream().map(reservation -> reservation.id().identifier()).toList())
+                .forEach(request -> orderOf.put(request.reservationId, request.orderId));
         Map<SerialNumber, Booking> bookings = new LinkedHashMap<>();
-        for (OrderStockRequestEntity request : requests.findAll()) {
-            inventory.findReservation(new ReservationIdentifier(request.reservationId))
-                    .filter(reservation -> reservation.request().product().equals(product))
-                    .ifPresent(reservation -> reservation.instances().forEach(serial -> bookings.put(serial,
-                            new Booking(reservation.id(), new OrderIdentifier(request.orderId)))));
+        for (Reservation reservation : reservations) {
+            String order = orderOf.get(reservation.id().identifier());
+            if (order != null) { // a reservation made outside an order has no booking to show
+                reservation.instances().forEach(serial -> bookings.put(serial,
+                        new Booking(reservation.id(), new OrderIdentifier(order))));
+            }
         }
         return bookings;
     }
