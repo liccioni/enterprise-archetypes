@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/liccioni/enterprise-archetypes/compare/v0.8.0...v0.8.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* phase 16 follow-ups from the final review ([d027a7c](https://github.com/liccioni/enterprise-archetypes/commit/d027a7cf4cc9e42847fabc90fcc183e055882d18)), refs [#73](https://github.com/liccioni/enterprise-archetypes/issues/73)
+
 ## [0.8.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.7.0...v0.8.0) (2026-12-28)
 
 
