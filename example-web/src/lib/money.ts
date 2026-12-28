@@ -29,10 +29,18 @@ export function formatMoney(view: MoneyView | null | undefined): string {
   return view ? formatMinor(minorUnits(view)) : "—";
 }
 
-/** Total less paid, each rounded first, as a customer would be asked for it; null if it can't be worked out. */
-export function balanceDue(order: { total: MoneyView | null; amountPaid: MoneyView | null }): Minor | null {
-  if (!order.total || !order.amountPaid) return null;
-  const total = minorUnits(order.total);
+/**
+ * Total after discounts less paid, each rounded first, as a customer would be asked for it; null if it can't be worked
+ * out. An order list row has no discounted total, so its total stands in.
+ */
+export function balanceDue(order: {
+  total: MoneyView | null;
+  discountedTotal?: MoneyView | null;
+  amountPaid: MoneyView | null;
+}): Minor | null {
+  const due = order.discountedTotal ?? order.total;
+  if (!due || !order.amountPaid) return null;
+  const total = minorUnits(due);
   return { ...total, units: total.units - minorUnits(order.amountPaid).units };
 }
 

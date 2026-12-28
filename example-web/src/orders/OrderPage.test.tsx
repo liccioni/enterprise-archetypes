@@ -7,12 +7,14 @@ import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { OrderView } from "../api/types";
+import { orderFixture } from "../test/orders";
 import { server } from "../test/server";
 import { OrderPage } from "./OrderPage";
 
 const gbp = (amount: string) => ({ amount, currency: "GBP" });
 
 const open: OrderView = {
+  ...orderFixture(),
   id: "abcdef12-0000",
   kind: "SALES",
   status: "OPEN",
@@ -27,9 +29,11 @@ const open: OrderView = {
       numberOrdered: 12,
       numberOutstanding: 12,
       unitPrice: gbp("2.5"),
+      taxes: [{ type: "VAT", rate: "5.75" }],
     },
   ],
   total: gbp("31.725"),
+  discountedTotal: gbp("31.725"),
   amountPaid: gbp("0"),
   balance: gbp("31.725"),
   stock: [],
@@ -43,6 +47,7 @@ function renderPage(
   const posted: unknown[] = [];
   server.use(
     http.get("/api/orders/:id", () => HttpResponse.json(shown)),
+    http.get("/api/parties", () => HttpResponse.json([])),
     http.post("/api/orders/:id/events", async ({ request }) => {
       const body = await request.json();
       posted.push(body);
@@ -72,8 +77,12 @@ describe("OrderPage", () => {
     expect(within(line).getByText("£2.50")).toBeInTheDocument();
     expect(within(line).getAllByText("12")).toHaveLength(2);
     expect(screen.getByText("Acme Ltd")).toBeInTheDocument();
-    expect(screen.getByText("vendor")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ada Lovelace" })).toHaveAttribute("href", "/parties/p1");
+    const details = screen.getByText("Sales channel", { exact: false }).closest(".mantine-Card-root") as HTMLElement;
+    expect(within(details).getByText("vendor")).toBeInTheDocument(); // the party editor lists roles too
+    // purchaser and order receiver
+    for (const link of screen.getAllByRole("link", { name: "Ada Lovelace" })) {
+      expect(link).toHaveAttribute("href", "/parties/p1");
+    }
     expect(screen.getByText("Total").nextSibling).toHaveTextContent("£31.73");
     expect(screen.getByText("Paid").nextSibling).toHaveTextContent("£0.00");
     expect(screen.getByText("Balance").nextSibling).toHaveTextContent("£31.73");
@@ -119,5 +128,39 @@ describe("OrderPage", () => {
     renderPage(undefined, open, client);
     await userEvent.click(await screen.findByRole("button", { name: "Despatch 12 outstanding" }));
     await waitFor(() => expect(client.getQueryState(["stock", "widget"])?.isInvalidated).toBe(true));
+  });
+
+  it("shows the discounted total and the amount invoiced, and works the balance from the discounted total", async () => {
+    renderPage(undefined, {
+      ...open,
+      discountedTotal: gbp("28.5525"),
+      amountInvoiced: gbp("10"),
+      amountPaid: gbp("5"),
+      balance: gbp("23.5525"),
+    });
+    expect((await screen.findByText("Discounted")).nextSibling).toHaveTextContent("£28.55");
+    expect(screen.getByText("Invoiced").nextSibling).toHaveTextContent("£10.00");
+    expect(screen.getByText("Balance").nextSibling).toHaveTextContent("£23.55");
+    expect(screen.getByRole("button", { name: "Take payment of £23.55" })).toBeInTheDocument();
+  });
+
+  it("shows the history, terms and order receiver, with the editors while open", async () => {
+    renderPage(undefined, {
+      ...open,
+      termsAndConditions: "Payment within 30 days",
+      orderReceiver: { id: "p1", name: "Ada Lovelace" },
+      history: [
+        { index: 0, type: "Open", summary: "Opened", identifier: null },
+        { index: 1, type: "AmendTermsAndConditions", summary: "Terms set", identifier: null },
+      ],
+    });
+    expect(await screen.findByRole("heading", { name: "History" })).toBeInTheDocument();
+    expect(screen.getByText("Terms set")).toBeInTheDocument();
+    const details = screen.getByText("Sales channel", { exact: false }).closest(".mantine-Card-root") as HTMLElement;
+    expect(within(details).getByText("order receiver")).toBeInTheDocument();
+    expect(screen.getByLabelText("Terms and conditions")).toHaveValue("Payment within 30 days");
+    for (const heading of ["Amend lines", "Amend parties", "Money"]) {
+      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    }
   });
 });

@@ -14,7 +14,8 @@ export type OrderAction = {
  * disabled, except Despatch while every outstanding product awaits stock (Phase 16); a product on the waiting list is
  * left out of the despatch, so the other lines can still go. A purchase order is received rather than despatched,
  * all outstanding lines at once. The library leaves judging an order complete to whoever closes it, so Close is
- * offered only once nothing is outstanding and nothing is due.
+ * offered only once nothing is outstanding and nothing is due. What's due is the discounted total less what was paid; a
+ * sales order takes the payment, a purchase order makes it (Phase 17).
  */
 export function actionsFor(order: OrderView): OrderAction[] {
   if (order.status === "INITIALIZING") return [{ label: "Open the order", event: { type: "OPEN" }, primary: true }];
@@ -41,9 +42,10 @@ export function actionsFor(order: OrderView): OrderAction[] {
     });
   }
   if (due !== null && due.units > 0n) {
+    const purchase = order.kind === "PURCHASE";
     actions.push({
-      label: `Take payment of ${formatMinor(due)}`,
-      event: { type: "ACCEPT_PAYMENT", amount: decimal(due), currency: due.currency },
+      label: `${purchase ? "Pay" : "Take payment of"} ${formatMinor(due)}`,
+      event: { type: purchase ? "MAKE_PAYMENT" : "ACCEPT_PAYMENT", amount: decimal(due), currency: due.currency },
     });
   }
   if (outstanding.length === 0 && due !== null && due.units <= 0n) {

@@ -36,7 +36,8 @@ class InventoryRunnerTest {
         String[] serials = IntStream.rangeClosed(1, 20).mapToObj("WIDGET-1-%04d"::formatted).toArray(String[]::new);
         assertThat(mvc.get().uri("/api/products/WIDGET-1/stock")).hasStatusOk().bodyJson().satisfies(json -> {
             assertThat(json).extractingPath("$.tracked").isEqualTo(true);
-            assertThat(json).extractingPath("$.available").isEqualTo(20);
+            // 20 after the sale, less the 3 that Bob's showcase order holds (Phase 17)
+            assertThat(json).extractingPath("$.available").isEqualTo(17);
             assertThat(json).extractingPath("$.onOrder").isEqualTo(10);
             assertThat(json).extractingPath("$.reorderLevel").isEqualTo(25);
             assertThat(json).extractingPath("$.needsRestock").isEqualTo(false);

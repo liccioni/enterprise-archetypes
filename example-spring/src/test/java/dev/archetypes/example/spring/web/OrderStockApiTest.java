@@ -277,6 +277,65 @@ abstract class OrderStockApiTest {
     }
 
     @Test
+    void amendingATrackedLineWhileItsStockIsHeldIsRefused() throws Exception {
+        JsonNode order = salesOrder(widget, 6);
+        open(order);
+        assertThat(event(id(order), """
+                {"type": "AMEND_LINE", "target": "%s",
+                 "newLine": {"productType": "%s", "quantity": 8, "taxes": [{"type": "VAT", "rate": "0"}]}}
+                """.formatted(line(order, 0), widget))).hasStatus(HttpStatus.CONFLICT).bodyJson()
+                .hasPathSatisfying("$.detail", d -> d.assertThat().asString().contains("release its stock first"));
+        JsonNode after = get("/api/orders/" + id(order));
+        assertThat(after.get("lines").get(0).get("numberOrdered").intValue()).isEqualTo(6);
+        assertThat(stock(widget).get("reserved").intValue()).isEqualTo(6);
+        assertThat(event(id(order), """
+                {"type": "AMEND_LINE", "newLine": {"productType": "%s", "quantity": 1,
+                 "taxes": [{"type": "VAT", "rate": "0"}]}}""".formatted(widget))).hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void amendingAnUntrackedLineOrAfterDeliveryIsFine() throws Exception {
+        JsonNode order = salesOrder(widget, 6, gadget, 1);
+        open(order);
+        ok(event(id(order), """
+                {"type": "AMEND_LINE", "target": "%s",
+                 "newLine": {"productType": "%s", "quantity": 3, "taxes": [{"type": "VAT", "rate": "0"}]}}
+                """.formatted(line(order, 1), gadget)));
+        ok(despatch(order, line(order, 0), "6"));
+        ok(event(id(order), "{\"type\": \"AMEND_LINE\", \"target\": \"%s\"}".formatted(line(order, 0))));
+    }
+
+    @Test
+    void raisingOrAddingATrackedLineOnAnOpenOrderIsRefusedEvenWhenNothingIsHeld() throws Exception {
+        JsonNode order = salesOrder(widget, 6);
+        open(order);
+        ok(despatch(order, line(order, 0), "6"));
+        assertThat(event(id(order), """
+                {"type": "AMEND_LINE", "target": "%s",
+                 "newLine": {"productType": "%s", "quantity": 8, "taxes": [{"type": "VAT", "rate": "0"}]}}
+                """.formatted(line(order, 0), widget))).hasStatus(HttpStatus.CONFLICT);
+        assertThat(event(id(order), """
+                {"type": "AMEND_LINE", "newLine": {"productType": "%s", "quantity": 1,
+                 "taxes": [{"type": "VAT", "rate": "0"}]}}""".formatted(widget))).hasStatus(HttpStatus.CONFLICT);
+        assertThat(get("/api/orders/" + id(order)).get("lines")).hasSize(1);
+    }
+
+    @Test
+    void rejectingTrackedItemsOnAPurchaseDeliveryIsRefused() throws Exception {
+        JsonNode purchase = purchaseOrder(widget, 10);
+        open(purchase);
+        JsonNode received = ok(event(id(purchase), "{\"type\": \"RECEIPT\"}"));
+        String delivery = received.get("history").get(1).get("identifier").stringValue();
+        int instances = stock(widget).get("instances").size();
+        assertThat(post("/api/orders/" + id(purchase) + "/rejections", """
+                {"event": "%s", "line": "%s", "count": 2}""".formatted(delivery, line(purchase, 0))))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(stock(widget).get("instances")).hasSize(instances);
+        assertThat(get("/api/orders/" + id(purchase)).get("history").get(1).get("summary").stringValue())
+                .doesNotContain("rejected");
+    }
+
+    @Test
     void closingAFulfilledOrderIsFine() throws Exception {
         JsonNode order = salesOrder(widget, 6);
         open(order);

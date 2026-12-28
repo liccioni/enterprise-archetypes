@@ -97,10 +97,17 @@ class OrderControllerTest {
                              "ORDER_INITIATOR": {"id": null, "name": "Walk-in customer"},
                              "PURCHASER": {"id": "%2$s", "name": "Bob Jones"}},
                  "lines": [{"id": "1", "productType": "WIDGET-1", "description": "Widget", "numberOrdered": 12,
-                            "numberOutstanding": 12, "unitPrice": {"amount": "2.25", "currency": "GBP"}}],
+                            "numberOutstanding": 12, "unitPrice": {"amount": "2.25", "currency": "GBP"},
+                            "taxes": [{"type": "VAT", "rate": "17.5"}]}],
                  "total": {"amount": "31.725", "currency": "GBP"},
                  "amountPaid": {"amount": "31.73", "currency": "GBP"},
-                 "balance": {"amount": "-0.005", "currency": "GBP"}, "stock": []}
+                 "balance": {"amount": "-0.005", "currency": "GBP"}, "stock": [], "discounts": [],
+                 "discountedTotal": {"amount": "31.725", "currency": "GBP"},
+                 "amountInvoiced": {"amount": "0", "currency": "GBP"}, "termsAndConditions": null,
+                 "orderReceiver": {"id": "%2$s", "name": "Bob Jones"},
+                 "history": [{"index": 0, "type": "Open", "summary": "Opened", "identifier": null},
+                             {"index": 1, "type": "AcceptPayment", "summary": "Payment of £31.73 accepted",
+                              "identifier": null}]}
                 """.formatted(acme.identifier(), bob.identifier(), order.id().identifier()));
         assertThat(result.getResponse().getContentAsString())
                 .doesNotContain("4111", "cardNumber", "B JONES", "Mill Road", "0161", "acme.example");

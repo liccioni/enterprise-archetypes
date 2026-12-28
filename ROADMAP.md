@@ -7,19 +7,20 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 17 (the rest of the order events, #25) is next. Phases 0–16b and every extra are done:
+- **Current phase:** 18 (quantity and money, #26) is next. Phases 0–17 and every extra are done:
   Phases 0–6 and extras 7a–7y (2026-12-21/22), the demo page (8), end-to-end Cucumber (9) and the order flow
   (10) on 2026-12-22, roles and responsibilities (11, PR #27), addresses (12, PR #37) and the rule playground (13,
   PR #46) on 2026-12-23, the back-office UI (14, PR #57) and customer service cases (15, PR #67) on 2026-12-24,
   the clean-and-light refresh with the Overview page (PR #69, 2026-12-24) and goods inventory (16, PR #74,
-  2026-12-28) with its follow-ups (PR #76) and service inventory (16b, 2026-12-28)
-- **Released:** v0.8.1 (2026-12-28, Phase 16 follow-ups); v0.8.0 (2026-12-28, Phase 16); v0.7.0 (2026-12-24, the refresh and Overview); v0.6.0 (2026-12-24, Phase 15); v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
+  2026-12-28) with its follow-ups (PR #76), service inventory (16b, PR #78, 2026-12-28) and the rest of the order
+  events (17, 2026-12-28)
+- **Released:** v0.9.0 (2026-12-28, Phase 16b); v0.8.1 (2026-12-28, Phase 16 follow-ups); v0.8.0 (2026-12-28, Phase 16); v0.7.0 (2026-12-24, the refresh and Overview); v0.6.0 (2026-12-24, Phase 15); v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
   for the GitHub Actions
-- **Next:** Phases 17–19 (GitHub milestones: the rest of the order events, quantity and money, and a second example app for kitchen operations), each shown through the Spring app. Open
-  issues outside the phases: #59 (the 404 route and product search beyond names) and #60 (customer profiles). Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
+- **Next:** Phases 18–19 (GitHub milestones: quantity and money, and a second example app for kitchen operations), each shown through the Spring app. Open
+  issues outside the phases: #59 (the 404 route and product search beyond names), #60 (customer profiles), and the review follow-ups from Phases 16b and 17 (#87–#100). Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
   as it stood before release-please (`23005c3`), so `CHANGELOG.md`'s first compare link works
 - **Last updated:** 2026-12-28
 
@@ -502,6 +503,31 @@ Service inventory and capacity management (§8.6–8.7) through the Spring app. 
       four weeks from tomorrow, released by `twoWeeksAhead`, cancellable while unpaid, and one booked by Bob
 - [x] Checked by `ServiceStockApiTest` (both wirings), `TwoWeeksAheadTest`, `CapacityManagersTest`,
       `ServiceRunnerTest`, the web tests and the e2e journey `journey/services.feature`
+
+## Phase 17: The rest of the order events (2026-12-28)
+
+Every order event and correction the library has, through the Spring app (ch 9). Spec
+`docs/superpowers/specs/2026-12-28-order-events-design.md`, plan
+`docs/superpowers/plans/2026-12-28-phase-17-order-events.md`; GitHub milestone "Phase 17: The rest of the order
+events" (#25, tasks #80–#86).
+
+- [x] API (app-level; nothing in `archetypes/` changed): `POST /api/orders/{id}/events` takes `DISCOUNT` (percentage
+      or amount, or `add: false` to withdraw), `INVOICE` (numbered `INV-<n>` unless named, optional due date),
+      `MAKE_PAYMENT`, `MAKE_REFUND`, `ACCEPT_REFUND`, `AMEND_LINE` (change, add with the next line number, or
+      remove), `AMEND_PARTY` (a role's party, a line's receiver, or none) and `AMEND_TERMS`. The order view gains
+      `discounts`, `discountedTotal`, `amountInvoiced`, `termsAndConditions`, `orderReceiver`, each line's `taxes`
+      and a plain-English `history`; `total` is now before discounts
+- [x] Corrections: `POST .../rejections` (items rejected on a despatch or delivery), `.../assessments` (a delivery
+      line checked) and `.../returns` (items returned after a cancellation or line amendment, by history index)
+- [x] Stock rule: amending a stock-tracked line while the order holds its stock is a 409 "release its stock first"
+- [x] Back office: History card with Reject items, Mark assessed and Return items; Money card (discount, withdraw,
+      invoice, refund; Pay and Accept refund on a purchase order); line, party and terms editors while open; totals
+      show Discounted and Invoiced, and the balance comes from the discounted total. A purchase order's payment
+      action now makes the payment (it used to send a sales-side event the library refused)
+- [x] Demo data (`OrderEventsRunner`): Bob's showcase order for three widgets and a carry case (`CASE-1`, untracked),
+      opened, with terms, the case line amended 1→2, a 10% loyal-customer discount and an invoice for what's due
+- [x] Checked by `OrderEventsApiTest`, `OrderCorrectionsApiTest`, `OrderStockApiTest` (both wirings),
+      `OrderEventsRunnerTest`, the web tests and the e2e journey `journey/order-events.feature`
 
 ## The container image (2026-12-22)
 

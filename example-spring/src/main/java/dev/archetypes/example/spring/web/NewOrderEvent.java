@@ -4,41 +4,84 @@ import dev.archetypes.example.spring.money.CurrencyRegistry;
 import dev.archetypes.money.Money;
 import dev.archetypes.money.Payment;
 import dev.archetypes.order.AcceptPaymentEvent;
+import dev.archetypes.order.AcceptRefundEvent;
+import dev.archetypes.order.AmendOrderLineEvent;
+import dev.archetypes.order.AmendPartySummaryEvent;
+import dev.archetypes.order.AmendTermsAndConditionsEvent;
 import dev.archetypes.order.Authorization;
 import dev.archetypes.order.CancelEvent;
 import dev.archetypes.order.CloseEvent;
+import dev.archetypes.order.DeliveryReceiver;
 import dev.archetypes.order.DespatchEvent;
 import dev.archetypes.order.DespatchLine;
+import dev.archetypes.order.Discount;
+import dev.archetypes.order.DiscountEvent;
+import dev.archetypes.order.InvoiceEvent;
+import dev.archetypes.order.MakePaymentEvent;
+import dev.archetypes.order.MakeRefundEvent;
+import dev.archetypes.order.MonetaryDiscount;
 import dev.archetypes.order.OpenEvent;
 import dev.archetypes.order.Order;
 import dev.archetypes.order.OrderEvent;
 import dev.archetypes.order.OrderKind;
+import dev.archetypes.order.OrderLine;
 import dev.archetypes.order.OrderLineIdentifier;
 import dev.archetypes.order.OrderPayment;
+import dev.archetypes.order.PartySummaryRoleInOrder;
+import dev.archetypes.party.PartyManager;
+import dev.archetypes.partyrelationship.PartySummary;
+import dev.archetypes.product.ProductCatalog;
+import dev.archetypes.order.PercentageDiscount;
 import dev.archetypes.order.ReceiptEvent;
 import dev.archetypes.order.ReceiptLine;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
- * An event for an order's audit trail (§9.10): the lifecycle the demo walks through, unsigned. {@code DESPATCH} takes
- * a despatch identifier and lines; {@code ACCEPT_PAYMENT} an amount and currency; {@code CANCEL} a reason.
+ * An event for an order's audit trail (§9.10), unsigned but for a discount's date. {@code DESPATCH} takes a despatch
+ * identifier and lines; the payment events ({@code ACCEPT_PAYMENT}, {@code MAKE_PAYMENT}, {@code MAKE_REFUND},
+ * {@code ACCEPT_REFUND}) an amount and currency, and optionally a line and the invoice they answer; {@code INVOICE}
+ * the same plus a due date, numbering itself {@code INV-<n>} if not told; {@code DISCOUNT} its discounts and whether
+ * to add them (the default) or withdraw every discount (Phase 17); {@code CANCEL} a reason.
  */
 record NewOrderEvent(
         String type, String despatchIdentifier, List<NewDespatchLine> lines, BigDecimal amount, String currency,
-        String reason) {
+        String reason, List<NewDiscount> discounts, Boolean add, LocalDate due, String line,
+        String invoiceIdentifier, String target, NewOrder.NewLine newLine, String role, String party, String terms) {
 
-    static final String TYPES = "OPEN, DESPATCH, ACCEPT_PAYMENT, RECEIPT, CLOSE or CANCEL";
+    static final String TYPES = "OPEN, DESPATCH, ACCEPT_PAYMENT, RECEIPT, CLOSE, CANCEL, DISCOUNT, INVOICE,"
+            + " MAKE_PAYMENT, MAKE_REFUND, ACCEPT_REFUND, AMEND_LINE, AMEND_PARTY or AMEND_TERMS";
 
     record NewDespatchLine(String line, int quantity) {}
+
+    /** A discount (§9.17): {@code PERCENTAGE} with a percentage, or {@code MONETARY} with an amount and currency. */
+    record NewDiscount(String kind, BigDecimal percentage, BigDecimal amount, String currency, String reason) {
+
+        Discount toDiscount(CurrencyRegistry currencies) {
+            String k = Requests.required(kind, "kind");
+            if (k.equals("PERCENTAGE")) {
+                return new PercentageDiscount(Requests.required(percentage, "percentage"), reason);
+            }
+            if (k.equals("MONETARY")) {
+                return new MonetaryDiscount(new Money(Requests.required(amount, "amount"),
+                        Requests.currency(currencies, currency)), reason);
+            }
+            throw new IllegalArgumentException("kind must be PERCENTAGE or MONETARY: " + k);
+        }
+    }
 
     /**
      * The library event this request asks for on {@code order}. {@code RECEIPT} receives every outstanding line of a
      * purchase order in full (Phase 16).
      */
-    OrderEvent toEvent(CurrencyRegistry currencies, Instant now, Order order) {
+    OrderEvent toEvent(CurrencyRegistry currencies, Instant now, Order order, PartyManager parties,
+            ProductCatalog catalog) {
         Authorization none = Authorization.NONE;
         return switch (String.valueOf(type)) {
             case "OPEN" -> new OpenEvent(none);
@@ -47,13 +90,82 @@ record NewOrderEvent(
                             .map(l -> new DespatchLine(new OrderLineIdentifier(Requests.required(l.line(), "line")),
                                     l.quantity(), List.of()))
                             .toList());
-            case "ACCEPT_PAYMENT" -> new AcceptPaymentEvent(none, null, null, new OrderPayment(new Payment(
-                    new Money(Requests.required(amount, "amount"), Requests.currency(currencies, currency)))));
+            case "ACCEPT_PAYMENT" -> new AcceptPaymentEvent(none, lineId(), invoiceIdentifier, payment(currencies));
+            case "MAKE_PAYMENT" -> new MakePaymentEvent(none, lineId(), invoiceIdentifier, payment(currencies));
+            case "MAKE_REFUND" -> new MakeRefundEvent(none, lineId(), invoiceIdentifier, payment(currencies));
+            case "ACCEPT_REFUND" -> new AcceptRefundEvent(none, lineId(), invoiceIdentifier, payment(currencies));
+            case "INVOICE" -> new InvoiceEvent(none, lineId(),
+                    invoiceIdentifier == null ? "INV-" + (invoices(order) + 1) : invoiceIdentifier,
+                    new OrderPayment(new Payment(money(currencies), null, null,
+                            due == null ? null : due.atStartOfDay(ZoneOffset.UTC).toInstant(), null, null)),
+                    null);
+            case "DISCOUNT" -> new DiscountEvent(new Authorization(List.of(), now),
+                    (discounts == null ? List.<NewDiscount>of() : discounts).stream()
+                            .map(d -> d.toDiscount(currencies)).toList(),
+                    add == null || add);
             case "RECEIPT" -> receipt(order, now);
             case "CLOSE" -> new CloseEvent(none);
             case "CANCEL" -> new CancelEvent(none, reason, List.of());
+            case "AMEND_LINE" -> amendLine(order, catalog, now);
+            case "AMEND_PARTY" -> amendParty(parties);
+            case "AMEND_TERMS" -> new AmendTermsAndConditionsEvent(none, reason, terms, null);
             default -> throw new IllegalArgumentException("type must be one of " + TYPES + ": " + type);
         };
+    }
+
+    /**
+     * A line amendment (§9.14): a target and a new line replace the target, keeping its identifier and history; a new
+     * line alone is added with the next numeric identifier the trail hasn't used; a target alone is deleted.
+     */
+    private AmendOrderLineEvent amendLine(Order order, ProductCatalog catalog, Instant now) {
+        if (target == null && newLine == null) {
+            throw new IllegalArgumentException("a line amendment needs a target, a new line, or both");
+        }
+        OrderLineIdentifier targetId = target == null ? null : new OrderLineIdentifier(target);
+        OrderLine replacement = newLine == null ? null : NewOrder.line(
+                targetId == null ? OrderLineIdentifier.of(nextLineNumber(order)) : targetId, newLine, catalog, now);
+        return new AmendOrderLineEvent(Authorization.NONE, reason, targetId, replacement, null, List.of());
+    }
+
+    /** One more than the highest numeric line identifier the order or its trail has used. */
+    private static int nextLineNumber(Order order) {
+        Stream<OrderLineIdentifier> amended = order.events().stream()
+                .filter(AmendOrderLineEvent.class::isInstance).map(AmendOrderLineEvent.class::cast)
+                .flatMap(amendment -> Stream.of(amendment.target(),
+                        amendment.newOrderLine() == null ? null : amendment.newOrderLine().id()))
+                .filter(Objects::nonNull);
+        return Stream.concat(order.lines().stream().map(OrderLine::id), amended)
+                .map(OrderLineIdentifier::identifier)
+                .filter(id -> id.matches("\\d{1,9}"))
+                .mapToInt(Integer::parseInt)
+                .max().orElse(0) + 1;
+    }
+
+    /** A party amendment (§9.15): the role's new party, summarised as at ordering; none deletes the role's party. */
+    private AmendPartySummaryEvent amendParty(PartyManager parties) {
+        PartySummaryRoleInOrder amended = PartySummaryRoleInOrder.valueOf(Requests.required(role, "role"));
+        PartySummary summary = party == null ? null : NewOrder.summary(parties, party);
+        boolean receiver = amended.isReceiver();
+        return new AmendPartySummaryEvent(Authorization.NONE, reason, amended,
+                line == null ? null : new OrderLineIdentifier(line),
+                receiver ? null : summary,
+                receiver && summary != null ? new DeliveryReceiver(summary, null) : null, null, null);
+    }
+
+    private Money money(CurrencyRegistry currencies) {
+        return new Money(Requests.required(amount, "amount"), Requests.currency(currencies, currency));
+    }
+
+    private OrderPayment payment(CurrencyRegistry currencies) {
+        return new OrderPayment(new Payment(money(currencies)));
+    }
+
+    private OrderLineIdentifier lineId() {
+        return line == null ? null : new OrderLineIdentifier(line);
+    }
+
+    private static long invoices(Order order) {
+        return order.events().stream().filter(InvoiceEvent.class::isInstance).count();
     }
 
     private static ReceiptEvent receipt(Order order, Instant now) {

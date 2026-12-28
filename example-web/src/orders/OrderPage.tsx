@@ -8,10 +8,18 @@ import { ProblemAlert } from "../components/ProblemAlert";
 import { when, words } from "../lib/format";
 import { balanceDue, formatMinor, formatMoney } from "../lib/money";
 import { actionsFor, type OrderAction } from "./lifecycle";
+import { HistoryCard } from "./HistoryCard";
+import { LineEditor } from "./LineEditor";
+import { MoneyActions } from "./MoneyActions";
 import { OrderStockPanel } from "./OrderStockPanel";
+import { PartyEditor } from "./PartyEditor";
+import { TermsEditor } from "./TermsEditor";
 import { PageHeader } from "../layout/PageHeader";
 
-/** One order: its parties and lines, the totals, and the events it can take now. */
+/**
+ * One order: its parties and lines, the totals, the events it can take now, the editors and money actions the library
+ * allows for its status, and its history with the corrections each event takes.
+ */
 export function OrderPage() {
   const { id = "" } = useParams();
   const queryClient = useQueryClient();
@@ -72,6 +80,20 @@ export function OrderPage() {
             )}
           </Text>
         ))}
+        {o.orderReceiver && (
+          <Text>
+            <Text span fw={500}>
+              {words("ORDER_RECEIVER")}
+            </Text>{" "}
+            {o.orderReceiver.id ? (
+              <Anchor component={Link} to={`/parties/${o.orderReceiver.id}`}>
+                {o.orderReceiver.name}
+              </Anchor>
+            ) : (
+              o.orderReceiver.name
+            )}
+          </Text>
+        )}
       </Card>
       <Card withBorder mb="md">
         <Title order={3} mb="sm">
@@ -114,6 +136,22 @@ export function OrderPage() {
           </Text>
           <Text>
             <Text span fw={500}>
+              Discounted
+            </Text>
+            <Text span ml="xs">
+              {formatMoney(o.discountedTotal)}
+            </Text>
+          </Text>
+          <Text>
+            <Text span fw={500}>
+              Invoiced
+            </Text>
+            <Text span ml="xs">
+              {formatMoney(o.amountInvoiced)}
+            </Text>
+          </Text>
+          <Text>
+            <Text span fw={500}>
               Paid
             </Text>
             <Text span ml="xs">
@@ -130,12 +168,13 @@ export function OrderPage() {
           </Text>
         </Group>
         <Text size="sm" c="dimmed" mt="xs">
-          Total is with tax, after discounts, rounded to the currency&apos;s minor unit. Exact amounts from the API:
-          total <Code>{o.total?.amount ?? "—"}</Code>, balance <Code>{o.balance?.amount ?? "—"}</Code>.
+          Totals are with tax, rounded to the currency&apos;s minor unit; the balance is the discounted total less what
+          was paid. Exact amounts from the API: total <Code>{o.total?.amount ?? "—"}</Code>, discounted{" "}
+          <Code>{o.discountedTotal?.amount ?? "—"}</Code>, balance <Code>{o.balance?.amount ?? "—"}</Code>.
         </Text>
       </Card>
       <OrderStockPanel stock={o.stock} />
-      <Card withBorder>
+      <Card withBorder mb="md">
         <Title order={3} mb="sm">
           Next steps
         </Title>
@@ -164,6 +203,11 @@ export function OrderPage() {
         )}
         <ProblemAlert error={act.error} />
       </Card>
+      <MoneyActions key={`money-${o.history.length}`} order={o} />
+      <LineEditor key={`lines-${o.history.length}`} order={o} />
+      <PartyEditor key={`parties-${o.history.length}`} order={o} />
+      <TermsEditor key={`terms-${o.history.length}`} order={o} />
+      <HistoryCard key={`history-${o.history.length}`} order={o} />
     </>
   );
 }

@@ -1,7 +1,10 @@
 package dev.archetypes.example.spring.web;
 
 import dev.archetypes.example.spring.inventory.OrderStock;
+import dev.archetypes.order.Discount;
+import dev.archetypes.order.MonetaryDiscount;
 import dev.archetypes.order.Order;
+import dev.archetypes.order.PercentageDiscount;
 import dev.archetypes.order.OrderLine;
 import dev.archetypes.partyrelationship.PartySummary;
 import java.time.Instant;
@@ -28,7 +31,13 @@ public record OrderView(
         MoneyView total,
         MoneyView amountPaid,
         MoneyView balance,
-        List<OrderStockView> stock) {
+        List<OrderStockView> stock,
+        List<DiscountView> discounts,
+        MoneyView discountedTotal,
+        MoneyView amountInvoiced,
+        String termsAndConditions,
+        PartyRef orderReceiver,
+        List<OrderHistory.HistoryEntry> history) {
 
     static OrderView of(Order order) {
         return of(order, List.of());
@@ -41,10 +50,29 @@ public record OrderView(
         return new OrderView(order.id().identifier(), order.kind().name(), order.status().name(),
                 order.dateCreated(), order.salesChannel(), parties,
                 order.lines().stream().map(line -> LineView.of(order, line)).toList(),
-                priced ? MoneyView.of(order.discountedTotal()) : null,
+                priced ? MoneyView.of(order.total()) : null,
                 priced ? MoneyView.of(order.amountPaid()) : null,
                 priced ? MoneyView.of(order.balance()) : null,
-                stock.stream().map(OrderStockView::of).toList());
+                stock.stream().map(OrderStockView::of).toList(),
+                order.discounts().stream().map(DiscountView::of).toList(),
+                priced ? MoneyView.of(order.discountedTotal()) : null,
+                priced ? MoneyView.of(order.amountInvoiced()) : null,
+                order.termsAndConditions(),
+                order.orderReceiver() == null ? null : PartyRef.of(order.orderReceiver().summary()),
+                OrderHistory.of(order));
+    }
+
+    /** A discount in force (§9.17): a percentage off, or an amount off, and why. */
+    public record DiscountView(String kind, String percentage, MoneyView amount, String reason) {
+
+        static DiscountView of(Discount discount) {
+            if (discount instanceof PercentageDiscount percent) {
+                return new DiscountView("PERCENTAGE", percent.percentage().stripTrailingZeros().toPlainString(), null,
+                        percent.reason());
+            }
+            MonetaryDiscount off = (MonetaryDiscount) discount;
+            return new DiscountView("MONETARY", null, MoneyView.of(off.amount()), off.reason());
+        }
     }
 
     /** A party playing a role in the order: its identifier, if the summary has one, and its name. */
@@ -56,14 +84,19 @@ public record OrderView(
         }
     }
 
-    /** An order line (§9.5) and how many of it are still to come. */
+    /** An order line (§9.5), how many of it are still to come, and its taxes, which an amendment carries over. */
     public record LineView(
             String id, String productType, String description, int numberOrdered, int numberOutstanding,
-            MoneyView unitPrice) {
+            MoneyView unitPrice, List<TaxView> taxes) {
 
         static LineView of(Order order, OrderLine line) {
             return new LineView(line.id().identifier(), line.productType().identifier(), line.description(),
-                    line.numberOrdered(), order.numberOutstanding(line.id()), MoneyView.of(line.unitPrice()));
+                    line.numberOrdered(), order.numberOutstanding(line.id()), MoneyView.of(line.unitPrice()),
+                    line.taxes().stream().map(tax -> new TaxView(tax.taxationType(),
+                            tax.taxationRate().stripTrailingZeros().toPlainString())).toList());
         }
     }
+
+    /** A tax on a line: its type and rate in percent, as {@code NewOrder} takes it. */
+    public record TaxView(String type, String rate) {}
 }
