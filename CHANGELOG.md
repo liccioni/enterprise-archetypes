@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.9.0...v0.10.0) (2026-12-28)
+
+
+### Features
+
+* the rest of the order events ([4513002](https://github.com/liccioni/enterprise-archetypes/commit/451300236c9118b163ae8894fa180c718ad6188a))
+
 ## [0.9.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.8.1...v0.9.0) (2026-12-28)
 
 
