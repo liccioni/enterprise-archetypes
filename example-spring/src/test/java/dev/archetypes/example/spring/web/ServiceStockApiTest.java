@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import dev.archetypes.product.ProductIdentifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,9 +34,6 @@ abstract class ServiceStockApiTest {
 
     @Autowired
     dev.archetypes.example.spring.inventory.OrderStock orderStock;
-
-    @Autowired
-    dev.archetypes.example.spring.inventory.WaitingListServer waitingListServer;
 
     final String suffix = UUID.randomUUID().toString().substring(0, 8);
     final String install = "I-" + suffix;
@@ -481,9 +479,9 @@ abstract class ServiceStockApiTest {
         slot(inDays(20));
         JsonNode sale = salesOrder(install, 1);
         assertThat(open(sale).get("stock").get(0).get("state").stringValue()).isEqualTo("WAITING");
-        orderStock.serveWaitingList(inDays(1)); // still beyond two weeks
+        orderStock.serveWaitingList(new ProductIdentifier(install), inDays(1)); // still beyond two weeks
         assertThat(order(sale).get("stock").get(0).get("state").stringValue()).isEqualTo("WAITING");
-        orderStock.serveWaitingList(inDays(7));
+        orderStock.serveWaitingList(new ProductIdentifier(install), inDays(7));
         JsonNode booked = order(sale).get("stock").get(0);
         assertThat(booked.get("state").stringValue()).isEqualTo("RESERVED");
         assertThat(booked.get("slots")).hasSize(1);
@@ -497,8 +495,7 @@ abstract class ServiceStockApiTest {
         open(two);
         JsonNode one = salesOrder(install, 1);
         open(one);
-        orderStock.serveWaitingList(inDays(7)); // the first wants two; the second waits behind it
-        waitingListServer.serve(); // what runs every minute: nothing is released now either
+        orderStock.serveWaitingList(new ProductIdentifier(install), inDays(7)); // the first wants two; the second waits behind it
         assertThat(order(two).get("stock").get(0).get("waitingPosition").intValue()).isEqualTo(1);
         assertThat(order(one).get("stock").get(0).get("waitingPosition").intValue()).isEqualTo(2);
     }

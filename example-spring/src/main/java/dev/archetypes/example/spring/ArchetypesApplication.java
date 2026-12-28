@@ -8,7 +8,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * application's would. The library itself knows nothing of Spring or JPA.
  */
 @SpringBootApplication
-@org.springframework.scheduling.annotation.EnableScheduling
 public class ArchetypesApplication {
 
     public static void main(String[] args) {
