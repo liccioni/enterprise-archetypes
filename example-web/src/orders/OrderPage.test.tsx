@@ -249,4 +249,38 @@ describe("OrderPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(screen.queryByRole("group", { name: "Paid by" })).not.toBeInTheDocument();
   });
+
+  it("takes the balance due when the payment is recorded, not when the form was opened", async () => {
+    const discounted: OrderView = {
+      ...open,
+      discounts: [{ kind: "PERCENTAGE", percentage: "10", amount: null, reason: "loyal" }],
+      discountedTotal: gbp("28.5525"),
+      balance: gbp("28.5525"),
+      history: [
+        ...open.history,
+        { index: 1, type: "Discount", summary: "10% off (loyal)", identifier: null, lines: [] },
+      ],
+    };
+    const posted = renderPage(() => {
+      server.use(http.get("/api/orders/:id", () => HttpResponse.json(discounted))); // the page re-reads the order
+      return HttpResponse.json(discounted);
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Take payment of £31.73" }));
+    await userEvent.type(screen.getByLabelText("Discount"), "10");
+    await userEvent.type(screen.getByLabelText(/Discount reason/), "loyal");
+    await userEvent.click(screen.getByRole("button", { name: "Give discount" }));
+    await screen.findByRole("button", { name: "Take payment of £28.55" });
+    await userEvent.click(screen.getByRole("button", { name: "Record payment" }));
+    await waitFor(() => expect(posted.at(-1)).toEqual({ type: "ACCEPT_PAYMENT", amount: "28.55", currency: "GBP" }));
+  });
+
+  it("forgets the payment details when the payment is put off", async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Take payment of £31.73" }));
+    await userEvent.click(within(screen.getByRole("group", { name: "Paid by" })).getByText("Cheque"));
+    await userEvent.type(screen.getByLabelText("Cheque number"), "000123");
+    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
+    await userEvent.click(screen.getByRole("button", { name: "Take payment of £31.73" }));
+    expect(screen.queryByLabelText("Cheque number")).not.toBeInTheDocument();
+  });
 });

@@ -50,7 +50,8 @@ export function OrderPage() {
   const queryClient = useQueryClient();
   const order = useQuery({ queryKey: ["order", id], queryFn: () => getOrder(id) });
   const [showIn, setShowIn] = useState<string | null>(null);
-  const [paying, setPaying] = useState<OrderAction | null>(null);
+  // the payment event's type, not the action: the amount is the balance due when the payment is recorded
+  const [paying, setPaying] = useState<string | null>(null);
   const [paidBy, setPaidBy] = useState<PaidByValue>(emptyPaidBy);
   const currencies = useQuery({ queryKey: ["currencies"], queryFn: listCurrencies });
   const shown = useQuery({
@@ -80,6 +81,11 @@ export function OrderPage() {
   const currency = o.total?.currency;
   const others = (currencies.data ?? []).map((c) => c.code).filter((code) => code !== currency);
   const method = methodOf(paidBy);
+  const payment = actions.find((action) => action.event.type === paying);
+  const putOff = () => {
+    setPaying(null);
+    setPaidBy(emptyPaidBy);
+  };
 
   return (
     <>
@@ -243,7 +249,9 @@ export function OrderPage() {
                   variant={action.primary ? "filled" : "default"}
                   loading={act.isPending && act.variables === action}
                   disabled={act.isPending || action.disabledReason !== undefined}
-                  onClick={() => (PAYMENTS.includes(action.event.type) ? setPaying(action) : act.mutate(action))}
+                  onClick={() =>
+                    PAYMENTS.includes(action.event.type) ? setPaying(action.event.type) : act.mutate(action)
+                  }
                 >
                   {action.label}
                 </Button>
@@ -256,18 +264,18 @@ export function OrderPage() {
             ))}
           </Group>
         )}
-        {paying && (
+        {payment && (
           <Stack mt="md" gap="xs">
             <PaidBy label="Paid by" value={paidBy} onChange={setPaidBy} />
             <Group>
               <Button
                 disabled={method === null}
                 loading={act.isPending}
-                onClick={() => act.mutate({ ...paying, event: { ...paying.event, ...(method ? { method } : {}) } })}
+                onClick={() => act.mutate({ ...payment, event: { ...payment.event, ...(method ? { method } : {}) } })}
               >
                 Record payment
               </Button>
-              <Button variant="subtle" onClick={() => setPaying(null)}>
+              <Button variant="subtle" onClick={putOff}>
                 Not now
               </Button>
             </Group>
