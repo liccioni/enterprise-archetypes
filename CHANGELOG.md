@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/liccioni/enterprise-archetypes/compare/v0.12.1...v0.12.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* serve the waiting list when someone looks, not on a timer ([e317bd2](https://github.com/liccioni/enterprise-archetypes/commit/e317bd25f359738b7f50198e674e8d457c9fa296))
+
 ## [0.12.1](https://github.com/liccioni/enterprise-archetypes/compare/v0.12.0...v0.12.1) (2026-12-28)
 
 
