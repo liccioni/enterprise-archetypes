@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.10.1...v0.11.0) (2026-12-28)
+
+
+### Features
+
+* money tools — exchange rates, orders in another currency, payment methods ([4f87f74](https://github.com/liccioni/enterprise-archetypes/commit/4f87f7484698817fb9da57baec71d09b349f6ac1))
+
+
+### Bug Fixes
+
+* money tools review — rate precision, card number never echoed, rate end dates, fresh payment amount ([7b08bfc](https://github.com/liccioni/enterprise-archetypes/commit/7b08bfc181740799f3fca1b63b9c7f30048d0ccd))
+
 ## [0.10.1](https://github.com/liccioni/enterprise-archetypes/compare/v0.10.0...v0.10.1) (2026-12-28)
 
 
