@@ -6,11 +6,12 @@ import { HistoryCard } from "./HistoryCard";
 
 const order = orderFixture({
   history: [
-    { index: 0, type: "Open", summary: "Opened", identifier: null },
-    { index: 1, type: "Despatch", summary: "Despatched 2 items (D-1)", identifier: "D-1" },
-    { index: 2, type: "Receipt", summary: "Received 2 items (R-1)", identifier: "R-1" },
-    { index: 3, type: "AmendOrderLine", summary: "Line 1 changed to 5 × widget", identifier: null },
-    { index: 4, type: "Cancel", summary: "Cancelled: changed my mind", identifier: null },
+    { index: 0, type: "Open", summary: "Opened", identifier: null, lines: [] },
+    { index: 1, type: "Despatch", summary: "Despatched 2 items (D-1)", identifier: "D-1", lines: ["1"] },
+    { index: 2, type: "Receipt", summary: "Received 2 items (R-1)", identifier: "R-1", lines: ["1"] },
+    { index: 3, type: "AmendOrderLine", summary: "Line 1 changed to 5 × widget", identifier: null, lines: ["1"] },
+    { index: 4, type: "Cancel", summary: "Cancelled: changed my mind", identifier: null, lines: ["1"] },
+    { index: 5, type: "AmendOrderLine", summary: "Line 2 removed", identifier: null, lines: ["2"] },
   ],
 });
 
@@ -29,6 +30,7 @@ describe("HistoryCard", () => {
       "Received 2 items (R-1)",
       "Line 1 changed to 5 × widget",
       "Cancelled: changed my mind",
+      "Line 2 removed",
     ]);
   });
 
@@ -77,5 +79,19 @@ describe("HistoryCard", () => {
     await waitFor(() =>
       expect(posted).toEqual([{ path: "returns", body: { event: 4, items: [{ line: "1" }, { line: "1" }] } }]),
     );
+  });
+
+  it("names the event's own lines, even one removed since", async () => {
+    const { posted } = renderWithOrder(<HistoryCard order={order} />);
+    await userEvent.click(within(row("Line 2 removed")).getByRole("button", { name: "Return items" }));
+    await userEvent.click(screen.getByRole("button", { name: "Record" }));
+    await waitFor(() => expect(posted).toEqual([{ path: "returns", body: { event: 5, items: [{ line: "2" }] } }]));
+  });
+
+  it("closes the form once recorded, so it can't be sent twice", async () => {
+    renderWithOrder(<HistoryCard order={order} />);
+    await userEvent.click(within(row("Despatched 2 items (D-1)")).getByRole("button", { name: "Reject items" }));
+    await userEvent.click(screen.getByRole("button", { name: "Record" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Record" })).not.toBeInTheDocument());
   });
 });

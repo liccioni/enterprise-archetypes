@@ -16,8 +16,16 @@ const rows: OrderSummary[] = [
     purchaser: { id: "p1", name: "Ada Lovelace" },
     total: { amount: "31.725", currency: "GBP" },
     dateCreated: "2026-01-02T03:04:05Z",
+    discountedTotal: { amount: "28.5525", currency: "GBP" },
   },
-  { id: "99999999-1111", status: "INITIALIZING", purchaser: null, total: null, dateCreated: "2026-01-01T03:04:05Z" },
+  {
+    id: "99999999-1111",
+    status: "INITIALIZING",
+    purchaser: null,
+    total: null,
+    dateCreated: "2026-01-01T03:04:05Z",
+    discountedTotal: null,
+  },
 ];
 
 function Where() {
@@ -47,7 +55,8 @@ describe("OrdersPage", () => {
     const first = (await screen.findByText("abcdef12…")).closest("tr")!;
     expect(within(first).getByText("Ada Lovelace")).toBeInTheDocument();
     expect(within(first).getByText("open")).toBeInTheDocument();
-    expect(within(first).getByText("£31.73")).toBeInTheDocument();
+    expect(within(first).getByText("£28.55")).toBeInTheDocument(); // after discounts, as the header says
+    expect(screen.getByRole("columnheader", { name: "Total after discounts" })).toBeInTheDocument();
     expect(within(first).getByText(new Date(rows[0]!.dateCreated).toLocaleString())).toBeInTheDocument();
     const second = screen.getByText("99999999…").closest("tr")!;
     expect(within(second).getByText("initializing")).toBeInTheDocument();

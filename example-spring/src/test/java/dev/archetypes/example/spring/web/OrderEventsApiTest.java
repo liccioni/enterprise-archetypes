@@ -329,4 +329,14 @@ class OrderEventsApiTest extends OrderApiFixtures {
                 {"type": "AMEND_LINE", "target": "9", "newLine": {"productType": "%s", "quantity": 1,
                  "taxes": [{"type": "VAT", "rate": "0"}]}}""".formatted(gizmo)), 404);
     }
+
+    @Test
+    void theOrderListShowsTotalsAsTheOrderDoes() throws Exception {
+        JsonNode order = opened(salesOrder());
+        ok(order, """
+                {"type": "DISCOUNT", "discounts": [{"kind": "PERCENTAGE", "percentage": "10", "reason": "loyal"}]}""");
+        JsonNode row = status(mvc.get().uri("/api/orders").param("partyId", bob).exchange(), 200).get(0);
+        assertThat(row.get("total").get("amount").stringValue()).isEqualTo("30");
+        assertThat(row.get("discountedTotal").get("amount").stringValue()).isEqualTo("27");
+    }
 }

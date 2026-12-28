@@ -20,6 +20,19 @@ const ROLES = [
 
 type Labelled = { label: string; event: NewOrderEvent };
 
+/** Roles every order must have (§9.12). */
+const MANDATORY = new Set(["VENDOR", "PAYMENT_RECEIVER", "ORDER_INITIATOR", "PURCHASER"]);
+
+/**
+ * Whether the library would let the role's party go: an optional role the order has, or a line's receiver. The order
+ * receiver stays, since lines rarely have receivers of their own and the library refuses an order nobody receives.
+ */
+function removable(order: OrderView, role: string | null, line: string | null): boolean {
+  if (!role || MANDATORY.has(role) || role === "ORDER_RECEIVER") return false;
+  if (role === "ORDER_LINE_RECEIVER") return line !== null;
+  return role in order.parties;
+}
+
 /**
  * Amends who plays a role in an open order (§9.15): a party for the role, or none. A line receiver is set on one
  * line. The library keeps the order's rules, e.g. one party can't both buy and sell.
@@ -87,7 +100,7 @@ export function PartyEditor({ order }: { order: OrderView }) {
         <Button
           variant="subtle"
           color="red"
-          disabled={!role || (forLine && !line) || change.isPending}
+          disabled={!removable(order, role, line) || change.isPending}
           onClick={() => change.mutate({ label: `${words(role!)} removed`, event: event(false) })}
         >
           Remove party

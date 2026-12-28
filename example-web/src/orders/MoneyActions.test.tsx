@@ -8,7 +8,7 @@ describe("MoneyActions", () => {
   it("gives a percentage discount", async () => {
     const { posted } = renderWithOrder(<MoneyActions order={orderFixture()} />);
     await userEvent.type(screen.getByLabelText("Discount"), "10");
-    await userEvent.type(screen.getByLabelText("Discount reason"), "loyal customer");
+    await userEvent.type(screen.getByLabelText(/Discount reason/), "loyal customer");
     await userEvent.click(screen.getByRole("button", { name: "Give discount" }));
     await waitFor(() =>
       expect(posted).toEqual([
@@ -24,11 +24,12 @@ describe("MoneyActions", () => {
     const { posted } = renderWithOrder(<MoneyActions order={orderFixture()} />);
     await userEvent.click(screen.getByRole("radio", { name: "Amount" }));
     await userEvent.type(screen.getByLabelText("Discount"), "5");
+    await userEvent.type(screen.getByLabelText(/Discount reason/), "damaged box");
     await userEvent.click(screen.getByRole("button", { name: "Give discount" }));
     await waitFor(() =>
       expect(posted[0].body).toEqual({
         type: "DISCOUNT",
-        discounts: [{ kind: "MONETARY", amount: "5", currency: "GBP" }],
+        discounts: [{ kind: "MONETARY", amount: "5", currency: "GBP", reason: "damaged box" }],
       }),
     );
   });
@@ -68,7 +69,9 @@ describe("MoneyActions", () => {
   });
 
   it("pays and accepts refunds on a purchase order", async () => {
-    const { posted } = renderWithOrder(<MoneyActions order={orderFixture({ kind: "PURCHASE" })} />);
+    const { posted } = renderWithOrder(
+      <MoneyActions order={orderFixture({ kind: "PURCHASE", amountPaid: gbp("30") })} />,
+    );
     expect(screen.queryByRole("button", { name: "Refund" })).not.toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Payment amount"), "30");
     await userEvent.click(screen.getByRole("button", { name: "Pay" }));
@@ -83,7 +86,7 @@ describe("MoneyActions", () => {
   });
 
   it("offers only refunds once the order is cancelled", () => {
-    renderWithOrder(<MoneyActions order={orderFixture({ status: "CANCELLED" })} />);
+    renderWithOrder(<MoneyActions order={orderFixture({ status: "CANCELLED", amountPaid: gbp("10") })} />);
     expect(screen.getByRole("button", { name: "Refund" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Give discount" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Invoice" })).not.toBeInTheDocument();
@@ -92,5 +95,16 @@ describe("MoneyActions", () => {
   it("shows nothing for an order that takes no money events", () => {
     renderWithOrder(<MoneyActions order={orderFixture({ status: "CLOSED" })} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("needs a reason for a discount", async () => {
+    renderWithOrder(<MoneyActions order={orderFixture()} />);
+    await userEvent.type(screen.getByLabelText("Discount"), "10");
+    expect(screen.getByRole("button", { name: "Give discount" })).toBeDisabled();
+  });
+
+  it("offers a refund only once something is paid", () => {
+    renderWithOrder(<MoneyActions order={orderFixture()} />);
+    expect(screen.queryByRole("button", { name: "Refund" })).not.toBeInTheDocument();
   });
 });

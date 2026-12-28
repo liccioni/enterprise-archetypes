@@ -48,4 +48,25 @@ describe("PartyEditor", () => {
     renderWithOrder(<PartyEditor order={orderFixture({ status: "CLOSED" })} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+
+  it("offers Remove only for an optional role the order has", async () => {
+    renderWithOrder(
+      <PartyEditor
+        order={orderFixture({ parties: { ...orderFixture().parties, SALES_AGENT: { id: "p2", name: "Carol" } } })}
+      />,
+    );
+    const remove = screen.getByRole("button", { name: "Remove party" });
+    await choose("Role", "purchaser");
+    expect(remove).toBeDisabled(); // mandatory (§9.12)
+    await choose("Role", "order receiver");
+    expect(remove).toBeDisabled(); // the lines would have no receiver
+    await choose("Role", "sales agent");
+    expect(remove).toBeEnabled();
+  });
+
+  it("can't remove a role the order doesn't have", async () => {
+    renderWithOrder(<PartyEditor order={orderFixture()} />);
+    await choose("Role", "sales agent");
+    expect(screen.getByRole("button", { name: "Remove party" })).toBeDisabled();
+  });
 });
