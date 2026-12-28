@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/liccioni/enterprise-archetypes/compare/v0.10.0...v0.10.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* order page offers only what the library allows ([62d2f2b](https://github.com/liccioni/enterprise-archetypes/commit/62d2f2b16cc26451d7222277f0ff311847d717b7))
+
 ## [0.10.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.9.0...v0.10.0) (2026-12-28)
 
 
