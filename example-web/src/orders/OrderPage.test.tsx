@@ -32,12 +32,13 @@ const open: OrderView = {
   total: gbp("31.725"),
   amountPaid: gbp("0"),
   balance: gbp("31.725"),
+  stock: [],
 };
 
-function renderPage(onEvent?: (body: unknown) => Response | undefined) {
+function renderPage(onEvent?: (body: unknown) => Response | undefined, shown: OrderView = open) {
   const posted: unknown[] = [];
   server.use(
-    http.get("/api/orders/:id", () => HttpResponse.json(open)),
+    http.get("/api/orders/:id", () => HttpResponse.json(shown)),
     http.post("/api/orders/:id/events", async ({ request }) => {
       const body = await request.json();
       posted.push(body);
@@ -90,5 +91,21 @@ describe("OrderPage", () => {
     expect(await screen.findByText("The order cannot be cancelled now")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel the order" })).toBeInTheDocument();
     expect(screen.getByText("widget")).toBeInTheDocument();
+  });
+
+  it("shows the order's stock and holds despatch while it waits", async () => {
+    renderPage(undefined, {
+      ...open,
+      stock: [{ product: "widget", state: "WAITING", serials: [], waitingPosition: 1 }],
+    });
+    expect(await screen.findByText("On the waiting list (1st)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Despatch 12 outstanding" })).toBeDisabled();
+    expect(screen.getByText("Waiting for stock")).toBeInTheDocument();
+  });
+
+  it("receives an open purchase order", async () => {
+    const posted = renderPage(() => HttpResponse.json({ ...open, kind: "PURCHASE" }), { ...open, kind: "PURCHASE" });
+    await userEvent.click(await screen.findByRole("button", { name: "Receive" }));
+    await waitFor(() => expect(posted).toEqual([{ type: "RECEIPT" }]));
   });
 });

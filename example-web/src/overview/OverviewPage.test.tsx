@@ -25,12 +25,23 @@ function given({
   cases = [kase(1), kase(2, false)],
   ruleSets = HttpResponse.json([{ id: "1" }, { id: "2" }]),
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-}: { orders?: Response; cases?: CaseSummary[]; ruleSets?: Response; client?: QueryClient } = {}) {
+  needsRestock = [false],
+}: {
+  orders?: Response;
+  cases?: CaseSummary[];
+  ruleSets?: Response;
+  client?: QueryClient;
+  needsRestock?: boolean[];
+} = {}) {
   server.use(
     http.get("/api/parties", () => HttpResponse.json([{ id: "a" }, { id: "b" }, { id: "c" }])),
     http.get("/api/orders", () => orders),
     http.get("/api/cases", () => HttpResponse.json(cases)),
     http.get("/api/rule-sets", () => ruleSets),
+    http.get("/api/products", () => HttpResponse.json(needsRestock.map((_, n) => ({ id: `P${n}`, name: `P${n}` })))),
+    http.get("/api/products/:id/stock", ({ params }) =>
+      HttpResponse.json({ tracked: true, needsRestock: needsRestock[Number(String(params.id).slice(1))] }),
+    ),
   );
   render(
     <MantineProvider>
@@ -82,4 +93,19 @@ describe("OverviewPage", () => {
     given({ ruleSets: HttpResponse.json({ title: "boom" }, { status: 500 }), client });
     expect(await within(tile("Rule sets")).findByText("–")).toBeInTheDocument();
   });
+
+  it("counts the products that need restocking", async () => {
+    given({ needsRestock: [true, false, true] });
+    expect(await within(await waitForTile("Needs restock")).findByText("2")).toBeInTheDocument();
+  });
+
+  it("has no restock tile while nothing needs restocking", async () => {
+    given({ needsRestock: [false] });
+    expect(await within(tile("Rule sets")).findByText("2")).toBeInTheDocument();
+    expect(document.querySelector('[data-tile="Needs restock"]')).toBeNull();
+  });
 });
+
+async function waitForTile(label: string) {
+  return screen.findByText(label).then((text) => text.closest<HTMLElement>("[data-tile]")!);
+}

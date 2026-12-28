@@ -437,6 +437,34 @@ The first CRM showcase: customer service cases (§6.6–6.7) through the Spring 
       action's status, and the library stays as it is, so actions stay pending and only gain outcomes
 - Split out: customer profiles are GitHub issue #60
 
+## Phase 16: Goods inventory (2026-12-28)
+
+Stock tied to orders (§8.2–8.9) through the Spring app and the back office. Design:
+`docs/superpowers/specs/2026-12-28-goods-inventory-design.md`; plan:
+`docs/superpowers/plans/2026-12-28-phase-16-goods-inventory.md`; GitHub milestone "Phase 16: Goods inventory". The
+service half is Phase 16b (#72).
+
+- [x] API (app-level; nothing in `archetypes/` changed): `PUT /api/products/{id}/inventory` starts tracking a
+      product with rules as text (availability, cancellation, restock and its facts); `GET /api/products/{id}/stock`
+      and `POST /api/products/{id}/stock` (`{count}`, 1–1000, serials `<product>-0001` onwards, continuing the
+      sequence). An order's view gains `stock`, and a new `RECEIPT` event receives a purchase order in full
+- [x] Orders and stock: opening a sales order reserves each tracked product (summed over its lines) or puts it on the
+      waiting list; despatching delivers the reservation whole (a partial despatch of a tracked line, or one still
+      waiting, is a 409); cancelling releases it if the cancellation rule allows (fact `paid`); closing while stock
+      is held is a 409; receiving a purchase order adds its items and serves the waiting list. The order event and
+      the stock change share one transaction. Orders opened before their product was tracked leave the stock alone
+- [x] Restock: the caller fact `cover` (available + on order) against the rule `cover < reorderLevel`
+- [x] Two wirings, chosen at startup with `archetypes.inventory.wiring`: `direct` (the default; the order
+      controller calls the stock) or `events` (it publishes an application event a synchronous listener applies).
+      An unknown value stops the app starting. `/api/about` and the page footer show it
+- [x] Back office: a Stock card on a product (counts, restock warning, Add stock, waiting list, serials), a Stock
+      panel on an order, Receive on an open purchase order, Despatch held with "Waiting for stock", and an Overview
+      "Needs restock" tile when any product needs it
+- [x] Demo data (`InventoryRunner`): Widgets tracked with 20 in stock (`WIDGET-1-0001..0020`), cancellation
+      `NOT paid`, reorder level 25, and an open purchase order from Northern Widget Works for 10
+- [x] Checked by `StockApiTest`, `OrderStockApiTest` (run in both wirings), `SerialNumbersTest`, the runner and
+      about tests, the web tests and the e2e journey `journey/stock.feature`
+
 ## The container image (2026-12-22)
 
 Jib 3.5.6 builds the Spring app's image without a Dockerfile, on `eclipse-temurin:25-jre` for linux/amd64 and

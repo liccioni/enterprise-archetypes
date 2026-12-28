@@ -1,0 +1,254 @@
+package dev.archetypes.example.spring.inventory;
+
+import dev.archetypes.common.RuleViolationException;
+import dev.archetypes.inventory.Inventory;
+import dev.archetypes.inventory.Reservation;
+import dev.archetypes.inventory.ReservationIdentifier;
+import dev.archetypes.inventory.ReservationRequest;
+import dev.archetypes.order.CancelEvent;
+import dev.archetypes.order.CloseEvent;
+import dev.archetypes.order.DespatchEvent;
+import dev.archetypes.order.DeliveryReceiver;
+import dev.archetypes.order.DespatchLine;
+import dev.archetypes.order.OpenEvent;
+import dev.archetypes.order.Order;
+import dev.archetypes.order.OrderEvent;
+import dev.archetypes.order.OrderKind;
+import dev.archetypes.order.OrderLine;
+import dev.archetypes.order.PartySummaryRoleInOrder;
+import dev.archetypes.order.ReceiptEvent;
+import dev.archetypes.order.ReceiptLine;
+import dev.archetypes.partyrelationship.PartySummary;
+import dev.archetypes.product.ProductCatalog;
+import dev.archetypes.product.ProductIdentifier;
+import dev.archetypes.product.ProductInstance;
+import dev.archetypes.product.ProductType;
+import dev.archetypes.product.SerialNumber;
+import dev.archetypes.rule.RuleContext;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Applies orders to stock (Phase 16, §8.5, §8.9): opening a sales order reserves its stock-tracked products (or puts
+ * it on the waiting list), despatching delivers the reservation, cancelling releases it, closing is refused while it
+ * holds stock, and receiving a purchase order adds its items to stock. A product is stock-tracked when it has an
+ * inventory entry; other products are left alone.
+ *
+ * <p>Called after the order manager has processed an event, in the same transaction, so a refusal here rolls the
+ * order event back. Whether it is called directly or from an application event is the startup choice
+ * {@code archetypes.inventory.wiring}.
+ */
+@Component
+@Transactional
+public class OrderStock {
+
+    /** The fact the cancellation policy may weigh: whether the order has been paid for. */
+    public static final String PAID = "paid";
+
+    /** What became of one stock-tracked product on a sales order. */
+    public record ProductStock(ProductIdentifier product, State state, List<SerialNumber> serials, Integer waitingPosition) {}
+
+    public enum State {
+        RESERVED,
+        WAITING,
+        FULFILLED,
+        CANCELLED
+    }
+
+    private final Inventory inventory;
+    private final ProductCatalog catalog;
+    private final UsedReservationIdentifierRepository usedIdentifiers;
+    private final SerialNumberHighWaterRepository highWater;
+
+    OrderStock(Inventory inventory, ProductCatalog catalog, UsedReservationIdentifierRepository usedIdentifiers,
+            SerialNumberHighWaterRepository highWater) {
+        this.inventory = inventory;
+        this.catalog = catalog;
+        this.usedIdentifiers = usedIdentifiers;
+        this.highWater = highWater;
+    }
+
+    /** Registers a new purchase order with a stock-tracked line, so it counts as on order once it is open. */
+    public void orderAdded(Order order) {
+        if (order.kind() == OrderKind.PURCHASE && !trackedQuantities(order).isEmpty()) {
+            inventory.addPurchaseOrder(order);
+        }
+    }
+
+    /**
+     * Applies {@code event}, which turned {@code before} into {@code after}, to stock.
+     *
+     * @throws RuleViolationException if stock refuses it; the caller's transaction then rolls back
+     */
+    public void eventProcessed(Order before, Order after, OrderEvent event, Instant at) {
+        if (after.kind() == OrderKind.PURCHASE) {
+            if (event instanceof ReceiptEvent receipt) {
+                receive(after, receipt, at);
+            }
+            return;
+        }
+        Map<ProductIdentifier, Integer> tracked = trackedQuantities(after);
+        if (tracked.isEmpty()) {
+            return;
+        }
+        switch (event) {
+            case OpenEvent ignored -> tracked.forEach((product, number) -> reserve(after, product, number, at));
+            case DespatchEvent despatch -> despatch(after, despatch, tracked);
+            case CancelEvent ignored -> cancel(after, tracked, at);
+            case CloseEvent ignored -> refuseWhileHeld(after, tracked);
+            default -> {}
+        }
+    }
+
+    /** What became of each stock-tracked product on {@code order}; empty for purchase orders and before opening. */
+    @Transactional(readOnly = true)
+    public List<ProductStock> stockOf(Order order) {
+        if (order.kind() != OrderKind.SALES) {
+            return List.of();
+        }
+        List<ProductStock> stock = new ArrayList<>();
+        trackedQuantities(order).keySet().forEach(product -> state(order, product).ifPresent(stock::add));
+        return stock;
+    }
+
+    private Optional<ProductStock> state(Order order, ProductIdentifier product) {
+        ReservationIdentifier id = reservationId(order, product);
+        if (!everRequested(id)) {
+            return Optional.empty();
+        }
+        Optional<Reservation> reservation = inventory.findReservation(id);
+        if (reservation.isPresent()) {
+            return Optional.of(new ProductStock(product, State.RESERVED, reservation.get().instances(), null));
+        }
+        int position = waitingPosition(id);
+        if (position > 0) {
+            return Optional.of(new ProductStock(product, State.WAITING, List.of(), position));
+        }
+        boolean despatched = order.lines().stream()
+                .anyMatch(line -> line.productType().equals(product) && order.numberDespatched(line.id()) > 0);
+        return Optional.of(new ProductStock(product, despatched ? State.FULFILLED : State.CANCELLED, List.of(), null));
+    }
+
+    private void reserve(Order order, ProductIdentifier product, int number, Instant at) {
+        // An open order always has a purchaser (§9.12); the receiver is the order's, else the purchaser.
+        PartySummary requester = order.parties().get(PartySummaryRoleInOrder.PURCHASER);
+        PartySummary receiver = Optional.ofNullable(order.orderReceiver()).map(DeliveryReceiver::summary)
+                .orElse(requester);
+        inventory.makeReservation(new ReservationRequest(reservationId(order, product), product, at, number, requester,
+                List.of(receiver), null), at);
+    }
+
+    private void despatch(Order order, DespatchEvent despatch, Map<ProductIdentifier, Integer> tracked) {
+        Set<ProductIdentifier> touched = new LinkedHashSet<>();
+        for (DespatchLine sent : despatch.lines()) {
+            ProductIdentifier product = order.line(sent.line()).orElseThrow().productType();
+            if (tracked.containsKey(product)) {
+                touched.add(product);
+            }
+        }
+        for (ProductIdentifier product : touched) {
+            ReservationIdentifier id = reservationId(order, product);
+            if (!everRequested(id)) {
+                continue;
+            }
+            if (waitingPosition(id) > 0) {
+                throw new RuleViolationException("§8.9", "order " + order.id().identifier() + " is waiting for stock of "
+                        + product.identifier());
+            }
+            for (OrderLine line : order.lines()) {
+                if (line.productType().equals(product) && order.numberOutstanding(line.id()) > 0) {
+                    throw new RuleViolationException("§8.9", "every line of " + product.identifier()
+                            + " must be despatched in full at once: its reservation is delivered whole");
+                }
+            }
+            inventory.fulfilReservation(id);
+        }
+    }
+
+    private void cancel(Order order, Map<ProductIdentifier, Integer> tracked, Instant at) {
+        RuleContext facts = RuleContext.named("cancelling order " + order.id().identifier())
+                .withProposition(PAID, order.amountPaid().amount().signum() > 0);
+        for (ProductIdentifier product : tracked.keySet()) {
+            ReservationIdentifier id = reservationId(order, product);
+            if (holds(id) && !inventory.cancelReservation(id, facts, at)) {
+                throw new RuleViolationException("§8.9", "the cancellation policy of " + product.identifier()
+                        + " doesn't allow cancelling order " + order.id().identifier());
+            }
+        }
+    }
+
+    private void refuseWhileHeld(Order order, Map<ProductIdentifier, Integer> tracked) {
+        for (ProductIdentifier product : tracked.keySet()) {
+            if (holds(reservationId(order, product))) {
+                throw new RuleViolationException("§8.9", "order " + order.id().identifier() + " still holds stock of "
+                        + product.identifier() + ": despatch or cancel it first");
+            }
+        }
+    }
+
+    private void receive(Order order, ReceiptEvent receipt, Instant at) {
+        for (ReceiptLine received : receipt.lines()) {
+            OrderLine line = order.line(received.line()).orElseThrow();
+            if (inventory.findInventoryEntry(line.productType()).isPresent()) {
+                addInstances(line.productType(), received.numberAccepted(), at);
+            }
+        }
+    }
+
+    /** Adds {@code count} new instances of {@code product}, numbered after its highest serial number, at {@code at}. */
+    public void addInstances(ProductIdentifier product, int count, Instant at) {
+        ProductType type = catalog.findProductTypeByProductIdentifier(product).orElseThrow();
+        List<SerialNumber> existing = inventory.productInstances(product).stream()
+                .map(ProductInstance::serialNumber).toList();
+        int highestGiven = highWater.findById(product.identifier()).map(mark -> mark.highest).orElse(0);
+        List<SerialNumber> serials = SerialNumbers.next(product.identifier(), existing, highestGiven, count);
+        serials.forEach(serial -> inventory.addProductInstance(new ProductInstance(serial, type, null, null, null), at));
+        highWater.save(new SerialNumberHighWaterEntity(product.identifier(),
+                SerialNumbers.numberOf(product.identifier(), serials.getLast())));
+    }
+
+    /** Whether the order ever asked for this stock: an order opened before its product was tracked never did. */
+    private boolean everRequested(ReservationIdentifier id) {
+        return usedIdentifiers.existsById(id.identifier());
+    }
+
+    private boolean holds(ReservationIdentifier id) {
+        return inventory.findReservation(id).isPresent() || waitingPosition(id) > 0;
+    }
+
+    /** 1-based position among the requests waiting for the same product; 0 if not waiting. */
+    private int waitingPosition(ReservationIdentifier id) {
+        List<ReservationRequest> waiting = inventory.waitingList();
+        Optional<ReservationRequest> request = waiting.stream().filter(r -> r.id().equals(id)).findFirst();
+        if (request.isEmpty()) {
+            return 0;
+        }
+        ProductIdentifier product = request.get().product();
+        List<ReservationRequest> forProduct = waiting.stream().filter(r -> r.product().equals(product)).toList();
+        return forProduct.indexOf(request.get()) + 1;
+    }
+
+    /** Quantities of each stock-tracked product on {@code order}, summed over its lines, in line order. */
+    private Map<ProductIdentifier, Integer> trackedQuantities(Order order) {
+        Map<ProductIdentifier, Integer> tracked = new LinkedHashMap<>();
+        for (OrderLine line : order.lines()) {
+            if (inventory.findInventoryEntry(line.productType()).isPresent()) {
+                tracked.merge(line.productType(), line.numberOrdered(), Integer::sum);
+            }
+        }
+        return tracked;
+    }
+
+    static ReservationIdentifier reservationId(Order order, ProductIdentifier product) {
+        return new ReservationIdentifier(
+                (order.id().identifier() + "-" + product.identifier()).replaceAll("[^A-Za-z0-9-]", "-"));
+    }
+}

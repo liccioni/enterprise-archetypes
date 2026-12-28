@@ -100,7 +100,7 @@ class OrderControllerTest {
                             "numberOutstanding": 12, "unitPrice": {"amount": "2.25", "currency": "GBP"}}],
                  "total": {"amount": "31.725", "currency": "GBP"},
                  "amountPaid": {"amount": "31.73", "currency": "GBP"},
-                 "balance": {"amount": "-0.005", "currency": "GBP"}}
+                 "balance": {"amount": "-0.005", "currency": "GBP"}, "stock": []}
                 """.formatted(acme.identifier(), bob.identifier(), order.id().identifier()));
         assertThat(result.getResponse().getContentAsString())
                 .doesNotContain("4111", "cardNumber", "B JONES", "Mill Road", "0161", "acme.example");

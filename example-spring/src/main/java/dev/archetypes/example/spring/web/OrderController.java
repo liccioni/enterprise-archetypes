@@ -1,5 +1,9 @@
 package dev.archetypes.example.spring.web;
 
+import dev.archetypes.example.spring.inventory.OrderStock;
+import dev.archetypes.example.spring.inventory.OrderStockTrigger;
+import dev.archetypes.order.OrderEvent;
+import org.springframework.transaction.annotation.Transactional;
 import dev.archetypes.example.spring.money.CurrencyRegistry;
 import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.order.Order;
@@ -37,11 +41,17 @@ class OrderController {
     private final ProductCatalog catalog;
     private final CurrencyRegistry currencies;
 
-    OrderController(OrderManager orders, PartyManager parties, ProductCatalog catalog, CurrencyRegistry currencies) {
+    private final OrderStock stock;
+    private final OrderStockTrigger trigger;
+
+    OrderController(OrderManager orders, PartyManager parties, ProductCatalog catalog, CurrencyRegistry currencies,
+            OrderStock stock, OrderStockTrigger trigger) {
         this.orders = orders;
         this.parties = parties;
         this.catalog = catalog;
         this.currencies = currencies;
+        this.stock = stock;
+        this.trigger = trigger;
     }
 
     /** Orders newest first, or only those in which {@code partyId} plays a role among the order's parties. */
@@ -58,26 +68,36 @@ class OrderController {
     }
 
     @PostMapping
+    @Transactional
     ResponseEntity<OrderView> add(@RequestBody NewOrder request) {
         Order order = request.toOrder(parties, catalog, Instant.now());
         orders.addOrder(order);
+        trigger.orderAdded(order);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
                 .buildAndExpand(order.id().identifier()).toUri();
-        return ResponseEntity.created(location).body(OrderView.of(order));
+        return ResponseEntity.created(location).body(OrderView.of(order, stock.stockOf(order)));
     }
 
+    /**
+     * Processes the event and applies it to stock in one transaction: if stock refuses it (a 409), the order is left as
+     * it was (Phase 16).
+     */
     @PostMapping("/{id}/events")
+    @Transactional
     OrderView process(@PathVariable String id, @RequestBody NewOrderEvent request) {
         OrderIdentifier orderId = new OrderIdentifier(id);
-        if (orders.findOrder(orderId).isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no order " + id);
-        }
-        return OrderView.of(orders.process(orderId, request.toEvent(currencies, Instant.now())));
+        Order before = orders.findOrder(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "no order " + id));
+        Instant now = Instant.now();
+        OrderEvent event = request.toEvent(currencies, now, before);
+        Order after = orders.process(orderId, event);
+        trigger.eventProcessed(before, after, event, now);
+        return OrderView.of(after, stock.stockOf(after));
     }
 
     @GetMapping("/{id}")
     OrderView find(@PathVariable String id) {
-        return orders.findOrder(new OrderIdentifier(id)).map(OrderView::of)
+        return orders.findOrder(new OrderIdentifier(id)).map(order -> OrderView.of(order, stock.stockOf(order)))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "no order " + id));
     }
 }

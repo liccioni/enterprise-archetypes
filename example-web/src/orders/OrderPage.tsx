@@ -1,4 +1,4 @@
-import { Anchor, Badge, Button, Card, Code, Group, Skeleton, Table, Text, Title } from "@mantine/core";
+import { Anchor, Badge, Button, Card, Code, Group, Skeleton, Stack, Table, Text, Title } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
@@ -8,6 +8,7 @@ import { ProblemAlert } from "../components/ProblemAlert";
 import { when, words } from "../lib/format";
 import { balanceDue, formatMinor, formatMoney } from "../lib/money";
 import { actionsFor, type OrderAction } from "./lifecycle";
+import { OrderStockPanel } from "./OrderStockPanel";
 import { PageHeader } from "../layout/PageHeader";
 
 /** One order: its parties and lines, the totals, and the events it can take now. */
@@ -132,6 +133,7 @@ export function OrderPage() {
           total <Code>{o.total?.amount ?? "—"}</Code>, balance <Code>{o.balance?.amount ?? "—"}</Code>.
         </Text>
       </Card>
+      <OrderStockPanel stock={o.stock} />
       <Card withBorder>
         <Title order={3} mb="sm">
           Next steps
@@ -139,17 +141,23 @@ export function OrderPage() {
         {actions.length === 0 ? (
           <Text c="dimmed">This order is {words(o.status)}; it takes no more events.</Text>
         ) : (
-          <Group>
+          <Group align="start">
             {actions.map((action) => (
-              <Button
-                key={action.label}
-                variant={action.primary ? "filled" : "default"}
-                loading={act.isPending && act.variables === action}
-                disabled={act.isPending}
-                onClick={() => act.mutate(action)}
-              >
-                {action.label}
-              </Button>
+              <Stack key={action.label} gap={4} align="center">
+                <Button
+                  variant={action.primary ? "filled" : "default"}
+                  loading={act.isPending && act.variables === action}
+                  disabled={act.isPending || action.disabledReason !== undefined}
+                  onClick={() => act.mutate(action)}
+                >
+                  {action.label}
+                </Button>
+                {action.disabledReason && (
+                  <Text size="xs" c="dimmed">
+                    {action.disabledReason}
+                  </Text>
+                )}
+              </Stack>
             ))}
           </Group>
         )}

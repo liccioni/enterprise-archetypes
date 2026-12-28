@@ -34,6 +34,7 @@ function order(over: Partial<OrderView> = {}): OrderView {
     total: gbp("31.725"),
     amountPaid: gbp("0"),
     balance: gbp("31.725"),
+    stock: [],
     ...over,
   };
 }
@@ -83,5 +84,20 @@ describe("actionsFor", () => {
   it("offers nothing to an order that has ended", () => {
     expect(actionsFor(order({ status: "CLOSED" }))).toEqual([]);
     expect(actionsFor(order({ status: "CANCELLED" }))).toEqual([]);
+  });
+
+  it("disables despatch while a product waits for stock", () => {
+    const waiting = order({
+      stock: [{ product: "widget", state: "WAITING", serials: [], waitingPosition: 2 }],
+    });
+    const despatch = actionsFor(waiting).find((a) => a.event.type === "DESPATCH");
+    expect(despatch?.disabledReason).toBe("Waiting for stock");
+  });
+
+  it("offers Receive, not Despatch, on an open purchase order", () => {
+    const actions = actionsFor(order({ kind: "PURCHASE" }));
+    expect(actions.map((a) => a.label)).toContain("Receive");
+    expect(actions.find((a) => a.label === "Receive")?.event).toEqual({ type: "RECEIPT" });
+    expect(actions.some((a) => a.event.type === "DESPATCH")).toBe(false);
   });
 });
