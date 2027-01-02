@@ -24,7 +24,13 @@ public class SharedPersistenceAutoConfiguration {
 
     /** The schema is migrated before Hibernate starts. */
     @Bean
-    static EntityManagerFactoryDependsOnPostProcessor entityManagerFactoryDependsOnModuleMigrator() {
-        return new EntityManagerFactoryDependsOnPostProcessor("moduleMigrator");
+    static MigratorBeforeEntityManagerFactory entityManagerFactoryDependsOnModuleMigrator() {
+        return new MigratorBeforeEntityManagerFactory();
+    }
+
+    static class MigratorBeforeEntityManagerFactory extends EntityManagerFactoryDependsOnPostProcessor {
+        MigratorBeforeEntityManagerFactory() {
+            super(ModuleMigrator.class);
+        }
     }
 }

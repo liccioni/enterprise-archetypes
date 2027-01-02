@@ -9,12 +9,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.ApplicationContext;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:migrations;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:migrations-${random.uuid};DB_CLOSE_DELAY=-1")
 class ModuleMigrationsTest {
 
     @SpringBootApplication
@@ -34,7 +34,7 @@ class ModuleMigrationsTest {
     JdbcTemplate jdbc;
 
     @Autowired
-    ApplicationContext context;
+    ConfigurableApplicationContext context;
 
     @Autowired
     Environment environment;
@@ -62,7 +62,44 @@ class ModuleMigrationsTest {
 
     @Test
     void sharedHistoryRunsFirst() {
-        assertThat(migrator.applied()).containsExactly("shared", "first", "second");
+        assertThat(migrator.orderOfRun()).containsExactly("shared", "first", "second");
+    }
+
+    @Test
+    void laterHistoriesAreBaselinedAtZeroAndTheFirstIsNot() {
+        for (String table : new String[] {"first_history", "second_history"}) {
+            assertThat(jdbc.queryForObject(
+                            "select count(*) from \"" + table + "\" where \"type\" = 'BASELINE' and \"version\" = '0'",
+                            Integer.class))
+                    .isEqualTo(1);
+        }
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from \"flyway_schema_history\" where \"type\" = 'BASELINE'", Integer.class))
+                .isZero();
+    }
+
+    @Test
+    void anEmptySharedLocationGetsAHistoryTableWithNoMigrations() {
+        assertThat(jdbc.queryForList("select \"type\" from \"flyway_schema_history\"", String.class))
+                .containsExactly("TABLE"); // Flyway's own marker row, no migration
+    }
+
+    @Test
+    void theEntityManagerFactoryWaitsForTheMigrator() {
+        assertThat(context.getBeanFactory().getBeanDefinition("entityManagerFactory").getDependsOn())
+                .contains("moduleMigrator");
+    }
+
+    @Test
+    void cleanAndMigrateAllRebuildsEveryHistory() {
+        jdbc.update("insert into first_table (id) values (1)");
+
+        migrator.cleanAndMigrateAll();
+
+        assertThat(jdbc.queryForObject("select count(*) from first_table", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from second_table", Integer.class)).isZero();
+        migrationsRunInOrder();
+        laterHistoriesAreBaselinedAtZeroAndTheFirstIsNot();
     }
 
     @Test
