@@ -40,6 +40,11 @@ dependencies {
     testFixturesImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
 }
 
+// The Boot plugin adds this in the apps; without it Spring MVC can't name @PathVariable and @RequestParam arguments.
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("-parameters")
+}
+
 tasks.test {
     useJUnitPlatform()
 }

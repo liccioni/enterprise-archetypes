@@ -1,6 +1,9 @@
 package dev.archetypes.example.spring.web;
 
 import dev.archetypes.common.RuleViolationException;
+import dev.archetypes.example.persistence.web.Facts;
+import dev.archetypes.example.persistence.web.NewRuleText;
+import dev.archetypes.example.persistence.web.Requests;
 import dev.archetypes.example.spring.inventory.CapacityManagers;
 import dev.archetypes.example.spring.inventory.OrderStock;
 import dev.archetypes.inventory.Inventory;

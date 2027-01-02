@@ -1,5 +1,6 @@
 package dev.archetypes.example.spring.web;
 
+import dev.archetypes.example.persistence.web.MoneyView;
 import dev.archetypes.example.spring.inventory.OrderStock;
 import dev.archetypes.money.Currency;
 import dev.archetypes.money.CurrencyConverter;

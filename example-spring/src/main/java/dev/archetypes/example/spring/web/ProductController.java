@@ -2,6 +2,8 @@ package dev.archetypes.example.spring.web;
 
 import dev.archetypes.common.Preconditions;
 import dev.archetypes.example.persistence.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.web.MoneyView;
+import dev.archetypes.example.persistence.web.Requests;
 import dev.archetypes.example.spring.product.JpaProductCatalog;
 import dev.archetypes.example.spring.product.ProductMeasures;
 import dev.archetypes.example.spring.quantity.JpaUnitConverter;

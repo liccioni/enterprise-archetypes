@@ -2,6 +2,8 @@ package dev.archetypes.example.spring.web;
 
 import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.example.persistence.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.web.MoneyView;
+import dev.archetypes.example.persistence.web.Requests;
 import dev.archetypes.example.spring.money.JpaCurrencyConverter;
 import dev.archetypes.example.spring.money.JpaCurrencyConverter.StoredExchangeRate;
 import dev.archetypes.money.Currency;

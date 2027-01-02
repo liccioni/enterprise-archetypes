@@ -2,6 +2,7 @@ package dev.archetypes.example.spring.web;
 
 import dev.archetypes.example.persistence.support.Json;
 import dev.archetypes.example.persistence.rule.RuleSetJson;
+import dev.archetypes.example.persistence.web.MoneyView;
 import dev.archetypes.example.spring.quantity.UnitRegistry;
 import dev.archetypes.product.MeasuredProductType;
 import dev.archetypes.product.Price;

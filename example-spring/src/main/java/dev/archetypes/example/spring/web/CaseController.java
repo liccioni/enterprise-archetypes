@@ -3,6 +3,7 @@ package dev.archetypes.example.spring.web;
 import dev.archetypes.crm.CommunicationIdentifier;
 import dev.archetypes.crm.CustomerServiceCase;
 import dev.archetypes.crm.CustomerServiceCaseIdentifier;
+import dev.archetypes.example.persistence.web.Requests;
 import dev.archetypes.example.spring.crm.JpaCustomerCommunicationManager;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartyManager;

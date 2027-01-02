@@ -15,7 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/** The list endpoints the back office's tables read: parties with their roles, products and orders (Phase 14). */
+/** The list endpoints the back office's tables read: products and orders (Phase 14). */
 @SpringBootTest
 @AutoConfigureMockMvc
 class ListApiTest {
@@ -28,7 +28,6 @@ class ListApiTest {
     private final String bob = "bob-" + suffix;
     private final String widget = "WIDGET-" + suffix;
     private final String acmeName = "Acme Ltd " + suffix;
-    private final String employee = "Employee-" + suffix;
 
     private MvcTestResult post(String path, String json) {
         return mvc.post().uri(path).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
@@ -58,63 +57,6 @@ class ListApiTest {
                 """.formatted(acme, purchaser, widget, quantity));
         assertThat(result).hasStatus(HttpStatus.CREATED);
         return JsonPath.read(result.getResponse().getContentAsString(), "$.id");
-    }
-
-    private void bobIsAnEmployee() {
-        assertThat(post("/api/role-types", """
-                {"name": "%s", "description": "works for an employer", "playedBy": ["PERSON"]}
-                """.formatted(employee))).hasStatus(HttpStatus.CREATED);
-        assertThat(post("/api/parties/" + bob + "/roles", "{\"type\": \"%s\"}".formatted(employee)))
-                .hasStatus(HttpStatus.CREATED);
-    }
-
-    @Test
-    void allPartiesWithTheirRoles() {
-        bobIsAnEmployee();
-
-        MvcTestResult result = mvc.get().uri("/api/parties").exchange();
-
-        assertThat(result).hasStatusOk().bodyJson().satisfies(json -> {
-            List<String> names = JsonPath.read(result.getResponse().getContentAsString(), "$[*].name");
-            assertThat(names).contains(acmeName, "Bob Jones " + suffix)
-                    .isSortedAccordingTo(String.CASE_INSENSITIVE_ORDER);
-            assertThat(json).extractingPath("$[?(@.id == '%s')].roles".formatted(bob))
-                    .isEqualTo(List.of(List.of(employee)));
-        });
-    }
-
-    @Test
-    void aPartyShowsItsAddresses() {
-        assertThat(mvc.get().uri("/api/parties").param("q", acmeName)).hasStatusOk().bodyJson()
-                .satisfies(json -> {
-                    assertThat(json).extractingPath("$[0].addresses[1].kind").isEqualTo("EMAIL");
-                    assertThat(json).extractingPath("$[0].addresses[1].text").isEqualTo("hello@acme.example");
-                });
-    }
-
-    @Test
-    void partiesMatchingText() {
-        assertThat(mvc.get().uri("/api/parties").param("q", acmeName.toUpperCase())).hasStatusOk().bodyJson()
-                .satisfies(json -> {
-                    assertThat(json).extractingPath("$.length()").isEqualTo(1);
-                    assertThat(json).extractingPath("$[0].name").isEqualTo(acmeName);
-                });
-        assertThat(mvc.get().uri("/api/parties").param("q", "ACME LTD " + suffix.substring(0, 4))).hasStatusOk()
-                .bodyJson().extractingPath("$[0].id").isEqualTo(acme);
-    }
-
-    @Test
-    void textWithANameIsABadRequest() {
-        assertThat(mvc.get().uri("/api/parties").param("q", "a").param("name", "Acme Ltd"))
-                .hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
-        assertThat(mvc.get().uri("/api/parties").param("q", "a").param("registeredIdentifier", "1"))
-                .hasStatus(HttpStatus.BAD_REQUEST);
-    }
-
-    @Test
-    void aPartyWithNoRolesHasAnEmptyList() {
-        assertThat(mvc.get().uri("/api/parties").param("q", acmeName)).hasStatusOk()
-                .bodyJson().extractingPath("$[0].roles").isEqualTo(List.of());
     }
 
     @Test

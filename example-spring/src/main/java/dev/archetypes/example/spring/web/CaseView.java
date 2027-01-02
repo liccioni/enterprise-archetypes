@@ -8,6 +8,7 @@ import dev.archetypes.crm.CommunicationThread;
 import dev.archetypes.crm.CustomerServiceCase;
 import dev.archetypes.crm.Outcome;
 import dev.archetypes.crm.Routing;
+import dev.archetypes.example.persistence.web.AddressView;
 import dev.archetypes.party.Party;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartyManager;

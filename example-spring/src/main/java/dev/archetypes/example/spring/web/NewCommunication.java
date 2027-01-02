@@ -5,6 +5,7 @@ import dev.archetypes.crm.Communication;
 import dev.archetypes.crm.CommunicationIdentifier;
 import dev.archetypes.crm.CrmRoleTypes;
 import dev.archetypes.crm.Routing;
+import dev.archetypes.example.persistence.web.Requests;
 import dev.archetypes.party.Party;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRole;
