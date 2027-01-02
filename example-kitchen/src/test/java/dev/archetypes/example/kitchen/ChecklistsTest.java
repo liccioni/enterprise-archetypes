@@ -190,6 +190,27 @@ class ChecklistsTest {
     }
 
     @Test
+    void textLongerThanItsColumnIsABadRequest() {
+        String longName = "x".repeat(201);
+
+        assertThatThrownBy(() -> checklists.create(site.id(), longName, SEVEN, NINE, chef, openingChecks()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("name is longer than 200 characters");
+        assertThatThrownBy(() -> checklists.create(site.id(), "Opening checks", SEVEN, NINE, longName,
+                openingChecks()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("roleType is longer than 200 characters");
+        assertThatThrownBy(() -> checklists.create(site.id(), "Opening checks", SEVEN, NINE, chef,
+                List.of(new NewCheck("x".repeat(501), "Check fridge"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("checks[0].label is longer than 500 characters");
+        assertThatThrownBy(() -> checklists.create(site.id(), "Opening checks", SEVEN, NINE, chef,
+                List.of(new NewCheck("Fridge", longName))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("checks[0].responsibility is longer than 200 characters");
+        checklists.create(site.id(), "x".repeat(200), SEVEN, NINE, chef,
+                List.of(new NewCheck("x".repeat(500), "Check fridge")));
+    }
+
+    @Test
     void anUnknownSiteOrChecklistIsNotFound() {
         assertThatThrownBy(() -> checklists.create("nowhere", "Opening checks", SEVEN, NINE, chef, openingChecks()))
                 .isInstanceOf(NoSuchElementException.class).hasMessage("no site nowhere");

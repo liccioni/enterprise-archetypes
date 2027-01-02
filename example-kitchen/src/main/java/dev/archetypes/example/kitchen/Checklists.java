@@ -29,6 +29,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class Checklists {
 
+    /** The longest checklist name, role type or responsibility name, and check label the tables hold. */
+    static final int NAME_LENGTH = 200;
+    static final int LABEL_LENGTH = 500;
+
     private final KitchenDirectory directory;
     private final PartyRelationshipManager manager;
     private final KitchenClock clock;
@@ -55,13 +59,15 @@ public class Checklists {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("name is required");
         }
+        fits(name, NAME_LENGTH, "name");
         Requests.required(windowStart, "windowStart");
         Requests.required(windowEnd, "windowEnd");
         if (!windowStart.isBefore(windowEnd)) {
             throw new IllegalArgumentException("the window must end after it starts: " + windowStart + " to "
                     + windowEnd);
         }
-        PartyRoleType type = manager.findRoleType(Requests.required(roleType, "roleType"))
+        fits(Requests.required(roleType, "roleType"), NAME_LENGTH, "roleType");
+        PartyRoleType type = manager.findRoleType(roleType)
                 .orElseThrow(() -> new IllegalArgumentException("no role type " + roleType));
         if (newChecks == null || newChecks.isEmpty()) {
             throw new IllegalArgumentException("a checklist needs at least one check");
@@ -75,7 +81,8 @@ public class Checklists {
             checklist = checklists.saveAndFlush(new ChecklistEntity(UUID.randomUUID().toString(), site.id(), name,
                     windowStart, windowEnd, type.name(), clock.today(ZoneId.of(site.timeZone()))));
         } catch (DataIntegrityViolationException e) {
-            throw new KitchenConflictException("the site already has a checklist named " + name);
+            throw UniqueKeys.conflictIf(e, "uq_kitchen_checklist",
+                    () -> new KitchenConflictException("the site already has a checklist named " + name));
         }
         for (int i = 0; i < newChecks.size(); i++) {
             NewCheck check = newChecks.get(i);
@@ -116,12 +123,22 @@ public class Checklists {
                 responsibility -> type.findResponsibility(responsibility).orElseThrow());
     }
 
+    /** {@code value}, if it fits its column; a longer one is the client's mistake, not the database's. */
+    private static String fits(String value, int length, String field) {
+        if (value.length() > length) {
+            throw new IllegalArgumentException(field + " is longer than " + length + " characters");
+        }
+        return value;
+    }
+
     private static void requireCheck(PartyRoleType type, NewCheck check, String field) {
         Requests.required(check, field);
         if (check.label() == null || check.label().isBlank()) {
             throw new IllegalArgumentException(field + ".label is required");
         }
-        String name = Requests.required(check.responsibility(), field + ".responsibility");
+        fits(check.label(), LABEL_LENGTH, field + ".label");
+        String name = fits(Requests.required(check.responsibility(), field + ".responsibility"), NAME_LENGTH,
+                field + ".responsibility");
         Responsibility responsibility = type.findResponsibility(name)
                 .orElseThrow(() -> new IllegalArgumentException(type.name() + " has no responsibility " + name));
         if (!type.isMandatory(name)) {
