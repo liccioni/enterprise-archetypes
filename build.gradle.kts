@@ -12,6 +12,7 @@ val coverageFloors = mapOf(
     "archetypes" to (0.99 to 0.99),
     "example-spring" to (0.99 to 0.98),
     "example-persistence" to (0.99 to 0.98),
+    "example-kitchen" to (0.99 to 0.98),
     "example-terminal" to (0.95 to 0.60),
     // the Cucumber scenarios alone, measured over the library and the app (Phase 9); raised as sub-phases land
     "example-e2e" to (0.46 to 0.29),

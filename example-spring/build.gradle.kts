@@ -27,6 +27,8 @@ dependencies {
     implementation(project(":archetypes"))
     // Parties, roles and saved rule sets: their storage, migrations (db/shared) and the runner for every module's.
     implementation(project(":example-persistence"))
+    // The kitchen (Phase 19b): its storage, migrations (db/kitchen) and API, beside the shop and never depending on it.
+    implementation(project(":example-kitchen"))
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     // Jackson 3 (tools.jackson.*) for the hand-written JSON columns; Boot 4 no longer pulls it in with JPA.
     implementation("org.springframework.boot:spring-boot-starter-jackson")
