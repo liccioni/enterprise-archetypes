@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import dev.archetypes.example.kitchen.store.ChecklistEntity;
+import dev.archetypes.example.kitchen.store.ChecklistRepository;
 import dev.archetypes.example.kitchen.store.SiteEntity;
 import dev.archetypes.example.kitchen.web.ChecklistView;
 import dev.archetypes.example.kitchen.web.NewChecklist.NewCheck;
@@ -47,6 +48,9 @@ class ChecklistsTest {
 
     @Autowired
     KitchenDirectory directory;
+
+    @Autowired
+    ChecklistRepository checklistRows;
 
     @Autowired
     PartyManager parties;
@@ -101,6 +105,26 @@ class ChecklistsTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Clean oven")
                 .hasMessageContaining(chef);
+    }
+
+    @Test
+    void aCheckMustBeAMandatoryResponsibility() {
+        assertThatThrownBy(() -> checklists.create(site.id(), "Opening checks", SEVEN, NINE, chef,
+                List.of(new NewCheck("Junior trained", "Train juniors"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Train juniors is an optional responsibility of " + chef + "; a check must be a mandatory one");
+    }
+
+    @Test
+    void aNameTakenInTheDatabaseIsAConflict() {
+        checklistRows.saveAndFlush(new ChecklistEntity("taken-" + fixtures.suffix, site.id(), "Opening checks", SEVEN,
+                NINE, chef, LocalDate.of(2027, 1, 1)));
+
+        assertThatThrownBy(() -> checklists.create(site.id(), "Opening checks", SEVEN, NINE, chef, openingChecks()))
+                .isInstanceOf(KitchenConflictException.class)
+                .hasMessage("the site already has a checklist named Opening checks");
+        assertThat(checklists.ofSite(site.id())).extracting(ChecklistView::id)
+                .containsExactly("taken-" + fixtures.suffix);
     }
 
     @Test

@@ -5,7 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ChecklistRepository extends JpaRepository<ChecklistEntity, String> {
 
-    boolean existsBySiteIdAndName(String siteId, String name);
-
     List<ChecklistEntity> findBySiteIdOrderByName(String siteId);
 }

@@ -44,8 +44,8 @@ public final class KitchenFixtures {
     }
 
     /**
-     * An opening chef's role type: three checks with a rule each, and one responsibility with no conditions, which
-     * can't be a check.
+     * An opening chef's role type: three checks with a rule each, a responsibility with no conditions and an
+     * optional one with conditions, neither of which can be a check.
      */
     public PartyRoleType openingChef() {
         return manager.defineRoleType(new PartyRoleType("Opening chef " + suffix, "opens the kitchen",
@@ -57,7 +57,8 @@ public final class KitchenFixtures {
                         new Responsibility("Check hand wash", "the hand-wash station is stocked",
                                 rules("hand wash stocked", "handWashStocked"), null),
                         new Responsibility("Greet suppliers", "say hello")),
-                Set.of()));
+                Set.of(new Responsibility("Train juniors", "shows a junior the opening checks",
+                        rules("trained", "juniorsTrained >= 1"), null))));
     }
 
     public static RuleSet rules(String name, String condition) {

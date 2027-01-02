@@ -16,6 +16,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,8 +45,9 @@ public class Checklists {
     }
 
     /**
-     * A new checklist at the site, created today in the site's time zone. Every check must name a responsibility of
-     * {@code roleType} that has conditions of satisfaction, and the window must end after it starts.
+     * A new checklist at the site, created today in the site's time zone. Every check must name a mandatory
+     * responsibility of {@code roleType} that has conditions of satisfaction, and the window must end after it
+     * starts. A name the site already uses is a {@link KitchenConflictException}.
      */
     public ChecklistEntity create(String siteId, String name, LocalTime windowStart, LocalTime windowEnd,
             String roleType, List<NewCheck> newChecks) {
@@ -67,11 +69,14 @@ public class Checklists {
         for (int i = 0; i < newChecks.size(); i++) {
             requireCheck(type, newChecks.get(i), "checks[" + i + "]");
         }
-        if (checklists.existsBySiteIdAndName(site.id(), name)) {
+        // The unique key decides a duplicate name, so two requests racing for one name can't both win.
+        ChecklistEntity checklist;
+        try {
+            checklist = checklists.saveAndFlush(new ChecklistEntity(UUID.randomUUID().toString(), site.id(), name,
+                    windowStart, windowEnd, type.name(), clock.today(ZoneId.of(site.timeZone()))));
+        } catch (DataIntegrityViolationException e) {
             throw new KitchenConflictException("the site already has a checklist named " + name);
         }
-        ChecklistEntity checklist = checklists.save(new ChecklistEntity(UUID.randomUUID().toString(), site.id(), name,
-                windowStart, windowEnd, type.name(), clock.today(ZoneId.of(site.timeZone()))));
         for (int i = 0; i < newChecks.size(); i++) {
             NewCheck check = newChecks.get(i);
             checks.save(new CheckEntity(UUID.randomUUID().toString(), checklist.id(), i + 1, check.label(),
@@ -119,6 +124,10 @@ public class Checklists {
         String name = Requests.required(check.responsibility(), field + ".responsibility");
         Responsibility responsibility = type.findResponsibility(name)
                 .orElseThrow(() -> new IllegalArgumentException(type.name() + " has no responsibility " + name));
+        if (!type.isMandatory(name)) {
+            throw new IllegalArgumentException(name + " is an optional responsibility of " + type.name()
+                    + "; a check must be a mandatory one");
+        }
         if (responsibility.conditionsOfSatisfaction() == null) {
             throw new IllegalArgumentException(name + " of " + type.name()
                     + " has no conditions of satisfaction to check");

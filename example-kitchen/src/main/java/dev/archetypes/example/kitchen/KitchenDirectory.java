@@ -22,6 +22,9 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,7 +67,11 @@ public class KitchenDirectory {
         this.sites = sites;
     }
 
-    /** Defines the kitchen's role and relationship types; defining them again changes nothing. */
+    /**
+     * Defines the kitchen's role and relationship types; defining them again changes nothing. It runs once the app
+     * is ready, and again before anything that needs the types, in case something ran before that.
+     */
+    @EventListener(ApplicationReadyEvent.class)
     public void defineTypes() {
         manager.defineRoleType(BUSINESS_TYPE);
         manager.defineRoleType(SITE_TYPE);
@@ -84,7 +91,7 @@ public class KitchenDirectory {
             throw new IllegalArgumentException("a site can't be its own business");
         }
         if (sites.findByPartyId(siteOrganization.identifier()).isPresent()) {
-            throw new KitchenConflictException(siteOrganization.identifier() + " is already a kitchen site");
+            throw alreadyASite(siteOrganization);
         }
         defineTypes();
         PartyRole businessRole = roleOf(business, KITCHEN_BUSINESS)
@@ -92,8 +99,13 @@ public class KitchenDirectory {
         PartyRole siteRole = roleOf(siteOrganization, KITCHEN_SITE)
                 .orElseGet(() -> manager.assignRole(siteOrganization, SITE_TYPE));
         manager.formRelationship(businessRole.id(), siteRole.id(), SITE_OF_TYPE);
-        return sites.save(new SiteEntity(UUID.randomUUID().toString(), siteOrganization.identifier(),
-                business.identifier(), zone.getId()));
+        // The check above answers the usual case; the unique key decides a race for the same organization.
+        try {
+            return sites.saveAndFlush(new SiteEntity(UUID.randomUUID().toString(), siteOrganization.identifier(),
+                    business.identifier(), zone.getId()));
+        } catch (DataIntegrityViolationException e) {
+            throw alreadyASite(siteOrganization);
+        }
     }
 
     /** Employs {@code person} at the site: they play {@code Kitchen staff} (given it if not) and work at it. */
@@ -152,6 +164,10 @@ public class KitchenDirectory {
     public SiteSummaryView summary(SiteEntity site) {
         return new SiteSummaryView(site.id(), site.partyId(), nameOf(site.partyId()), site.businessPartyId(),
                 nameOf(site.businessPartyId()), site.timeZone());
+    }
+
+    private static KitchenConflictException alreadyASite(PartyIdentifier organization) {
+        return new KitchenConflictException(organization.identifier() + " is already a kitchen site");
     }
 
     private boolean worksAt(SiteEntity site, PartyIdentifier person) {
