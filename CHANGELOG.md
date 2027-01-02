@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.14.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.13.0...v0.14.0) (2027-01-02)
+
+
+### Features
+
+* add example-kitchen with its schema ([a6c37d0](https://github.com/liccioni/enterprise-archetypes/commit/a6c37d04b2395ce65729ca0729b201a37c6f9b85))
+* kitchen sites, staff and checklists ([fbdd4b4](https://github.com/liccioni/enterprise-archetypes/commit/fbdd4b4458a8dd2f5bcbc723a519ff61ff2fb13b))
+
+
+### Bug Fixes
+
+* an over-long kitchen name is a bad request, not a conflict ([5748446](https://github.com/liccioni/enterprise-archetypes/commit/57484461cb13adda27b265111c5d6409554c4be0))
+* kitchen conflicts decided by the database are 409 ([4bb53e0](https://github.com/liccioni/enterprise-archetypes/commit/4bb53e0df7924669bfca4859063440d8ee2fd0c7))
+
 ## [0.13.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.12.4...v0.13.0) (2027-01-02)
 
 
