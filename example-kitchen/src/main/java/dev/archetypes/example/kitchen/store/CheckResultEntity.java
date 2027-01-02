@@ -30,11 +30,24 @@ public class CheckResultEntity {
 
     protected CheckResultEntity() {}
 
-    CheckResultEntity(String id, String runId, String checkId, boolean passed, String explanation) {
+    public CheckResultEntity(String id, String runId, String checkId, boolean passed, String explanation) {
         this.id = id;
         this.runId = runId;
         this.checkId = checkId;
         this.passed = passed;
         this.explanation = explanation;
+    }
+
+    public String checkId() {
+        return checkId;
+    }
+
+    public boolean passed() {
+        return passed;
+    }
+
+    /** The JSON {@code RuleEvaluation} writes, or what a missing reading left: {@code missing} and {@code message}. */
+    public String explanation() {
+        return explanation;
     }
 }

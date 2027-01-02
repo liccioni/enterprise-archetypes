@@ -44,7 +44,7 @@ public class RunEntity {
 
     protected RunEntity() {}
 
-    RunEntity(String id, String checklistId, LocalDate businessDate, String recordedBy, Instant recordedAt,
+    public RunEntity(String id, String checklistId, LocalDate businessDate, String recordedBy, Instant recordedAt,
             String readings) {
         this.id = id;
         this.checklistId = checklistId;
@@ -52,5 +52,39 @@ public class RunEntity {
         this.recordedBy = recordedBy;
         this.recordedAt = recordedAt;
         this.readings = readings;
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public String checklistId() {
+        return checklistId;
+    }
+
+    public LocalDate businessDate() {
+        return businessDate;
+    }
+
+    public String recordedBy() {
+        return recordedBy;
+    }
+
+    public Instant recordedAt() {
+        return recordedAt;
+    }
+
+    /** The readings, as the {@code RuleContext} JSON {@code RuleContextJson} writes. */
+    public String readings() {
+        return readings;
+    }
+
+    /** Who signed the run off, or null while no one has. */
+    public String signedOffBy() {
+        return signedOffBy;
+    }
+
+    public Instant signedOffAt() {
+        return signedOffAt;
     }
 }
