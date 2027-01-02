@@ -10,6 +10,7 @@ import {
   IconRuler,
   IconSun,
   IconTag,
+  IconToolsKitchen2,
   IconUsers,
 } from "@tabler/icons-react";
 import type { ReactNode } from "react";
@@ -25,6 +26,7 @@ const sections = [
   { to: "/rules", label: "Rules", icon: IconListCheck },
   { to: "/exchange-rates", label: "Exchange rates", icon: IconArrowsExchange },
   { to: "/units", label: "Units", icon: IconRuler },
+  { to: "/kitchen", label: "Kitchen", icon: IconToolsKitchen2 },
 ];
 
 const isActive = (pathname: string, to: string) =>
