@@ -8,7 +8,8 @@ Tick items off as they land, so this file shows where the project stands.
 ## Status
 
 - **Current phase:** 19 (#36). Design `docs/superpowers/specs/2027-01-02-kitchen-operations-design.md` approved
-  2027-01-02; 19a (shared persistence, #150–#153) is done, 19b (#154) is next; 19c deferred (#155). Phases 0–18 and every extra are done:
+  2027-01-02; 19a (shared persistence, #150–#153) is done, 19b (#154) is next; 19c deferred (#155). The roles and
+  relationships page (#173, #185–#188) is done; moving the rest of the demo data into database scripts is #184. Phases 0–18 and every extra are done:
   Phases 0–6 and extras 7a–7y (2026-12-21/22), the demo page (8), end-to-end Cucumber (9) and the order flow
   (10) on 2026-12-22, roles and responsibilities (11, PR #27), addresses (12, PR #37) and the rule playground (13,
   PR #46) on 2026-12-23, the back-office UI (14, PR #57) and customer service cases (15, PR #67) on 2026-12-24,
@@ -558,6 +559,27 @@ a second app (the kitchen, Phase 19b) can use them. A pure move: no behaviour ch
 - [x] #153 Stands alone: `SharedOnlyApplicationTest` starts the module with no shop (parties served, only the shared
       Flyway history ran) and `NoShopDependencyTest` fails if any compiled main or test class mentions the shop's
       packages
+
+## Phase 19: Roles and relationships page (2027-01-02)
+
+Issue #173 in the Phase 19 milestone: a back-office page to define role types and relationship types, and a card to
+form relationships between parties, with the types as reference data in database scripts rather than Java. Plan
+`docs/superpowers/plans/2027-01-02-roles-and-relationships-page.md`; issues #185–#188.
+
+- [x] #185 Types from database scripts: the shop's Employer, Employee, Employment and customer-service role types are
+      seeded by `db/shop/V11`, the kitchen's by `db/kitchen/V2`; the runners look them up by name. Defining a seeded
+      type again over the API is a 409
+- [x] #186 API: `GET /api/role-types` and `GET /api/relationship-types` (sorted by name) and
+      `GET /api/parties/{id}/relationships` (newest first, each side's role, role type and party; 404 for an unknown
+      party). An unknown relationship type, or an unknown role type in a type's allowed pairs, is a 404
+- [x] #187 Back office: the Roles page lists both kinds of type with their rules and responsibilities, with forms to
+      define each (rules typed as `name: condition`, several joined by `; `, checked by the rule parser before
+      posting); the party page gains a Relationships card with a form to form one. A relationship naming a role that
+      no longer exists is a 500, not a 409
+- [x] #188 Cucumber journey `journey/define-a-relationship.feature`: define a role type with a requirement and a
+      relationship type between it and Employer, give two parties those roles, form the relationship and see it in
+      each party's list; a pair the type doesn't allow, and a party short of the requirement, are refused
+- [ ] #184 Seed the rest of the demo data (parties, products, orders, kitchen runs) from database scripts
 
 ## Phase 18b: Quantity tools (2026-12-28)
 

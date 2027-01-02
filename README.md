@@ -20,3 +20,6 @@ The back office is a React app in `example-web/`, served by the Spring example.
 - For live reload while working on the UI: keep `bootRun` running, then `npm run dev` in `example-web/` and open
   the address it prints; it talks to the API on port 8080
 - `./gradlew build` builds, lints and tests everything, front end included (Node is downloaded by Gradle)
+- The Roles page defines role types and relationship types; a party's page forms relationships between its roles
+  and another party's. The types the apps start with (Employer, Employee, Employment, the kitchen's roles) come from
+  database scripts (`db/shop`, `db/kitchen`), not Java code
