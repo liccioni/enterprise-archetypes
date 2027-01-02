@@ -346,8 +346,9 @@ export interface NewExchangeRateType {
   description?: string;
 }
 
-/** An exchange rate (§11.8.2); type null for an untyped rate. */
+/** An exchange rate (§11.8.2); type null for an untyped rate, id null for a currency's rate to itself. */
 export interface ExchangeRateView {
+  id: string | null;
   from: string;
   to: string;
   rate: string;

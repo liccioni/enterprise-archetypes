@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { OrderView } from "../api/types";
 import { formatMoney } from "../lib/money";
@@ -229,6 +229,61 @@ describe("OrderPage", () => {
     await screen.findByText("widget");
     await choose("Show in", "EUR");
     expect(await screen.findByText("No GBP→EUR rate on 2 Jan 2026")).toBeInTheDocument();
+  });
+
+  it("forgets the Show in currency on moving to another order", async () => {
+    const dollars: OrderView = { ...open, id: "dollars-0000", total: usd("10"), discountedTotal: usd("10") };
+    const asked: string[] = [];
+    server.use(
+      http.get("/api/orders/:id", ({ params, request }) => {
+        const currency = new URL(request.url).searchParams.get("currency");
+        asked.push(`${String(params.id)} ${currency ?? ""}`.trim());
+        const order = params.id === dollars.id ? dollars : open;
+        if (currency === order.total?.currency) return HttpResponse.json({ detail: "same currency" }, { status: 400 });
+        return HttpResponse.json(currency ? { ...order, converted: convertedTo(currency) } : order);
+      }),
+      http.get("/api/currencies", () =>
+        HttpResponse.json(
+          ["GBP", "EUR", "USD"].map((code) => ({
+            code,
+            name: code,
+            symbol: code,
+            minorUnitSymbol: null,
+            ratio: "100",
+          })),
+        ),
+      ),
+      http.get("/api/parties", () => HttpResponse.json([])),
+    );
+    render(
+      <MantineProvider env="test">
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <MemoryRouter initialEntries={["/orders/abcdef12-0000"]}>
+            <Routes>
+              <Route
+                path="orders/:id"
+                element={
+                  <>
+                    <Link to="/orders/dollars-0000">Next order</Link>
+                    <OrderPage />
+                  </>
+                }
+              />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </MantineProvider>,
+    );
+    await screen.findByText("widget");
+    await choose("Show in", "USD");
+    expect(await screen.findByText(/In USD at 1.27/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "Next order" }));
+    await waitFor(() => expect(asked).toContain("dollars-0000"));
+    await screen.findByText("widget");
+    expect(screen.getByRole("combobox", { name: "Show in" })).toHaveValue("");
+    expect(screen.queryByText(/In USD at/)).not.toBeInTheDocument();
+    expect(screen.queryByText("same currency")).not.toBeInTheDocument();
+    expect(asked).not.toContain("dollars-0000 USD");
   });
 
   it("asks how a payment was made before taking it", async () => {

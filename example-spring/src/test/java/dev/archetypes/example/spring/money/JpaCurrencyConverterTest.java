@@ -14,6 +14,11 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -195,5 +200,56 @@ class JpaCurrencyConverterTest {
                 ValidityPeriod.between(day(1, 1), day(2, 1)), List.of()));
         converter.addExchangeRate(rate("1.20", 1, 6, old));
         assertThat(converter.applicableExchangeRates(gbp(), usd(), day(4, 1), RuleContext.named("any"))).isEmpty();
+    }
+
+    @Test
+    void simultaneousOverlappingRatesStoreOnlyOne() throws Exception {
+        int callers = 8;
+        CyclicBarrier start = new CyclicBarrier(callers);
+        List<Callable<Boolean>> adds = new java.util.ArrayList<>();
+        for (int i = 0; i < callers; i++) {
+            String value = "1.2" + i;
+            adds.add(() -> {
+                start.await();
+                try {
+                    converter.addExchangeRate(rate(value, 1, 3, null));
+                    return true;
+                } catch (IllegalArgumentException overlap) {
+                    return false;
+                }
+            });
+        }
+        int stored = 0;
+        try (ExecutorService pool = Executors.newFixedThreadPool(callers)) {
+            for (Future<Boolean> added : pool.invokeAll(adds)) {
+                stored += added.get() ? 1 : 0;
+            }
+        }
+        assertThat(stored).isEqualTo(1);
+        assertThat(converter.exchangeRates(gbp(), usd(), ValidityPeriod.between(day(1, 1), day(3, 1)))).hasSize(1);
+    }
+
+    @Test
+    void endsAStoredRateSoALaterOneFits() {
+        String type = type(); // a type of its own: the rate is open-ended until it is ended
+        UUID id = converter.store(new ExchangeRate(gbp(), usd(), BigDecimal.ONE, ValidityPeriod.from(day(1, 1)), type));
+        assertThat(converter.storedExchangeRates(gbp(), usd(), type)).singleElement()
+                .satisfies(stored -> assertThat(stored.id()).isEqualTo(id));
+        assertThat(converter.endExchangeRate(id, day(3, 1))).hasValueSatisfying(ended ->
+                assertThat(ended.rate().validity()).isEqualTo(ValidityPeriod.between(day(1, 1), day(3, 1))));
+        converter.addExchangeRate(rate("1.30", 3, 5, type));
+        assertThatThrownBy(() -> converter.endExchangeRate(id, day(4, 1)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("only be ended earlier");
+        assertThatThrownBy(() -> converter.endExchangeRate(id, day(1, 1)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("before it starts");
+        assertThat(converter.endExchangeRate(UUID.randomUUID(), day(2, 1))).isEmpty();
+    }
+
+    @Test
+    void aRateOpenAtTheStartCanBeEnded() {
+        String type = type();
+        UUID id = converter.store(new ExchangeRate(gbp(), usd(), BigDecimal.ONE, ValidityPeriod.ALWAYS, type));
+        assertThat(converter.endExchangeRate(id, day(2, 1)).orElseThrow().rate().validity())
+                .isEqualTo(new ValidityPeriod(null, day(2, 1)));
     }
 }

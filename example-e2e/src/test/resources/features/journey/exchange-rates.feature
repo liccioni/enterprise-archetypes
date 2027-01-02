@@ -48,6 +48,38 @@ Feature: Money tools, over the API
     Then the response status is 201
     And the database has 2 rows in exchange_rate
 
+  Scenario: A rate with no end is ended, so a later rate for the pair fits
+    When I POST to "/api/exchange-rates" with:
+      """
+      {"from": "GBP", "to": "EUR", "rate": "1.17", "validFrom": "2026-01-01T00:00:00Z"}
+      """
+    Then the response status is 201
+    And I remember the response JSON at "/id" as "rate"
+    When I POST to "/api/exchange-rates/<rate>/end" with:
+      """
+      {"validTo": "2025-12-01T00:00:00Z"}
+      """
+    Then the response is a problem with status 400 saying "can't end before it starts"
+    When I POST to "/api/exchange-rates/<rate>/end" with:
+      """
+      {"validTo": "2026-06-01T00:00:00Z"}
+      """
+    Then the response status is 200
+    And the response JSON at "/validTo" is "2026-06-01T00:00:00Z"
+    When I POST to "/api/exchange-rates" with:
+      """
+      {"from": "GBP", "to": "EUR", "rate": "1.18", "validFrom": "2026-06-01T00:00:00Z"}
+      """
+    Then the response status is 201
+    And the database has 2 rows in exchange_rate
+
+  Scenario: An amount converted to its own currency is unchanged
+    When I GET "/api/conversions?amount=100&from=GBP&to=GBP"
+    Then the response status is 200
+    And the response JSON has:
+      | /converted/amount | 100 |
+      | /rate/rate        | 1   |
+
   Scenario: An order is shown in another currency at the rate valid when it was created
     Given Bob has ordered 3 widgets
     When I POST to "/api/exchange-rates" with:

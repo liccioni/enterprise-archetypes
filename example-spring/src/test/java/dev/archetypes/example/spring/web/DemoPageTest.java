@@ -87,6 +87,7 @@ class DemoPageTest {
                 "/api/roles", "/api/roles/",
                 "/api/rules/parse", "/api/rules/evaluate", "/api/rule-sets", "/api/rule-sets/",
                 "/api/capacity-managers", "/api/currencies", "/api/exchange-rate-types", "/api/exchange-rates",
+                "/api/exchange-rates/",
                 "/api/conversions", "/api/units", "/api/units/describe", "/api/unit-conversions",
                 "/api/quantities/convert", "/api/rounding", "/api/cost-per-unit");
         String acme = URLEncoder.encode("Acme Ltd", StandardCharsets.UTF_8);
