@@ -131,6 +131,79 @@ class RolesApiTest {
         });
     }
 
+    private void relate(String client, String supplier) {
+        assertThat(post("/api/relationships", """
+                {"client": "%s", "supplier": "%s", "type": "%s"}
+                """.formatted(client, supplier, employment))).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void aPartysRelationshipsNewestFirst() throws Exception {
+        String bob = "bob-" + suffix;
+        assertThat(post("/api/parties", "{\"id\": \"%s\", \"kind\": \"PERSON\", \"givenName\": \"Bob\", \"familyName\": \"Jones\"}"
+                .formatted(bob))).hasStatus(HttpStatus.CREATED);
+        capabilities(34, 5);
+        assertThat(put("/api/parties/{id}/capabilities", "{\"age\": 40, \"seniority\": 5}", bob)).hasStatusOk();
+        String acmeRole = role(acme, employer);
+        String aliceRole = role(alice, employee);
+        String bobRole = role(bob, employee);
+        relate(acmeRole, aliceRole);
+        relate(acmeRole, bobRole);
+
+        assertThat(mvc.get().uri("/api/parties/{id}/relationships", acme)).hasStatusOk().bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.length()").isEqualTo(2);
+            assertThat(json).extractingPath("$[0].supplier.party").isEqualTo(bob);
+            assertThat(json).extractingPath("$[1].supplier.party").isEqualTo(alice);
+            assertThat(json).extractingPath("$[1].type").isEqualTo(employment);
+            assertThat(json).extractingPath("$[1].client.role").isEqualTo(acmeRole);
+            assertThat(json).extractingPath("$[1].client.roleType").isEqualTo(employer);
+            assertThat(json).extractingPath("$[1].client.party").isEqualTo(acme);
+            assertThat(json).extractingPath("$[1].client.partyName").isEqualTo("Acme");
+            assertThat(json).extractingPath("$[1].supplier.role").isEqualTo(aliceRole);
+            assertThat(json).extractingPath("$[1].supplier.roleType").isEqualTo(employee);
+            assertThat(json).extractingPath("$[1].supplier.partyName").isEqualTo("Alice Smith");
+            assertThat(json).extractingPath("$[1].validFrom").isNull();
+            assertThat(json).extractingPath("$[1].validTo").isNull();
+        });
+        String body = mvc.get().uri("/api/parties/{id}/relationships", acme).exchange().getResponse()
+                .getContentAsString();
+        String newest = JsonPath.read(body, "$[0].id");
+        String oldest = JsonPath.read(body, "$[1].id");
+        assertThat(newest).isNotEqualTo(oldest);
+
+        assertThat(mvc.get().uri("/api/parties/{id}/relationships", alice)).hasStatusOk().bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.length()").isEqualTo(1);
+            assertThat(json).extractingPath("$[0].id").asString().isEqualTo(oldest);
+            assertThat(json).extractingPath("$[0].client.party").isEqualTo(acme);
+        });
+    }
+
+    @Test
+    void aPartyWithBothSidesOfARelationshipListsItOnce() throws Exception {
+        String manages = "Manages-" + suffix;
+        assertThat(post("/api/relationship-types", """
+                {"name": "%s", "allowed": [{"client": "%s", "supplier": "%s"}]}
+                """.formatted(manages, employer, employer))).hasStatus(HttpStatus.CREATED);
+        String parent = role(acme, employer);
+        String division = role(acme, employer);
+        assertThat(post("/api/relationships", """
+                {"client": "%s", "supplier": "%s", "type": "%s"}
+                """.formatted(parent, division, manages))).hasStatus(HttpStatus.CREATED);
+
+        assertThat(mvc.get().uri("/api/parties/{id}/relationships", acme)).hasStatusOk().bodyJson()
+                .extractingPath("$[*].type").asArray().containsExactly(manages);
+    }
+
+    @Test
+    void aPartyWithNoRelationshipsHasNone() throws Exception {
+        role(acme, employer);
+
+        assertThat(mvc.get().uri("/api/parties/{id}/relationships", acme)).hasStatusOk().bodyJson()
+                .extractingPath("$.length()").isEqualTo(0);
+        assertThat(mvc.get().uri("/api/parties/{id}/relationships", alice)).hasStatusOk().bodyJson()
+                .extractingPath("$.length()").isEqualTo(0);
+    }
+
     @Test
     void rolesOfAnUnknownTypeAreNone() {
         assertThat(mvc.get().uri("/api/roles?type={type}", "Astronaut-" + suffix)).hasStatusOk().bodyJson()
@@ -194,6 +267,9 @@ class RolesApiTest {
                 .hasStatus(HttpStatus.NOT_FOUND).bodyJson().extractingPath("$.detail").isEqualTo("no party nobody-" + suffix);
         assertThat(mvc.get().uri("/api/parties/{id}/capabilities", "nobody-" + suffix)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri("/api/parties/{id}/roles", "nobody-" + suffix)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/api/parties/{id}/relationships", "nobody-" + suffix))
+                .hasStatus(HttpStatus.NOT_FOUND).bodyJson().extractingPath("$.detail")
+                .isEqualTo("no party nobody-" + suffix);
         assertThat(mvc.get().uri("/api/roles/{id}/responsibilities", "nobody")).hasStatus(HttpStatus.NOT_FOUND)
                 .bodyJson().extractingPath("$.detail").isEqualTo("no role nobody");
         assertThat(post("/api/relationships", "{\"client\": \"x\", \"supplier\": \"y\", \"type\": \"%s\"}"

@@ -1,8 +1,10 @@
 package dev.archetypes.example.persistence.web;
 
+import dev.archetypes.example.persistence.partyrelationship.JpaPartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRoleType;
 import java.net.URI;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,9 +22,17 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 class RoleTypeController {
 
     private final PartyRelationshipManager manager;
+    private final JpaPartyRelationshipManager store;
 
-    RoleTypeController(PartyRelationshipManager manager) {
+    RoleTypeController(PartyRelationshipManager manager, JpaPartyRelationshipManager store) {
         this.manager = manager;
+        this.store = store;
+    }
+
+    /** Every role type known, by name. */
+    @GetMapping
+    List<RoleTypeView> list() {
+        return store.roleTypes().stream().map(RoleTypeView::of).toList();
     }
 
     /** Defines a role type; a name already defined, with the same definition or not, is a 409. */

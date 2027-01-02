@@ -23,6 +23,7 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +39,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @Transactional
 public class JpaPartyRelationshipManager implements PartyRelationshipManager {
+
+    /**
+     * A relationship as stored. The library gives a relationship no identity, so the order it was formed in, unique
+     * here, stands in for one.
+     */
+    public record RecordedRelationship(long seq, PartyRelationship relationship) {}
 
     private final PartyManager parties;
     private final PartyRoleRepository roles;
@@ -273,6 +280,33 @@ public class JpaPartyRelationshipManager implements PartyRelationshipManager {
     public List<PartyRole> rolesOfType(String typeName) {
         Objects.requireNonNull(typeName, "typeName");
         return roles.findByTypeNameOrderBySeq(typeName).stream().map(PartyRelationshipMapper::toRole).toList();
+    }
+
+    /** Every role type known, by name. */
+    @Transactional(readOnly = true)
+    public List<PartyRoleType> roleTypes() {
+        return roleTypes.findAll(Sort.by("name")).stream().map(PartyRelationshipMapper::toRoleType).toList();
+    }
+
+    /** Every relationship type known, by name. */
+    @Transactional(readOnly = true)
+    public List<PartyRelationshipType> relationshipTypes() {
+        return relationshipTypes.findAll(Sort.by("name")).stream()
+                .map(PartyRelationshipMapper::toRelationshipType)
+                .toList();
+    }
+
+    /**
+     * Every relationship any of the party's roles is in, on either side, newest first; a relationship between two
+     * of its own roles is listed once. Unlike {@link #relationshipsOf(PartyRoleIdentifier)}, which lists one role's,
+     * this needs the stored order, to sort across roles and to identify each relationship.
+     */
+    @Transactional(readOnly = true)
+    public List<RecordedRelationship> relationshipsOf(PartyIdentifier party) {
+        Objects.requireNonNull(party, "party");
+        return relationships.findInvolvingPartyNewestFirst(party.identifier()).stream()
+                .map(entity -> new RecordedRelationship(entity.seq, PartyRelationshipMapper.toRelationship(entity)))
+                .toList();
     }
 
     @Override
