@@ -2,6 +2,8 @@ package dev.archetypes.example.persistence.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -118,6 +120,41 @@ class RoleTypeApiTest {
                 """.formatted(employment, employer, employee))).hasStatus(HttpStatus.CONFLICT)
                 .bodyJson().extractingPath("$.detail")
                 .isEqualTo("relationship type %s is already defined".formatted(employment));
+    }
+
+    @Test
+    void listsRoleTypesByName() {
+        post("/api/role-types", employerType(employer));
+        post("/api/role-types", employeeType(employee));
+
+        assertThat(mvc.get().uri("/api/role-types")).hasStatusOk().bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$[*].name").asArray()
+                    .contains(employee, employer).isSortedAccordingTo(Comparator.comparing(Object::toString));
+            assertThat(json).extractingPath("$[?(@.name == '%s')].playedBy[0]".formatted(employee)).asArray()
+                    .containsExactly("PERSON");
+            assertThat(json).extractingPath("$[?(@.name == '%s')].mandatory[0].conditions.name".formatted(employee))
+                    .asArray().containsExactly("on time");
+        });
+    }
+
+    @Test
+    void listsRelationshipTypesByName() {
+        post("/api/role-types", employeeType(employee));
+        post("/api/role-types", employerType(employer));
+        String employment = "Employment-" + suffix;
+        String apprenticeship = "Apprenticeship-" + suffix;
+        for (String name : List.of(employment, apprenticeship)) {
+            assertThat(post("/api/relationship-types", """
+                    {"name": "%s", "allowed": [{"client": "%s", "supplier": "%s"}]}
+                    """.formatted(name, employer, employee))).hasStatus(HttpStatus.CREATED);
+        }
+
+        assertThat(mvc.get().uri("/api/relationship-types")).hasStatusOk().bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$[*].name").asArray()
+                    .contains(apprenticeship, employment).isSortedAccordingTo(Comparator.comparing(Object::toString));
+            assertThat(json).extractingPath("$[?(@.name == '%s')].allowed[0].supplier".formatted(employment))
+                    .asArray().containsExactly(employee);
+        });
     }
 
     @Test

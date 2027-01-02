@@ -1,8 +1,10 @@
 package dev.archetypes.example.persistence.web;
 
+import dev.archetypes.example.persistence.partyrelationship.JpaPartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRelationshipType;
 import java.net.URI;
+import java.util.List;
 import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,9 +26,17 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 class RelationshipTypeController {
 
     private final PartyRelationshipManager manager;
+    private final JpaPartyRelationshipManager store;
 
-    RelationshipTypeController(PartyRelationshipManager manager) {
+    RelationshipTypeController(PartyRelationshipManager manager, JpaPartyRelationshipManager store) {
         this.manager = manager;
+        this.store = store;
+    }
+
+    /** Every relationship type known, by name. */
+    @GetMapping
+    List<RelationshipTypeView> list() {
+        return store.relationshipTypes().stream().map(RelationshipTypeView::of).toList();
     }
 
     @PostMapping

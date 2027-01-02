@@ -18,6 +18,14 @@ interface PartyRelationshipRepository extends JpaRepository<PartyRelationshipEnt
             order by r.seq""")
     List<PartyRelationshipEntity> findInvolving(@Param("role") String role);
 
+    /** The relationships any of the party's roles is in, on either side, each once, newest first. */
+    @Query("""
+            select r from PartyRelationshipEntity r
+            where r.clientRoleId in (select p.id from PartyRoleEntity p where p.partyId = :party)
+               or r.supplierRoleId in (select p.id from PartyRoleEntity p where p.partyId = :party)
+            order by r.seq desc""")
+    List<PartyRelationshipEntity> findInvolvingPartyNewestFirst(@Param("party") String party);
+
     boolean existsByClientRoleIdAndSupplierRoleIdAndTypeName(
             String clientRoleId, String supplierRoleId, String typeName);
 }

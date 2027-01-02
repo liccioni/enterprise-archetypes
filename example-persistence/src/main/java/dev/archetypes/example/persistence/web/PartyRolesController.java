@@ -1,5 +1,6 @@
 package dev.archetypes.example.persistence.web;
 
+import dev.archetypes.example.persistence.partyrelationship.JpaPartyRelationshipManager;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartyManager;
 import dev.archetypes.partyrelationship.Capabilities;
@@ -19,7 +20,10 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/** A party's capabilities (§5.9) and the roles it plays (§5.3), through {@link PartyRelationshipManager}. */
+/**
+ * A party's capabilities (§5.9), the roles it plays and the relationships they are in (§5.3), through
+ * {@link PartyRelationshipManager}.
+ */
 @RestController
 @RequestMapping("/api/parties/{id}")
 class PartyRolesController {
@@ -29,10 +33,12 @@ class PartyRolesController {
 
     private final PartyManager parties;
     private final PartyRelationshipManager manager;
+    private final JpaPartyRelationshipManager store;
 
-    PartyRolesController(PartyManager parties, PartyRelationshipManager manager) {
+    PartyRolesController(PartyManager parties, PartyRelationshipManager manager, JpaPartyRelationshipManager store) {
         this.parties = parties;
         this.manager = manager;
+        this.store = store;
     }
 
     /** Replaces the party's capabilities with the facts given. */
@@ -64,6 +70,14 @@ class PartyRolesController {
     @GetMapping("/roles")
     List<RoleView> roles(@PathVariable String id) {
         return manager.rolesOf(party(id)).stream().map(role -> RoleView.of(role, manager)).toList();
+    }
+
+    /** Every relationship any of the party's roles is in, newest first, with both sides' roles and parties. */
+    @GetMapping("/relationships")
+    List<PartyRelationshipView> relationships(@PathVariable String id) {
+        return store.relationshipsOf(party(id)).stream()
+                .map(recorded -> PartyRelationshipView.of(recorded, manager, parties))
+                .toList();
     }
 
     private PartyIdentifier party(String id) {
