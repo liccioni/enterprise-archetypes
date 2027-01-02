@@ -83,6 +83,11 @@ describe("SlotsCard", () => {
     expect(screen.getByText("Released by: Puts a slot on sale 14 days before it starts")).toBeInTheDocument();
   });
 
+  it("shows the horizon the API reports, not a fixed 14 days", async () => {
+    renderCard({ ...stock, releasedBy: "Puts a slot on sale 30 days before it starts" });
+    expect(await screen.findByText("Released by: Puts a slot on sale 30 days before it starts")).toBeInTheDocument();
+  });
+
   it("lists each slot's time, booking and sale", async () => {
     renderCard();
     const booked = await row("INSTALL-1-0001");

@@ -53,7 +53,7 @@ class CapacityManagersTest {
 
     @Test
     void listsEveryManagerByNameWithItsDescription() {
-        CapacityManagers managers = new CapacityManagers(Map.of("none", none, "twoWeeksAhead", new TwoWeeksAhead()));
+        CapacityManagers managers = new CapacityManagers(Map.of("none", none, "twoWeeksAhead", new TwoWeeksAhead(14)));
         assertThat(managers.all()).containsExactly(
                 new CapacityManagers.Named("none", "none"),
                 new CapacityManagers.Named("twoWeeksAhead", "Puts a slot on sale 14 days before it starts"));
