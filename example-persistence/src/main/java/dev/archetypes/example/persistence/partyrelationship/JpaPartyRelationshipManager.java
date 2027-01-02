@@ -302,7 +302,7 @@ public class JpaPartyRelationshipManager implements PartyRelationshipManager {
      * this needs the stored order, to sort across roles and to identify each relationship.
      */
     @Transactional(readOnly = true)
-    public List<RecordedRelationship> relationshipsOf(PartyIdentifier party) {
+    public List<RecordedRelationship> relationshipsOfParty(PartyIdentifier party) {
         Objects.requireNonNull(party, "party");
         return relationships.findInvolvingPartyNewestFirst(party.identifier()).stream()
                 .map(entity -> new RecordedRelationship(entity.seq, PartyRelationshipMapper.toRelationship(entity)))
