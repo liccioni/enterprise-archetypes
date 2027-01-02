@@ -3,6 +3,7 @@ package dev.archetypes.example.kitchenonly;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.archetypes.example.kitchen.KitchenClock;
+import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import java.util.Arrays;
 import java.util.List;
 import javax.sql.DataSource;
@@ -37,6 +38,9 @@ class KitchenOnlyApplicationTest {
     @Autowired
     Environment environment;
 
+    @Autowired
+    PartyRelationshipManager manager;
+
     @Test
     void startsWithTheKitchenAndNothingFromTheShop() {
         assertThat(context.getBeansOfType(KitchenClock.class)).hasSize(1);
@@ -59,5 +63,14 @@ class KitchenOnlyApplicationTest {
     @Test
     void errorsAreProblemDetails() {
         assertThat(environment.getProperty("spring.mvc.problemdetails.enabled")).isEqualTo("true");
+    }
+
+    @Test
+    void definesTheKitchenTypesOnceReady() {
+        assertThat(manager.findRoleType("Kitchen business")).isPresent();
+        assertThat(manager.findRoleType("Kitchen site")).isPresent();
+        assertThat(manager.findRoleType("Kitchen staff")).isPresent();
+        assertThat(manager.findRelationshipType("Site of")).isPresent();
+        assertThat(manager.findRelationshipType("Works at")).isPresent();
     }
 }

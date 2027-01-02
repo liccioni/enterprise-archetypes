@@ -14,7 +14,8 @@ create table kitchen_site (
     time_zone         varchar(100) not null,
     constraint pk_kitchen_site primary key (id),
     constraint fk_kitchen_site_party foreign key (party_id) references party (id),
-    constraint fk_kitchen_site_business_party foreign key (business_party_id) references party (id)
+    constraint fk_kitchen_site_business_party foreign key (business_party_id) references party (id),
+    constraint uq_kitchen_site unique (party_id)
 );
 
 create table kitchen_checklist (

@@ -12,10 +12,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /**
  * What only the kitchen's controllers turn into client errors, as a {@link ProblemDetail}: a site or checklist the
  * path names that doesn't exist (404), and a request the kitchen's state won't allow (409). Scoped to the kitchen's
- * controllers, as the shared {@code RoleApiErrors} is to the role controllers, and ahead of the shared
+ * controllers (this package), as the shared {@code RoleApiErrors} is to the role controllers, and ahead of the shared
  * {@code ApiErrors}, which handles the rest (a bad argument is a 400 there).
  */
-@RestControllerAdvice(assignableTypes = {SiteController.class, ChecklistController.class})
+@RestControllerAdvice(basePackageClasses = SiteController.class)
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class KitchenApiErrors {
 
