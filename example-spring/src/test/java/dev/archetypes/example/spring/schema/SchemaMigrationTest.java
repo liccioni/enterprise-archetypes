@@ -21,8 +21,8 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * The schema comes from Flyway's migrations, one history per module (shared, then shop), and Hibernate only checks the
- * entities against it.
+ * The schema comes from Flyway's migrations, one history per module (shared, then kitchen and shop), and Hibernate only
+ * checks the entities against it.
  */
 @SpringBootTest
 class SchemaMigrationTest {
@@ -44,7 +44,9 @@ class SchemaMigrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"db/shared, flyway_schema_history", "db/shop, shop_schema_history"})
+    @CsvSource({
+        "db/shared, flyway_schema_history", "db/shop, shop_schema_history", "db/kitchen, kitchen_schema_history"
+    })
     void flywayAppliedEveryMigrationAndNoneFailed(String location, String historyTable) throws Exception {
         var migrations = new PathMatchingResourcePatternResolver()
                 .getResources("classpath:" + location + "/V*__*.sql").length;
@@ -76,7 +78,7 @@ class SchemaMigrationTest {
                 String.class);
 
         assertThat(tables).containsExactlyInAnyOrder(
-                "flyway_schema_history", "shop_schema_history",
+                "flyway_schema_history", "shop_schema_history", "kitchen_schema_history",
                 "party", "party_person_name", "party_organization_name", "party_known_name", "party_address",
                 "party_registered_identifier", "retired_party_identifier",
                 "product_type", "product_type_mandatory_feature", "product_type_optional_feature",
@@ -90,7 +92,9 @@ class SchemaMigrationTest {
                 "serial_number_high_water", "order_stock_request", "exchange_rate_type", "exchange_rate", "exchange_rate_lock", "unit", "unit_conversion", "product_type_measure",
                 "product_type_measure_unit",
                 "customer_service_case", "used_communication_identifier",
-                "saved_rule_set");
+                "saved_rule_set",
+                "kitchen_site", "kitchen_checklist", "kitchen_check", "kitchen_run", "kitchen_check_result",
+                "kitchen_alert");
     }
 
     @Test
