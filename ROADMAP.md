@@ -7,7 +7,9 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** 19 (#36), being scoped. Phases 0–18 and every extra are done:
+- **Current phase:** 19 (#36). Design `docs/superpowers/specs/2027-01-02-kitchen-operations-design.md` approved
+  2027-01-02; 19a plan `docs/superpowers/plans/2027-01-02-phase-19a-shared-persistence.md` (#150–#153), then 19b
+  (#154); 19c deferred (#155). Phases 0–18 and every extra are done:
   Phases 0–6 and extras 7a–7y (2026-12-21/22), the demo page (8), end-to-end Cucumber (9) and the order flow
   (10) on 2026-12-22, roles and responsibilities (11, PR #27), addresses (12, PR #37) and the rule playground (13,
   PR #46) on 2026-12-23, the back-office UI (14, PR #57) and customer service cases (15, PR #67) on 2026-12-24,
@@ -32,6 +34,10 @@ Tick items off as they land, so this file shows where the project stands.
 ## Ground rules for agents
 
 - **Design first.** No scaffolding or code until the user approves the written design (Phase 0).
+- **Scoped work is a GitHub issue (since 2027-01-02).** Once a design or plan is written, every task in it gets an
+  issue in the phase's milestone, linked from the phase's scoping issue, before any code. So does anything deferred
+  (a follow-up, a review minor, a later slice such as 19c). Issue numbers go in the plan's tasks and in this file, so
+  the work can be picked up later from GitHub alone.
 - **Git:** commit only when the user asks. Never push to `main`; use a feature branch and a PR, merged by rebase.
   Every commit message starts with a Conventional Commit type (`feat:`, `fix:`, `docs:`…): it sets the next version.
 - **The book is copyrighted.** Read the chapters to get each model and its rules right, and write tests from
