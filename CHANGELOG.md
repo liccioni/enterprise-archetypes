@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.12.4...v0.13.0) (2027-01-02)
+
+
+### Features
+
+* make the slot sale horizon configurable ([ef09ac8](https://github.com/liccioni/enterprise-archetypes/commit/ef09ac8c78d332bda55b48b72bbca039cc8bfe62)), refs [#144](https://github.com/liccioni/enterprise-archetypes/issues/144)
+
 ## [0.12.4](https://github.com/liccioni/enterprise-archetypes/compare/v0.12.3...v0.12.4) (2027-01-02)
 
 
