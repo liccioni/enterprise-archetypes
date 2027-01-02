@@ -36,7 +36,7 @@ public class ChecklistEntity {
 
     protected ChecklistEntity() {}
 
-    ChecklistEntity(String id, String siteId, String name, LocalTime windowStart, LocalTime windowEnd, String roleType,
+    public ChecklistEntity(String id, String siteId, String name, LocalTime windowStart, LocalTime windowEnd, String roleType,
             LocalDate createdOn) {
         this.id = id;
         this.siteId = siteId;
@@ -45,5 +45,33 @@ public class ChecklistEntity {
         this.windowEnd = windowEnd;
         this.roleType = roleType;
         this.createdOn = createdOn;
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public String siteId() {
+        return siteId;
+    }
+
+    public String name() {
+        return name;
+    }
+
+    public LocalTime windowStart() {
+        return windowStart;
+    }
+
+    public LocalTime windowEnd() {
+        return windowEnd;
+    }
+
+    public String roleType() {
+        return roleType;
+    }
+
+    public LocalDate createdOn() {
+        return createdOn;
     }
 }

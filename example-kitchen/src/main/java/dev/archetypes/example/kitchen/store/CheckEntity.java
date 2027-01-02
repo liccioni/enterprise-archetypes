@@ -28,11 +28,27 @@ public class CheckEntity {
 
     protected CheckEntity() {}
 
-    CheckEntity(String id, String checklistId, int position, String label, String responsibility) {
+    public CheckEntity(String id, String checklistId, int position, String label, String responsibility) {
         this.id = id;
         this.checklistId = checklistId;
         this.position = position;
         this.label = label;
         this.responsibility = responsibility;
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public int position() {
+        return position;
+    }
+
+    public String label() {
+        return label;
+    }
+
+    public String responsibility() {
+        return responsibility;
     }
 }

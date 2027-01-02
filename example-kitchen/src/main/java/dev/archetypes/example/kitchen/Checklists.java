@@ -1,0 +1,127 @@
+package dev.archetypes.example.kitchen;
+
+import dev.archetypes.example.kitchen.store.CheckEntity;
+import dev.archetypes.example.kitchen.store.CheckRepository;
+import dev.archetypes.example.kitchen.store.ChecklistEntity;
+import dev.archetypes.example.kitchen.store.ChecklistRepository;
+import dev.archetypes.example.kitchen.store.SiteEntity;
+import dev.archetypes.example.kitchen.web.ChecklistView;
+import dev.archetypes.example.kitchen.web.NewChecklist.NewCheck;
+import dev.archetypes.example.persistence.web.Requests;
+import dev.archetypes.partyrelationship.PartyRelationshipManager;
+import dev.archetypes.partyrelationship.PartyRoleType;
+import dev.archetypes.partyrelationship.Responsibility;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * A site's checklists (Call 2): a daily window, the role type whose staff run it, and its checks in order. Each check
+ * is a responsibility of that role type, and its rule is the responsibility's conditions of satisfaction, which stay
+ * with the role type in the shared store. A checklist picks from what the role type has; it can't add to it.
+ */
+@Service
+@Transactional
+public class Checklists {
+
+    private final KitchenDirectory directory;
+    private final PartyRelationshipManager manager;
+    private final KitchenClock clock;
+    private final ChecklistRepository checklists;
+    private final CheckRepository checks;
+
+    Checklists(KitchenDirectory directory, PartyRelationshipManager manager, KitchenClock clock,
+            ChecklistRepository checklists, CheckRepository checks) {
+        this.directory = directory;
+        this.manager = manager;
+        this.clock = clock;
+        this.checklists = checklists;
+        this.checks = checks;
+    }
+
+    /**
+     * A new checklist at the site, created today in the site's time zone. Every check must name a responsibility of
+     * {@code roleType} that has conditions of satisfaction, and the window must end after it starts.
+     */
+    public ChecklistEntity create(String siteId, String name, LocalTime windowStart, LocalTime windowEnd,
+            String roleType, List<NewCheck> newChecks) {
+        SiteEntity site = directory.site(Requests.required(siteId, "site"));
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("name is required");
+        }
+        Requests.required(windowStart, "windowStart");
+        Requests.required(windowEnd, "windowEnd");
+        if (!windowStart.isBefore(windowEnd)) {
+            throw new IllegalArgumentException("the window must end after it starts: " + windowStart + " to "
+                    + windowEnd);
+        }
+        PartyRoleType type = manager.findRoleType(Requests.required(roleType, "roleType"))
+                .orElseThrow(() -> new IllegalArgumentException("no role type " + roleType));
+        if (newChecks == null || newChecks.isEmpty()) {
+            throw new IllegalArgumentException("a checklist needs at least one check");
+        }
+        for (int i = 0; i < newChecks.size(); i++) {
+            requireCheck(type, newChecks.get(i), "checks[" + i + "]");
+        }
+        if (checklists.existsBySiteIdAndName(site.id(), name)) {
+            throw new KitchenConflictException("the site already has a checklist named " + name);
+        }
+        ChecklistEntity checklist = checklists.save(new ChecklistEntity(UUID.randomUUID().toString(), site.id(), name,
+                windowStart, windowEnd, type.name(), clock.today(ZoneId.of(site.timeZone()))));
+        for (int i = 0; i < newChecks.size(); i++) {
+            NewCheck check = newChecks.get(i);
+            checks.save(new CheckEntity(UUID.randomUUID().toString(), checklist.id(), i + 1, check.label(),
+                    check.responsibility()));
+        }
+        return checklist;
+    }
+
+    /** The checklist with this id; an unknown one is a {@link NoSuchElementException}. */
+    @Transactional(readOnly = true)
+    public ChecklistEntity checklist(String checklistId) {
+        return checklists.findById(checklistId)
+                .orElseThrow(() -> new NoSuchElementException("no checklist " + checklistId));
+    }
+
+    /** Its checks, in order. */
+    @Transactional(readOnly = true)
+    public List<CheckEntity> checks(String checklistId) {
+        return checks.findByChecklistIdOrderByPosition(checklistId);
+    }
+
+    /** The checklist with each check's rule. */
+    @Transactional(readOnly = true)
+    public ChecklistView view(String checklistId) {
+        return view(checklist(checklistId));
+    }
+
+    /** The site's checklists by name, each with its checks' rules. */
+    @Transactional(readOnly = true)
+    public List<ChecklistView> ofSite(String siteId) {
+        return checklists.findBySiteIdOrderByName(siteId).stream().map(this::view).toList();
+    }
+
+    private ChecklistView view(ChecklistEntity checklist) {
+        PartyRoleType type = manager.findRoleType(checklist.roleType()).orElseThrow();
+        return ChecklistView.of(checklist, checks(checklist.id()),
+                responsibility -> type.findResponsibility(responsibility).orElseThrow());
+    }
+
+    private static void requireCheck(PartyRoleType type, NewCheck check, String field) {
+        Requests.required(check, field);
+        if (check.label() == null || check.label().isBlank()) {
+            throw new IllegalArgumentException(field + ".label is required");
+        }
+        String name = Requests.required(check.responsibility(), field + ".responsibility");
+        Responsibility responsibility = type.findResponsibility(name)
+                .orElseThrow(() -> new IllegalArgumentException(type.name() + " has no responsibility " + name));
+        if (responsibility.conditionsOfSatisfaction() == null) {
+            throw new IllegalArgumentException(name + " of " + type.name()
+                    + " has no conditions of satisfaction to check");
+        }
+    }
+}
