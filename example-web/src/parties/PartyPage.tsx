@@ -11,10 +11,11 @@ import { formatMoney } from "../lib/money";
 import { NewOrderForm } from "../orders/NewOrderForm";
 import { AddressesCard } from "./AddressesCard";
 import { CasesCard } from "./CasesCard";
+import { RelationshipsCard } from "./RelationshipsCard";
 import { RolesCard } from "./RolesCard";
 import { PageHeader } from "../layout/PageHeader";
 
-/** One party: who it is, its addresses, its roles and responsibilities, its cases, and its orders. */
+/** One party: who it is, its addresses, its roles and responsibilities, its relationships, its cases, and its orders. */
 export function PartyPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
@@ -71,6 +72,7 @@ export function PartyPage() {
       </Card>
       <AddressesCard party={p} />
       <RolesCard partyId={p.id} />
+      <RelationshipsCard partyId={p.id} />
       <CasesCard partyId={p.id} />
       <Card withBorder>
         <Group justify="space-between" mb="sm">

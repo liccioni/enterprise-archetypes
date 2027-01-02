@@ -1,6 +1,7 @@
 import { Button, Card, Group, Stack, Text, TextInput } from "@mantine/core";
 import { useRef, useState } from "react";
 import { ApiError } from "../api/client";
+import { RuleTextInput } from "../components/RuleTextInput";
 import { parseRule } from "../api/rules";
 import type { RuleOutcome } from "../api/types";
 import { Block, type Steps } from "./Block";
@@ -82,15 +83,13 @@ export function RuleCard({ rule, outcome, removable, partyName, onRename, onText
           )}
         </Group>
         <Group gap="xs" align="flex-start">
-          <TextInput
+          <RuleTextInput
             ref={text}
             aria-label="Rule as text"
-            placeholder="e.g. isMember AND quantityOrdered >= 10"
             value={rule.text}
             onChange={(e) => onText(e.currentTarget.value)}
             error={textError}
             style={{ flex: 1 }}
-            styles={{ input: { fontFamily: "var(--mantine-font-family-monospace)" } }}
           />
           <Button variant="default" onClick={apply} loading={applying}>
             Apply text
