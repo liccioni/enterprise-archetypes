@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.1](https://github.com/liccioni/enterprise-archetypes/compare/v0.16.0...v0.16.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* seed the kitchen demo before the app serves requests ([5c0237f](https://github.com/liccioni/enterprise-archetypes/commit/5c0237f3d3033c26fe4fe436c50a05b9a40739bf))
+
 ## [0.16.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.15.0...v0.16.0) (2027-01-02)
 
 
