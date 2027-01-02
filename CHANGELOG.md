@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.15.0...v0.16.0) (2027-01-02)
+
+
+### Features
+
+* kitchen checklist and alerts pages ([976001c](https://github.com/liccioni/enterprise-archetypes/commit/976001c28e3c2121f49e68a38bf23dd67ef2b519))
+* kitchen overview and site pages ([4326625](https://github.com/liccioni/enterprise-archetypes/commit/432662568819046738d8773a935b32194bc0335c))
+
 ## [0.15.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.14.0...v0.15.0) (2027-01-02)
 
 
