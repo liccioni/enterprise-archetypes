@@ -12,28 +12,46 @@ import org.springframework.beans.factory.ObjectProvider;
  */
 public class ModuleMigrator {
 
-    private final List<String> applied;
+    private final DataSource dataSource;
+    private final List<ModuleMigrations> modules;
 
     public ModuleMigrator(DataSource dataSource, ObjectProvider<ModuleMigrations> modules) {
-        this.applied = modules.orderedStream()
+        this.dataSource = dataSource;
+        this.modules = modules.stream()
                 .sorted(Comparator.comparingInt(ModuleMigrations::order).thenComparing(ModuleMigrations::name))
-                .peek(module -> Flyway.configure()
-                        .dataSource(dataSource)
-                        .locations(module.location())
-                        .table(module.historyTable())
-                        .failOnMissingLocations(false)
-                        // Modules share one schema: a later module's history starts in a schema an earlier one filled.
-                        // Baseline at 0 so that history's own V1 still runs.
-                        .baselineOnMigrate(true)
-                        .baselineVersion("0")
-                        .load()
-                        .migrate())
-                .map(ModuleMigrations::name)
                 .toList();
+        migrateAll();
     }
 
-    /** The names of the modules migrated, in the order they ran. */
-    public List<String> applied() {
-        return applied;
+    /** The names of the modules, in the order they run. */
+    public List<String> orderOfRun() {
+        return modules.stream().map(ModuleMigrations::name).toList();
+    }
+
+    /** Empties the schema, histories included, then runs every module's migrations again, as at start-up. */
+    public void cleanAndMigrateAll() {
+        Flyway.configure()
+                .dataSource(dataSource)
+                .cleanDisabled(false)
+                .load()
+                .clean();
+        migrateAll();
+    }
+
+    private void migrateAll() {
+        for (int i = 0; i < modules.size(); i++) {
+            ModuleMigrations module = modules.get(i);
+            Flyway.configure()
+                    .dataSource(dataSource)
+                    .locations(module.location())
+                    .table(module.historyTable())
+                    .failOnMissingLocations(false)
+                    // Modules share one schema, so every module after the first finds it filled by an earlier one and
+                    // baselines at 0 (its V1 still runs). The first runs on an empty schema and keeps Flyway's check.
+                    .baselineOnMigrate(i > 0)
+                    .baselineVersion("0")
+                    .load()
+                    .migrate();
+        }
     }
 }
