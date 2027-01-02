@@ -103,10 +103,10 @@ export function RolesPage() {
                     ) : (
                       <List size="sm" spacing={4}>
                         {type.mandatory.map((r) => (
-                          <Responsibility key={r.name} responsibility={r} how="mandatory" />
+                          <Responsibility key={`mandatory-${r.name}`} responsibility={r} how="mandatory" />
                         ))}
                         {type.optional.map((r) => (
-                          <Responsibility key={r.name} responsibility={r} how="optional" />
+                          <Responsibility key={`optional-${r.name}`} responsibility={r} how="optional" />
                         ))}
                       </List>
                     )}

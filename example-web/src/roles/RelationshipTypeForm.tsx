@@ -6,7 +6,7 @@ import { IconArrowRight, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { RuleTextInput } from "../components/RuleTextInput";
-import { defineRelationshipType, ruleErrors, ruleFromText } from "./api";
+import { blankIsAbsent, defineRelationshipType, ruleErrors, ruleFromText } from "./api";
 
 interface PairValues {
   /** Keeps each pair's inputs with it when an earlier one is removed. */
@@ -22,7 +22,6 @@ interface Values {
   requirements: string;
 }
 
-const blankIsAbsent = (value: string) => value.trim() || undefined;
 const newPair = (): PairValues => ({ key: randomId(), client: "", supplier: "" });
 const chosen = (v: string) => (v ? null : "Choose a role type");
 
