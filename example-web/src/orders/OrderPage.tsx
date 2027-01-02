@@ -49,7 +49,11 @@ export function OrderPage() {
   const { id = "" } = useParams();
   const queryClient = useQueryClient();
   const order = useQuery({ queryKey: ["order", id], queryFn: () => getOrder(id) });
-  const [showIn, setShowIn] = useState<string | null>(null);
+  // the currency to show the totals in, for the order it was chosen on: moving to another order, or to one already
+  // in that currency, shows none
+  const [chosen, setChosen] = useState<{ order: string; currency: string } | null>(null);
+  const showIn =
+    chosen && chosen.order === id && chosen.currency !== order.data?.total?.currency ? chosen.currency : null;
   // the payment event's type, not the action: the amount is the balance due when the payment is recorded
   const [paying, setPaying] = useState<string | null>(null);
   const [paidBy, setPaidBy] = useState<PaidByValue>(emptyPaidBy);
@@ -218,7 +222,7 @@ export function OrderPage() {
               placeholder={currency}
               data={others}
               value={showIn}
-              onChange={setShowIn}
+              onChange={(code) => setChosen(code ? { order: id, currency: code } : null)}
               clearable
               w={120}
             />

@@ -6,12 +6,14 @@ import dev.archetypes.money.CurrencyConverter;
 import dev.archetypes.money.ExchangeRate;
 import dev.archetypes.money.ExchangeRateType;
 import dev.archetypes.rule.RuleContext;
+import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,10 +23,16 @@ import org.springframework.transaction.annotation.Transactional;
  * one: a rate names only a type kept here, rates for a pair overlap only if their types differ, and the queries
  * without a type see only untyped rates. Types are stored without applicability rules, so one with rules is refused
  * and every stored type applies whenever it is valid.
+ *
+ * <p>Adding a rate first locks the one row of {@code exchange_rate_lock}, so two requests can't both pass the overlap
+ * check before either stores its rate.
  */
 @Component
 @Transactional
 public class JpaCurrencyConverter implements CurrencyConverter {
+
+    /** A stored rate and the id it is kept under, by which it can be ended. */
+    public record StoredExchangeRate(UUID id, ExchangeRate rate) {}
 
     private static final Comparator<ExchangeRate> EARLIEST_FIRST = Comparator.comparing(
             rate -> rate.validity().validFrom(), Comparator.nullsFirst(Comparator.naturalOrder()));
@@ -32,15 +40,27 @@ public class JpaCurrencyConverter implements CurrencyConverter {
     private final ExchangeRateRepository rates;
     private final ExchangeRateTypeRepository types;
     private final CurrencyRegistry currencies;
+    private final EntityManager entityManager;
 
-    JpaCurrencyConverter(ExchangeRateRepository rates, ExchangeRateTypeRepository types, CurrencyRegistry currencies) {
+    JpaCurrencyConverter(ExchangeRateRepository rates, ExchangeRateTypeRepository types, CurrencyRegistry currencies,
+            EntityManager entityManager) {
         this.rates = rates;
         this.types = types;
         this.currencies = currencies;
+        this.entityManager = entityManager;
     }
 
     @Override
     public void addExchangeRate(ExchangeRate rate) {
+        store(rate);
+    }
+
+    /**
+     * Adds {@code rate} as {@link #addExchangeRate} does.
+     *
+     * @return the id the rate is kept under
+     */
+    public UUID store(ExchangeRate rate) {
         Objects.requireNonNull(rate, "rate");
         if (rate.rate().stripTrailingZeros().scale() > 9 || rate.rate().precision() - rate.rate().scale() > 10) {
             throw new IllegalArgumentException("a rate is kept to at most 10 digits before the point and 9 after: "
@@ -49,12 +69,44 @@ public class JpaCurrencyConverter implements CurrencyConverter {
         if (rate.rateType() != null && !types.existsById(rate.rateType())) {
             throw new IllegalArgumentException("§11.8.2 no exchange rate type " + rate.rateType() + " is kept");
         }
+        // held until this transaction ends, so the next writer's check sees this rate
+        entityManager.createNativeQuery("select id from exchange_rate_lock where id = 1 for update").getSingleResult();
         if (existing(rate) != null) {
             throw new IllegalArgumentException("a rate from " + rate.fromCurrency().alphabeticCode() + " to "
                     + rate.toCurrency().alphabeticCode() + (rate.rateType() == null ? "" : " of type " + rate.rateType())
                     + " already applies " + during(existing(rate)));
         }
-        rates.save(new ExchangeRateEntity(rate));
+        return rates.save(new ExchangeRateEntity(rate)).id;
+    }
+
+    /** The stored rates of a pair and type (null for untyped), each with its id, in no particular order. */
+    @Transactional(readOnly = true)
+    public List<StoredExchangeRate> storedExchangeRates(Currency from, Currency to, String rateType) {
+        return entitiesOfType(from, to, rateType).map(entity -> new StoredExchangeRate(entity.id,
+                entity.toRate(currencies))).toList();
+    }
+
+    /**
+     * Ends the rate kept under {@code id} at {@code end}. A rate can only be ended earlier than it ends now, never
+     * extended, so ending one can't make it overlap another.
+     *
+     * @return the ended rate, or empty if no rate is kept under {@code id}
+     * @throws IllegalArgumentException if {@code end} is later than the rate's end, or not after its start
+     */
+    public Optional<StoredExchangeRate> endExchangeRate(UUID id, Instant end) {
+        Objects.requireNonNull(end, "validTo");
+        return rates.findById(Objects.requireNonNull(id, "id")).map(entity -> {
+            if (entity.validTo != null && end.isAfter(entity.validTo)) {
+                throw new IllegalArgumentException("a rate can only be ended earlier: this one ends on "
+                        + date(entity.validTo));
+            }
+            if (entity.validFrom != null && !end.isAfter(entity.validFrom)) {
+                throw new IllegalArgumentException("a rate can't end before it starts: this one starts on "
+                        + date(entity.validFrom));
+            }
+            entity.validTo = end;
+            return new StoredExchangeRate(entity.id, entity.toRate(currencies));
+        });
     }
 
     @Override
@@ -129,10 +181,13 @@ public class JpaCurrencyConverter implements CurrencyConverter {
     }
 
     private Stream<ExchangeRate> ofType(Currency from, Currency to, String rateType) {
+        return entitiesOfType(from, to, rateType).map(entity -> entity.toRate(currencies));
+    }
+
+    private Stream<ExchangeRateEntity> entitiesOfType(Currency from, Currency to, String rateType) {
         Objects.requireNonNull(from, "from");
         Objects.requireNonNull(to, "to");
         return rates.findByFromCurrencyAndToCurrency(from.alphabeticCode(), to.alphabeticCode()).stream()
-                .filter(entity -> Objects.equals(entity.rateType, rateType))
-                .map(entity -> entity.toRate(currencies));
+                .filter(entity -> Objects.equals(entity.rateType, rateType));
     }
 }

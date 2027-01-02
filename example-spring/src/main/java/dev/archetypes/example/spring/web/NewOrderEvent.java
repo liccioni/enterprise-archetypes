@@ -47,6 +47,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -92,10 +93,23 @@ record NewOrderEvent(
                     // the value isn't echoed: it may be a whole card number typed in the wrong place
                     throw new IllegalArgumentException("last4 must be the card number's last four digits");
                 }
+                refuseCardNumber(association, "association");
+                refuseCardNumber(nameOnCard, "nameOnCard");
                 return new PaymentCard(association, "•••• " + last4, nameOnCard, endOf(expiry), billingAddress,
                         null, null, null);
             }
             throw new IllegalArgumentException("method type must be CASH, CHEQUE or CARD: " + kind);
+        }
+
+        /** Twelve or more digits, alone or split by spaces or dashes: as much of a card number as is never kept. */
+        private static final Pattern CARD_NUMBER = Pattern.compile("\\d(?:[ -]?\\d){11,}");
+
+        private static void refuseCardNumber(String value, String field) {
+            if (value != null && CARD_NUMBER.matcher(value).find()) {
+                // as with last4, the value isn't echoed
+                throw new IllegalArgumentException(field + " must not hold a card number: only its last four digits"
+                        + " are taken, in last4");
+            }
         }
 
         private static Instant endOf(String expiry) {

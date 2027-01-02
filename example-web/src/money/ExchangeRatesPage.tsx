@@ -2,8 +2,8 @@ import { Button, Card, Group, Select, Stack, Table, Text, TextInput, Title } fro
 import { notifications } from "@mantine/notifications";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { addRate, addRateType, convert, listCurrencies, listRates, listRateTypes } from "../api/money";
-import type { ConversionView, NewExchangeRate } from "../api/types";
+import { addRate, addRateType, convert, endRate, listCurrencies, listRates, listRateTypes } from "../api/money";
+import type { ExchangeRateView, NewExchangeRate } from "../api/types";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { PageHeader } from "../layout/PageHeader";
 import { day } from "../lib/format";
@@ -11,6 +11,25 @@ import { formatMoney } from "../lib/money";
 
 /** A date input's day as the instant the API takes: midnight UTC. */
 const instant = (date: string) => (date ? `${date}T00:00:00Z` : undefined);
+
+/**
+ * A rate as given, rounded half up to at most 6 decimal places: rates are kept to 9, more than a table needs. Done on
+ * the digits, never through a floating-point number.
+ */
+function rateText(rate: string): string {
+  const [whole, fraction = ""] = rate.split(".");
+  if (fraction.length <= 6) return rate;
+  const scaled = BigInt(whole + fraction.slice(0, 6)) + (Number(fraction[6]) >= 5 ? 1n : 0n);
+  const digits = scaled.toString().padStart(7, "0");
+  const kept = `${digits.slice(0, -6)}.${digits.slice(-6)}`.replace(/\.?0+$/, "");
+  return kept;
+}
+
+/** A rate's pair and type, as the ending form names it: "GBP→EUR card" or "GBP→USD". */
+const pairOf = (r: ExchangeRateView) => `${r.from}→${r.to}${r.type ? ` ${r.type}` : ""}`;
+
+/** The type filter's value for untyped rates; a type's identifier can't be empty, so this can't clash with one. */
+const UNTYPED = "";
 
 /** Spreads only the fields that have a value, so the API sees them as absent rather than empty. */
 const present = (fields: Record<string, string | undefined>) =>
@@ -102,6 +121,11 @@ function RatesCard({ codes, typeIds }: { codes: string[]; typeIds: string[] }) {
   const [validFrom, setValidFrom] = useState("");
   const [validTo, setValidTo] = useState("");
   const [type, setType] = useState<string | null>(null);
+  const [showFrom, setShowFrom] = useState<string | null>(null);
+  const [showTo, setShowTo] = useState<string | null>(null);
+  const [showType, setShowType] = useState<string | null>(null);
+  const [ending, setEnding] = useState<ExchangeRateView | null>(null);
+  const [endsOn, setEndsOn] = useState("");
   const add = useMutation({
     mutationFn: (request: NewExchangeRate) => addRate(request),
     onSuccess: async () => {
@@ -110,11 +134,63 @@ function RatesCard({ codes, typeIds }: { codes: string[]; typeIds: string[] }) {
       notifications.show({ message: "Rate added", color: "green" });
     },
   });
+  const end = useMutation({
+    mutationFn: ({ id, on }: { id: string; on: string }) => endRate(id, instant(on)!),
+    onSuccess: async () => {
+      setEnding(null);
+      setEndsOn("");
+      await queryClient.invalidateQueries({ queryKey: ["exchange-rates"] });
+      notifications.show({ message: "Rate ended", color: "green" });
+    },
+  });
+  const putOff = () => {
+    setEnding(null);
+    setEndsOn("");
+    end.reset();
+  };
+  const shown = (rates.data ?? []).filter(
+    (r) =>
+      (showFrom === null || r.from === showFrom) &&
+      (showTo === null || r.to === showTo) &&
+      (showType === null || (r.type ?? UNTYPED) === showType),
+  );
   return (
     <Card withBorder mb="md" component="section" aria-label="Rates">
       <Title order={3} mb="sm">
         Rates
       </Title>
+      <Group align="end" mb="xs">
+        <Select
+          label="Show from"
+          placeholder="Any"
+          data={codes}
+          value={showFrom}
+          onChange={setShowFrom}
+          clearable
+          w={110}
+        />
+        <Select label="Show to" placeholder="Any" data={codes} value={showTo} onChange={setShowTo} clearable w={110} />
+        <Select
+          label="Show type"
+          placeholder="Any"
+          data={[{ value: UNTYPED, label: "Untyped" }, ...typeIds.map((id) => ({ value: id, label: id }))]}
+          value={showType}
+          onChange={setShowType}
+          clearable
+          w={140}
+        />
+        <Button
+          variant="subtle"
+          disabled={showFrom === null && showTo === null && showType === null}
+          onClick={() => {
+            setShowFrom(null);
+            setShowTo(null);
+            setShowType(null);
+          }}
+        >
+          Show all rates
+        </Button>
+      </Group>
       <Table mb="sm">
         <Table.Thead>
           <Table.Tr>
@@ -123,22 +199,68 @@ function RatesCard({ codes, typeIds }: { codes: string[]; typeIds: string[] }) {
             <Table.Th>Rate</Table.Th>
             <Table.Th>Valid</Table.Th>
             <Table.Th>Type</Table.Th>
+            <Table.Th />
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {(rates.data ?? []).map((r) => (
-            <Table.Tr key={`${r.from}-${r.to}-${r.type}-${r.validFrom}`}>
+          {shown.map((r) => (
+            <Table.Tr key={r.id ?? `${r.from}-${r.to}-${r.type}-${r.validFrom}`}>
               <Table.Td>{r.from}</Table.Td>
               <Table.Td>{r.to}</Table.Td>
-              <Table.Td>{r.rate}</Table.Td>
+              <Table.Td title={r.rate}>{rateText(r.rate)}</Table.Td>
               <Table.Td>
                 {r.validFrom ? day(r.validFrom) : "…"} to {r.validTo ? day(r.validTo) : "…"}
               </Table.Td>
               <Table.Td>{r.type ?? "Untyped"}</Table.Td>
+              <Table.Td>
+                {r.id && (
+                  <Button
+                    size="compact-sm"
+                    variant="subtle"
+                    onClick={() => {
+                      end.reset();
+                      setEndsOn("");
+                      setEnding(r);
+                    }}
+                  >
+                    End
+                  </Button>
+                )}
+              </Table.Td>
             </Table.Tr>
           ))}
+          {rates.data && shown.length === 0 && (
+            <Table.Tr>
+              <Table.Td colSpan={6}>
+                <Text c="dimmed" size="sm">
+                  No rates match
+                </Text>
+              </Table.Td>
+            </Table.Tr>
+          )}
         </Table.Tbody>
       </Table>
+      {ending && (
+        <Group align="end" mb="sm" role="group" aria-label={`End the ${pairOf(ending)} rate`}>
+          <TextInput
+            label="Ends on"
+            description={`The first day the ${pairOf(ending)} rate no longer applies`}
+            type="date"
+            value={endsOn}
+            onChange={(e) => setEndsOn(e.currentTarget.value)}
+          />
+          <Button
+            variant="default"
+            disabled={!endsOn || end.isPending}
+            onClick={() => end.mutate({ id: ending.id!, on: endsOn })}
+          >
+            End rate
+          </Button>
+          <Button variant="subtle" onClick={putOff}>
+            Cancel
+          </Button>
+        </Group>
+      )}
       <Group align="end">
         <Select label="From" data={codes} value={from} onChange={setFrom} w={100} />
         <Select label="To" data={codes} value={to} onChange={setTo} w={100} />
@@ -151,8 +273,7 @@ function RatesCard({ codes, typeIds }: { codes: string[]; typeIds: string[] }) {
         />
         <TextInput
           label="Valid to"
-          description="A rate with no end would block every later rate for the pair"
-          required
+          description="Leave empty for no end yet; End sets one later"
           type="date"
           value={validTo}
           onChange={(e) => setValidTo(e.currentTarget.value)}
@@ -160,7 +281,7 @@ function RatesCard({ codes, typeIds }: { codes: string[]; typeIds: string[] }) {
         <Select label="Type" placeholder="Untyped" data={typeIds} value={type} onChange={setType} clearable w={140} />
         <Button
           variant="default"
-          disabled={!from || !to || !rate.trim() || !validTo || add.isPending}
+          disabled={!from || !to || !rate.trim() || add.isPending}
           onClick={() =>
             add.mutate({
               from: from!,
@@ -173,7 +294,7 @@ function RatesCard({ codes, typeIds }: { codes: string[]; typeIds: string[] }) {
           Add rate
         </Button>
       </Group>
-      <ProblemAlert error={add.error ?? rates.error} />
+      <ProblemAlert error={end.error ?? add.error ?? rates.error} />
     </Card>
   );
 }
@@ -184,13 +305,11 @@ function ConvertCard({ codes, typeIds }: { codes: string[]; typeIds: string[] })
   const [to, setTo] = useState<string | null>(null);
   const [on, setOn] = useState("");
   const [type, setType] = useState<string | null>(null);
-  const [result, setResult] = useState<ConversionView | null>(null);
-  const run = useMutation({
-    mutationFn: () =>
-      convert({ amount: amount.trim(), from: from!, to: to!, at: instant(on), type: type ?? undefined }),
-    onSuccess: setResult,
-    onError: () => setResult(null),
-  });
+  const request = { amount: amount.trim(), from: from!, to: to!, at: instant(on), type: type ?? undefined };
+  const run = useMutation({ mutationFn: convert });
+  // a result or error is shown only while the inputs are still the ones it was run for
+  const current = JSON.stringify(run.variables) === JSON.stringify(request);
+  const result = current ? run.data : undefined;
   return (
     <Card withBorder mb="md" component="section" aria-label="Convert">
       <Title order={3} mb="sm">
@@ -206,7 +325,7 @@ function ConvertCard({ codes, typeIds }: { codes: string[]; typeIds: string[] })
           <Button
             variant="default"
             disabled={!amount.trim() || !from || !to || run.isPending}
-            onClick={() => run.mutate()}
+            onClick={() => run.mutate(request)}
           >
             Convert
           </Button>
@@ -216,7 +335,7 @@ function ConvertCard({ codes, typeIds }: { codes: string[]; typeIds: string[] })
             {formatMoney(result.amount)} = {formatMoney(result.converted)} at {result.rate.rate}
           </Text>
         )}
-        <ProblemAlert error={run.error} />
+        <ProblemAlert error={current ? run.error : null} />
       </Stack>
     </Card>
   );

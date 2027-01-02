@@ -181,4 +181,55 @@ class ExchangeRateApiTest {
         status(mvc.get().uri("/api/conversions").param("amount", "1").param("from", "EUR").param("to", "USD")
                 .exchange(), 404);
     }
+
+    @Test
+    void convertingACurrencyToItselfIsTheIdentity() throws Exception {
+        JsonNode conversion = status(mvc.get().uri("/api/conversions").param("amount", "12.5").param("from", "GBP")
+                .param("to", "GBP").exchange(), 200);
+        assertThat(conversion.get("converted").get("amount").stringValue()).isEqualTo("12.5");
+        assertThat(conversion.get("converted").get("currency").stringValue()).isEqualTo("GBP");
+        JsonNode rate = conversion.get("rate");
+        assertThat(rate.get("rate").stringValue()).isEqualTo("1");
+        assertThat(rate.get("from").stringValue()).isEqualTo("GBP");
+        assertThat(rate.get("to").stringValue()).isEqualTo("GBP");
+        assertThat(rate.get("id").isNull()).isTrue();
+        assertThat(rate.get("validFrom").isNull()).isTrue();
+    }
+
+    @Test
+    void endsARateSoALaterOneCanBeAdded() throws Exception {
+        String own = type(); // a type of its own, so the open-ended rate blocks no other test
+        JsonNode open = status(post("/api/exchange-rates", """
+                {"from": "GBP", "to": "EUR", "rate": "1.17", "validFrom": "%s", "type": "%s"}
+                """.formatted(at(1), own)), 201);
+        String id = open.get("id").stringValue();
+        assertThat(id).isNotBlank();
+        status(post("/api/exchange-rates", """
+                {"from": "GBP", "to": "EUR", "rate": "1.18", "validFrom": "%s", "validTo": "%s", "type": "%s"}
+                """.formatted(at(3), at(5), own)), 409);
+        JsonNode ended = status(post("/api/exchange-rates/" + id + "/end", "{\"validTo\": \"%s\"}".formatted(at(3))),
+                200);
+        assertThat(ended.get("id").stringValue()).isEqualTo(id);
+        assertThat(ended.get("validTo").stringValue()).isEqualTo(at(3));
+        rate("GBP", "EUR", "1.18", 3, 5, own);
+        JsonNode listed = status(mvc.get().uri("/api/exchange-rates").param("type", own).exchange(), 200);
+        assertThat(listed.valueStream().map(r -> r.get("id").stringValue())).contains(id).hasSize(2);
+    }
+
+    @Test
+    void aRateCantEndBeforeItStartsOrLaterThanItEnds() throws Exception {
+        String id = rate("GBP", "USD", "1.27", 2, 4, null).get("id").stringValue();
+        JsonNode early = status(post("/api/exchange-rates/" + id + "/end", "{\"validTo\": \"%s\"}".formatted(at(1))),
+                400);
+        assertThat(early.get("detail").stringValue()).contains("before it starts");
+        status(post("/api/exchange-rates/" + id + "/end", "{\"validTo\": \"%s\"}".formatted(at(2))), 400);
+        status(post("/api/exchange-rates/" + id + "/end", "{\"validTo\": \"%s\"}".formatted(at(6))), 400);
+        status(post("/api/exchange-rates/" + id + "/end", "{}"), 400);
+    }
+
+    @Test
+    void endingAnUnknownRateIs404() throws Exception {
+        status(post("/api/exchange-rates/" + UUID.randomUUID() + "/end", "{\"validTo\": \"%s\"}".formatted(at(1))),
+                404);
+    }
 }

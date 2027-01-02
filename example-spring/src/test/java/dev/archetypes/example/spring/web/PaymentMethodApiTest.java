@@ -95,6 +95,22 @@ class PaymentMethodApiTest extends OrderApiFixtures {
     }
 
     @Test
+    void aCardNumberIsRefusedInTheNetworkAndNameFields() throws Exception {
+        JsonNode order = opened(salesOrder());
+        for (String number : new String[] {"4111111111111111", "4111 1111 1111 1111", "4111-1111-1111"}) {
+            JsonNode network = status(event(order, pay("ACCEPT_PAYMENT", CARD.replace("Visa", number))), 400);
+            assertThat(network.get("detail").stringValue()).contains("association").doesNotContain(number);
+            JsonNode name = status(event(order, pay("ACCEPT_PAYMENT", CARD.replace("B JONES", "B JONES " + number))),
+                    400);
+            assertThat(name.get("detail").stringValue()).contains("nameOnCard").doesNotContain(number);
+        }
+        assertThat(get(order).get("amountPaid").get("amount").stringValue()).isEqualTo("0");
+        // eleven digits, or a name, are fine
+        assertThat(last(ok(order, pay("ACCEPT_PAYMENT", CARD.replace("Visa", "Visa 12345678901")))))
+                .contains("Visa 12345678901");
+    }
+
+    @Test
     void aChequeNeedsItsFields() throws Exception {
         JsonNode order = opened(salesOrder());
         status(event(order, pay("ACCEPT_PAYMENT", CHEQUE.replace("\"payee\": \"Acme Ltd\"", "\"payee\": null"))),
