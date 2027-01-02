@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import dev.archetypes.crm.CrmRoleTypes;
-import dev.archetypes.partyrelationship.PartyRelationshipManager;
-import dev.archetypes.partyrelationship.PartyRoleType;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,9 +24,6 @@ class CaseApiTest {
     @Autowired
     MockMvcTester mvc;
 
-    @Autowired
-    PartyRelationshipManager roles;
-
     private final String suffix = UUID.randomUUID().toString().substring(0, 8);
     private final String bob = "bob-" + suffix;
     private final String alice = "alice-" + suffix;
@@ -48,12 +43,6 @@ class CaseApiTest {
 
     @BeforeEach
     void customerAndRepresentatives() throws Exception {
-        for (PartyRoleType type : List.of(CrmRoleTypes.CUSTOMER, CrmRoleTypes.CUSTOMER_AGENT,
-                CrmRoleTypes.CUSTOMER_SERVICE_REPRESENTATIVE)) {
-            if (roles.findRoleType(type.name()).isEmpty()) {
-                roles.defineRoleType(type);
-            }
-        }
         person(bob, "Bob", "Jones-" + suffix, """
                 {"kind": "TELECOM", "countryCode": "44", "areaCode": "0113", "number": "4960000", "uses": ["home"]},
                 {"kind": "GEOGRAPHIC", "lines": ["2 Mill Road"], "country": "GB", "uses": ["home"]}""");
