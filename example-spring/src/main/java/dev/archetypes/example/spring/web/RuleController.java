@@ -1,7 +1,7 @@
 package dev.archetypes.example.spring.web;
 
-import dev.archetypes.example.spring.rule.RuleContextJson;
-import dev.archetypes.example.spring.rule.RuleSetJson;
+import dev.archetypes.example.persistence.rule.RuleContextJson;
+import dev.archetypes.example.persistence.rule.RuleSetJson;
 import dev.archetypes.rule.RuleContext;
 import dev.archetypes.rule.RuleSet;
 import java.util.Objects;

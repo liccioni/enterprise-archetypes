@@ -1,7 +1,7 @@
 package dev.archetypes.example.spring.web;
 
 import dev.archetypes.common.Preconditions;
-import dev.archetypes.example.spring.party.JpaPartyManager;
+import dev.archetypes.example.persistence.party.JpaPartyManager;
 import dev.archetypes.order.OrderManager;
 import dev.archetypes.order.PartySummaryRoleInOrder;
 import dev.archetypes.party.Party;

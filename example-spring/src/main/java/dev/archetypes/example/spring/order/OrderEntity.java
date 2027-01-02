@@ -1,6 +1,6 @@
 package dev.archetypes.example.spring.order;
 
-import dev.archetypes.example.spring.persistence.Columns;
+import dev.archetypes.example.persistence.support.Columns;
 import dev.archetypes.order.OrderKind;
 import dev.archetypes.order.PartySummaryRoleInOrder;
 import jakarta.persistence.CascadeType;

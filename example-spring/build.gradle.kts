@@ -25,10 +25,12 @@ val web = configurations.create("web") {
 
 dependencies {
     implementation(project(":archetypes"))
+    // Parties, roles and saved rule sets: their storage, migrations (db/shared) and the runner for every module's.
+    implementation(project(":example-persistence"))
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     // Jackson 3 (tools.jackson.*) for the hand-written JSON columns; Boot 4 no longer pulls it in with JPA.
     implementation("org.springframework.boot:spring-boot-starter-jackson")
-    // Flyway builds the schema from src/main/resources/db/migration; Boot 4 ships its auto-configuration in this starter.
+    // Flyway builds the shop's schema from src/main/resources/db/shop (ShopPersistence), after the shared one.
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     // Boot 4 names the servlet web stack "webmvc"; it brings embedded Tomcat and Jackson 3 message conversion.
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
@@ -41,6 +43,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
     // ...and this one has MockMvc (@AutoConfigureMockMvc, MockMvcTester).
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation(testFixtures(project(":example-persistence")))
     testRuntimeOnly(libs.junit.platform.launcher)
 
     web(project(path = ":example-web", configuration = "webDist"))

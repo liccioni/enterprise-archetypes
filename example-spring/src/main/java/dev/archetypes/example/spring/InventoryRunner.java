@@ -3,7 +3,7 @@ package dev.archetypes.example.spring;
 import dev.archetypes.common.IsoCountryCode;
 import dev.archetypes.example.spring.inventory.OrderStock;
 import dev.archetypes.example.spring.inventory.OrderStockTrigger;
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.inventory.Inventory;
 import dev.archetypes.inventory.InventoryEntry;
 import dev.archetypes.inventory.RestockPolicy;

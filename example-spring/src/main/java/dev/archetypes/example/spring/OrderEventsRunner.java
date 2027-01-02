@@ -1,7 +1,7 @@
 package dev.archetypes.example.spring;
 
 import dev.archetypes.example.spring.inventory.OrderStockTrigger;
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.money.Money;
 import dev.archetypes.money.Payment;
 import dev.archetypes.order.AmendOrderLineEvent;

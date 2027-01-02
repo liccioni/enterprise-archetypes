@@ -1,6 +1,7 @@
 package dev.archetypes.example.spring.money;
 
 import dev.archetypes.common.ValidityPeriod;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.money.ExchangeRate;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

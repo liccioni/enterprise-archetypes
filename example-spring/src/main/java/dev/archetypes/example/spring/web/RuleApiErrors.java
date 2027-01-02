@@ -1,6 +1,6 @@
 package dev.archetypes.example.spring.web;
 
-import dev.archetypes.example.spring.rule.RuleSetNameTakenException;
+import dev.archetypes.example.persistence.rule.RuleSetNameTakenException;
 import dev.archetypes.rule.MissingFactException;
 import dev.archetypes.rule.RuleSyntaxException;
 import java.util.NoSuchElementException;

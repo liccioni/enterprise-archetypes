@@ -1,6 +1,6 @@
 package dev.archetypes.example.spring.web;
 
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.example.spring.quantity.Decimals;
 import dev.archetypes.example.spring.quantity.JpaUnitConverter;
 import dev.archetypes.example.spring.quantity.UnitRegistry;

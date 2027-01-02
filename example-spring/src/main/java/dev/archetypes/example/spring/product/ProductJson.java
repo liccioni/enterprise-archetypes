@@ -1,10 +1,10 @@
 package dev.archetypes.example.spring.product;
 
 import dev.archetypes.common.ValidityPeriod;
-import dev.archetypes.example.spring.money.CurrencyRegistry;
-import dev.archetypes.example.spring.persistence.Json;
-import dev.archetypes.example.spring.persistence.LibraryJson;
-import dev.archetypes.example.spring.rule.RuleSetJson;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.support.Json;
+import dev.archetypes.example.persistence.support.LibraryJson;
+import dev.archetypes.example.persistence.rule.RuleSetJson;
 import dev.archetypes.product.ArbitraryPrice;
 import dev.archetypes.product.Batch;
 import dev.archetypes.product.BatchIdentifier;

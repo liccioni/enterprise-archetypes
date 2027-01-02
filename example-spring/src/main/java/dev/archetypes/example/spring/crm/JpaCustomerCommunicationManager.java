@@ -11,7 +11,7 @@ import dev.archetypes.crm.CustomerCommunicationManager;
 import dev.archetypes.crm.CustomerServiceCase;
 import dev.archetypes.crm.CustomerServiceCaseIdentifier;
 import dev.archetypes.crm.Outcome;
-import dev.archetypes.example.spring.persistence.Json;
+import dev.archetypes.example.persistence.support.Json;
 import dev.archetypes.party.PartySignature;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRole;
@@ -44,7 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>a signature (a thread's terminator, an action's initiator or approvers, an outcome's approvers)
  *       authenticated with a {@link dev.archetypes.party.PartyAuthentication} other than the app's own
  *       {@code AppAuthentication} is refused with {@link IllegalArgumentException}, as
- *       {@link dev.archetypes.example.spring.persistence.LibraryJson#signature} refuses it;
+ *       {@link dev.archetypes.example.persistence.support.LibraryJson#signature} refuses it;
  *   <li>the {@code seq} counter is read and incremented without locking, so like it this assumes one writer;
  *   <li>two changes to one case made at once aren't detected: the last to write wins, since the row has no version.
  * </ul>

@@ -1,9 +1,9 @@
 package dev.archetypes.example.spring.product;
 
-import static dev.archetypes.example.spring.FieldByField.assertSameFields;
+import static dev.archetypes.example.persistence.testing.FieldByField.assertSameFields;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.product.CatalogEntry;
 import dev.archetypes.product.ProductIdentifier;
 import dev.archetypes.product.ProductType;

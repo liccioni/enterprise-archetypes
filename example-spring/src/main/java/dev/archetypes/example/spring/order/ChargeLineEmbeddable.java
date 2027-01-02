@@ -1,6 +1,6 @@
 package dev.archetypes.example.spring.order;
 
-import dev.archetypes.example.spring.persistence.Columns;
+import dev.archetypes.example.persistence.support.Columns;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.math.BigDecimal;

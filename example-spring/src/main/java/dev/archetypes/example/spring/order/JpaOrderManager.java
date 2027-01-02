@@ -2,7 +2,7 @@ package dev.archetypes.example.spring.order;
 
 import dev.archetypes.common.RuleViolationException;
 import dev.archetypes.common.ValidityPeriod;
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.order.AmendOrderLineEvent;
 import dev.archetypes.order.CancelEvent;
 import dev.archetypes.order.Order;

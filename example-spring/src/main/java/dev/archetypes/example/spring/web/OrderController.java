@@ -6,7 +6,7 @@ import dev.archetypes.money.Currency;
 import dev.archetypes.money.CurrencyConverter;
 import dev.archetypes.order.OrderEvent;
 import org.springframework.transaction.annotation.Transactional;
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.order.Order;
 import dev.archetypes.order.OrderIdentifier;

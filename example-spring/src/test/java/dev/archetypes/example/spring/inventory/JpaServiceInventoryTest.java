@@ -1,6 +1,6 @@
 package dev.archetypes.example.spring.inventory;
 
-import static dev.archetypes.example.spring.FieldByField.assertSameFields;
+import static dev.archetypes.example.persistence.testing.FieldByField.assertSameFields;
 import static dev.archetypes.example.spring.inventory.InventoryFixtures.BOB;
 import static dev.archetypes.example.spring.inventory.InventoryFixtures.CAROL;
 import static dev.archetypes.example.spring.inventory.InventoryFixtures.T1;
@@ -13,8 +13,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.archetypes.common.RuleViolationException;
 import dev.archetypes.common.ValidityPeriod;
-import dev.archetypes.example.spring.Reloading;
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.testing.Reloading;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.inventory.CapacityManager;
 import dev.archetypes.inventory.Inventory;
 import dev.archetypes.inventory.InventoryEntry;

@@ -3,7 +3,7 @@ package dev.archetypes.example.spring.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.archetypes.example.spring.persistence.Json;
+import dev.archetypes.example.persistence.support.Json;
 import dev.archetypes.rule.DateVariable;
 import dev.archetypes.rule.NumberVariable;
 import dev.archetypes.rule.Proposition;

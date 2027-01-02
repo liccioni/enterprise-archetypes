@@ -1,7 +1,7 @@
 package dev.archetypes.example.spring.order;
 
-import dev.archetypes.example.spring.money.CurrencyRegistry;
-import dev.archetypes.example.spring.persistence.Amounts;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.support.Amounts;
 import dev.archetypes.money.Money;
 import dev.archetypes.order.ChargeLine;
 import dev.archetypes.order.DeliveryReceiver;

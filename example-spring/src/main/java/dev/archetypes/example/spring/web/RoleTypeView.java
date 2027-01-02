@@ -1,7 +1,7 @@
 package dev.archetypes.example.spring.web;
 
-import dev.archetypes.example.spring.persistence.Json;
-import dev.archetypes.example.spring.rule.RuleSetJson;
+import dev.archetypes.example.persistence.support.Json;
+import dev.archetypes.example.persistence.rule.RuleSetJson;
 import dev.archetypes.partyrelationship.PartyRoleType;
 import dev.archetypes.partyrelationship.Responsibility;
 import dev.archetypes.rule.RuleSet;
