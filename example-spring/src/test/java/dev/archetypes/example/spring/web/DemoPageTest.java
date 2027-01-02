@@ -11,6 +11,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -23,17 +24,18 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 
 /**
  * The back office (Phase 14) is served at {@code /}, its client routes fall back to it, and it calls only the API that
- * exists: the paths are collected from the typed client in {@code example-web/src/api} (an input of this test, so it
- * reruns when the client changes) and each is answered by the server. The old demo page is gone. The widget sale runs
- * first, as under {@code bootRun}, so the searches find something. What the screens show is checked by hand in a
- * browser.
+ * exists: the paths are collected from the typed clients in {@code example-web/src/api} and
+ * {@code example-web/src/kitchen} (inputs of this test, so it reruns when a client changes) and each is answered by the
+ * server. The old demo page is gone. The widget sale runs first, as under {@code bootRun}, so the searches find
+ * something. What the screens show is checked by hand in a browser.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
         properties = WidgetSaleRunner.ENABLED + "=true")
 class DemoPageTest {
 
     private static final Pattern API_PATH = Pattern.compile("['\"`](/api/[^'\"`?$]*)");
-    private static final Path CLIENT = Path.of("../example-web/src/api");
+    private static final List<Path> CLIENTS = List.of(Path.of("../example-web/src/api"),
+            Path.of("../example-web/src/kitchen"));
 
     @LocalServerPort
     int port;
@@ -62,6 +64,7 @@ class DemoPageTest {
     void clientRoutesFallBackToTheApp() throws Exception {
         assertServesTheApp("/rules");
         assertServesTheApp("/orders/x");
+        assertServesTheApp("/kitchen/sites/x");
     }
 
     @Test
@@ -72,12 +75,14 @@ class DemoPageTest {
     @Test
     void theAppCallsOnlyTheApiThatExists() throws Exception {
         Set<String> called = new TreeSet<>();
-        try (Stream<Path> files = Files.walk(CLIENT)) {
-            for (Path file : files.filter(f -> f.toString().endsWith(".ts") && !f.toString().endsWith(".test.ts"))
-                    .toList()) {
-                Matcher matcher = API_PATH.matcher(Files.readString(file));
-                while (matcher.find()) {
-                    called.add(matcher.group(1));
+        for (Path client : CLIENTS) {
+            try (Stream<Path> files = Files.walk(client)) {
+                for (Path file : files.filter(f -> f.toString().endsWith(".ts") && !f.toString().endsWith(".test.ts"))
+                        .toList()) {
+                    Matcher matcher = API_PATH.matcher(Files.readString(file));
+                    while (matcher.find()) {
+                        called.add(matcher.group(1));
+                    }
                 }
             }
         }
@@ -89,7 +94,7 @@ class DemoPageTest {
                 "/api/capacity-managers", "/api/currencies", "/api/exchange-rate-types", "/api/exchange-rates",
                 "/api/exchange-rates/",
                 "/api/conversions", "/api/units", "/api/units/describe", "/api/unit-conversions",
-                "/api/quantities/convert", "/api/rounding", "/api/cost-per-unit");
+                "/api/quantities/convert", "/api/rounding", "/api/cost-per-unit", "/api/kitchen/");
         String acme = URLEncoder.encode("Acme Ltd", StandardCharsets.UTF_8);
         assertThat(get("/api/parties?name=" + acme).body()).contains("\"name\":\"Acme Ltd\"");
         assertThat(get("/api/products?name=Widget").body()).contains("\"id\":\"WIDGET-1\"");
@@ -102,6 +107,7 @@ class DemoPageTest {
         assertThat(get("/api/units").body()).contains("\"symbol\":\"m\"");
         assertThat(get("/api/unit-conversions").statusCode()).isEqualTo(200);
         assertThat(get("/api/about").statusCode()).isEqualTo(200);
+        assertThat(get("/api/kitchen/overview").body()).isEqualTo("{\"sites\":[]}");
         assertThat(get("/api/parties").statusCode()).isEqualTo(200);
         assertThat(get("/api/products").statusCode()).isEqualTo(200);
         assertThat(get("/api/orders").statusCode()).isEqualTo(200);
