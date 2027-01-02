@@ -1,6 +1,7 @@
 package dev.archetypes.example.spring.web;
 
 import dev.archetypes.example.persistence.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.web.Requests;
 import dev.archetypes.money.Cash;
 import dev.archetypes.money.Check;
 import dev.archetypes.money.Money;

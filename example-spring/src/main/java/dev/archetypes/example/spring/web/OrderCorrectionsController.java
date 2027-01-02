@@ -1,5 +1,6 @@
 package dev.archetypes.example.spring.web;
 
+import dev.archetypes.example.persistence.web.Requests;
 import dev.archetypes.example.spring.inventory.OrderStock;
 import dev.archetypes.order.AmendOrderLineEvent;
 import dev.archetypes.order.CancelEvent;

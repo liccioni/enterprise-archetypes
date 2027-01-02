@@ -1,5 +1,6 @@
 package dev.archetypes.example.spring.web;
 
+import dev.archetypes.example.persistence.web.Requests;
 import dev.archetypes.product.ServiceInstance;
 import java.time.Instant;
 
