@@ -81,16 +81,33 @@ export const partyRelationships = (partyId: string) =>
 export const formRelationship = (request: FormedRelationship) =>
   send<FormedRelationship>("POST", "/api/relationships", request);
 
+/** Text as a request field takes it: trimmed, and absent when blank. */
+export const blankIsAbsent = (value: string) => value.trim() || undefined;
+
+function oneRule(text: string, fallback: string): NewRuleText {
+  const colon = text.indexOf(": ");
+  if (colon > 0) return { name: text.slice(0, colon).trim(), condition: text.slice(colon + 2).trim() };
+  return { name: fallback, condition: text };
+}
+
 /**
  * A rule as the forms take it, `name: condition` (as the tables show rules), read into a request; `fallback` names a
- * rule written without one. Undefined when the text is blank.
+ * rule written without one. Several rules separated by "; " (as the tables show a set) become one rule that they must
+ * all meet, as a set's rules must: their names joined by "and", their conditions by AND. Undefined when the text is
+ * blank.
  */
 export function ruleFromText(text: string, fallback: string): NewRuleText | undefined {
-  const trimmed = text.trim();
-  if (trimmed === "") return undefined;
-  const colon = trimmed.indexOf(": ");
-  if (colon > 0) return { name: trimmed.slice(0, colon).trim(), condition: trimmed.slice(colon + 2).trim() };
-  return { name: fallback, condition: trimmed };
+  const rules = text
+    .split("; ")
+    .map((part) => part.trim())
+    .filter((part) => part !== "")
+    .map((part) => oneRule(part, fallback));
+  if (rules.length === 0) return undefined;
+  if (rules.length === 1) return rules[0];
+  return {
+    name: rules.map((rule) => rule.name).join(" and "),
+    condition: rules.map((rule) => `(${rule.condition})`).join(" AND "),
+  };
 }
 
 /**

@@ -20,8 +20,8 @@ record PartyRelationshipView(String id, String type, Side client, Side supplier,
 
         static Side of(String relationship, PartyRoleIdentifier id, PartyRelationshipManager manager,
                 PartyManager parties) {
-            PartyRole role = manager.findRole(id).orElseThrow(() -> new IllegalStateException(
-                    "relationship " + relationship + " names role " + id.identifier() + ", which doesn't exist"));
+            PartyRole role = manager.findRole(id)
+                    .orElseThrow(() -> new DanglingRoleException(relationship, id.identifier()));
             return new Side(id.identifier(), role.type().name(), role.party().identifier(),
                     parties.findPartyByPartyIdentifier(role.party()).map(Party::name).orElse(null));
         }

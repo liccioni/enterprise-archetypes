@@ -6,7 +6,7 @@ import { IconPlus, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { RuleTextInput } from "../components/RuleTextInput";
-import { defineRoleType, ruleErrors, ruleFromText, type NewResponsibility, type PartyKind } from "./api";
+import { blankIsAbsent, defineRoleType, ruleErrors, ruleFromText, type NewResponsibility, type PartyKind } from "./api";
 
 interface ResponsibilityValues {
   /** Keeps each item's inputs with it when an earlier one is removed. */
@@ -25,8 +25,6 @@ interface Values {
   requirements: string;
   responsibilities: ResponsibilityValues[];
 }
-
-const blankIsAbsent = (value: string) => value.trim() || undefined;
 
 const newResponsibility = (): ResponsibilityValues => ({
   key: randomId(),

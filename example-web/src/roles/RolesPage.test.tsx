@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { RoleTypeView, RuleSetJson } from "../api/types";
 import { server } from "../test/server";
 import type { RelationshipTypeView } from "./api";
@@ -86,6 +86,23 @@ describe("RolesPage", () => {
     expect(row.getByText("(optional)")).toBeInTheDocument();
     expect(row.getByText(/^senior: /)).toBeInTheDocument();
     expect(within(await rowOf("Employer")).getByText("organization, person")).toBeInTheDocument();
+  });
+
+  it("lists a responsibility that is both mandatory and optional twice, without a key clash", async () => {
+    const errors = vi.spyOn(console, "error");
+    const both: RoleTypeView = {
+      ...employer,
+      name: "Steward",
+      mandatory: [{ name: "Audit", description: null, conditions: null, requirements: null }],
+      optional: [{ name: "Audit", description: null, conditions: null, requirements: null }],
+    };
+    renderPage([both], []);
+    const row = within(await rowOf("Steward"));
+    expect(row.getAllByText("Audit")).toHaveLength(2);
+    expect(row.getByText("(mandatory)")).toBeInTheDocument();
+    expect(row.getByText("(optional)")).toBeInTheDocument();
+    expect(errors).not.toHaveBeenCalledWith(expect.stringContaining("same key"), expect.anything(), expect.anything());
+    errors.mockRestore();
   });
 
   it("lists each relationship type with its allowed client → supplier pairs", async () => {

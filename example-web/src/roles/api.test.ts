@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../api/client";
 import { server } from "../test/server";
-import { ruleErrors, ruleFromText } from "./api";
+import { blankIsAbsent, ruleErrors, ruleFromText } from "./api";
 
 describe("ruleFromText", () => {
   it("reads name: condition", () => {
@@ -15,6 +15,27 @@ describe("ruleFromText", () => {
 
   it("is undefined for blank text", () => {
     expect(ruleFromText("   ", "requirements")).toBeUndefined();
+  });
+
+  it("reads several rules separated by '; ', as the tables show them, as one rule they must all meet", () => {
+    expect(ruleFromText("adult: age >= 18; licensed: hasLicence", "requirements")).toEqual({
+      name: "adult and licensed",
+      condition: "(age >= 18) AND (hasLicence)",
+    });
+  });
+
+  it("names each unnamed rule of several after the field, and skips empty ones", () => {
+    expect(ruleFromText("age >= 18; ; licensed: hasLicence; ", "requirements")).toEqual({
+      name: "requirements and licensed",
+      condition: "(age >= 18) AND (hasLicence)",
+    });
+  });
+});
+
+describe("blankIsAbsent", () => {
+  it("trims text and makes blank text absent", () => {
+    expect(blankIsAbsent("  Works here ")).toBe("Works here");
+    expect(blankIsAbsent("   ")).toBeUndefined();
   });
 });
 
