@@ -1,6 +1,7 @@
 package dev.archetypes.example.spring.inventory;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.archetypes.product.ProductInstance;
 import dev.archetypes.product.ProductType;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class TwoWeeksAheadTest {
 
     private static final Instant NOW = Instant.parse("2027-01-04T09:00:00Z");
-    private final TwoWeeksAhead manager = new TwoWeeksAhead();
+    private final TwoWeeksAhead manager = new TwoWeeksAhead(14);
 
     private static ServiceInstance slotStarting(Instant start) {
         ProductType type = InventoryFixtures.type("INSTALL-T", "Installation", "45.00");
@@ -45,5 +46,19 @@ class TwoWeeksAheadTest {
     @Test
     void describesItself() {
         assertThat(manager.description()).isEqualTo("Puts a slot on sale 14 days before it starts");
+    }
+
+    @Test
+    void aNonDefaultHorizonChangesWhatIsOnSale() {
+        TwoWeeksAhead week = new TwoWeeksAhead(7);
+        assertThat(week.releaseServiceInstance(slotStarting(NOW.plus(Duration.ofDays(7))), NOW)).isTrue();
+        assertThat(week.releaseServiceInstance(slotStarting(NOW.plus(Duration.ofDays(8))), NOW)).isFalse();
+        assertThat(week.description()).isEqualTo("Puts a slot on sale 7 days before it starts");
+        assertThat(new TwoWeeksAhead(1).description()).isEqualTo("Puts a slot on sale 1 day before it starts");
+    }
+
+    @Test
+    void aHorizonBelowOneDayIsRefused() {
+        assertThatThrownBy(() -> new TwoWeeksAhead(0)).isInstanceOf(IllegalArgumentException.class);
     }
 }
