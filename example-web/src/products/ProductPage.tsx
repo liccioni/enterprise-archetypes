@@ -100,7 +100,7 @@ export function ProductPage() {
       />
       {p.measure && (
         <Text>
-          Sold by {p.measure.preferred.symbol}
+          Sold by the {p.measure.preferred.name}
           {p.measure.possible.length > 0 && `, also in ${p.measure.possible.map((u) => u.symbol).join(", ")}`}
         </Text>
       )}

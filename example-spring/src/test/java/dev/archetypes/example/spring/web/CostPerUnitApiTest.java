@@ -35,6 +35,15 @@ class CostPerUnitApiTest {
     }
 
     @Test
+    void aRateBelowTheMinorUnitShowsTwoSignificantDigits() throws Exception {
+        assertThat(divide("10", "GBP", "3000", "kg", 200).get("text").stringValue()).isEqualTo("£0.0033 per kg");
+        assertThat(divide("-10", "GBP", "3000", "kg", 200).get("text").stringValue()).isEqualTo("£-0.0033 per kg");
+        assertThat(divide("1", "GBP", "200000", "kg", 200).get("text").stringValue()).isEqualTo("£0.000005 per kg");
+        assertThat(divide("1", "GBP", "3", "kg", 200).get("text").stringValue()).isEqualTo("£0.33 per kg");
+        assertThat(divide("0", "GBP", "3", "kg", 200).get("text").stringValue()).isEqualTo("£0.00 per kg");
+    }
+
+    @Test
     void aZeroQuantityIs400() throws Exception {
         assertThat(divide("10", "GBP", "0", "kg", 400).get("detail").stringValue()).contains("zero");
     }

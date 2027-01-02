@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.archetypes.quantity.BaseUnit;
 import dev.archetypes.quantity.DerivedUnit;
+import dev.archetypes.quantity.DerivedUnitTerm;
 import dev.archetypes.quantity.Unit;
 import dev.archetypes.quantity.Units;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -71,6 +73,50 @@ class UnitRegistryTest {
         assertThatThrownBy(() -> units.unit("/s")).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("a unit is required");
         assertThatThrownBy(() -> units.unit(null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void boundsPowersAndNamesTheToken() {
+        assertThat(units.unit("m^99").terms().getFirst().power()).isEqualTo(99);
+        assertThat(units.unit("m/s^99").terms().getLast().power()).isEqualTo(-99);
+        assertThat(units.unit("m^-99").terms().getFirst().power()).isEqualTo(-99);
+        assertThatThrownBy(() -> units.unit("m^100")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("m^100").hasMessageContaining("power");
+        assertThatThrownBy(() -> units.unit("m^99999999999")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("m^99999999999").hasMessageContaining("power");
+        assertThatThrownBy(() -> units.unit("m/s^-2147483648")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("s^-2147483648").hasMessageContaining("power");
+    }
+
+    @Test
+    void refusesASeparatorWithNothingOnOneSide() {
+        for (String reference : new String[] {"m*", "*m", "m*/s", "m/s*", "m/*s", "m * "}) {
+            assertThatThrownBy(() -> units.unit(reference)).as(reference).isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("both sides");
+        }
+    }
+
+    @Test
+    void takesOneAsANumerator() {
+        assertThat(units.unit("1/s")).isEqualTo(new DerivedUnit(List.of(
+                new DerivedUnitTerm(Units.SECOND, -1))));
+        assertThat(units.unit(" 1 / s^2 ").symbol()).isEqualTo("s^-2");
+        assertThat(units.unit(units.referenceOf(units.unit("1/s")))).isEqualTo(units.unit("1/s"));
+        assertThatThrownBy(() -> units.unit("1/1")).hasMessageContaining("1 can't be a term");
+        assertThatThrownBy(() -> units.unit("1*m/s")).hasMessageContaining("1 can't be a term");
+    }
+
+    @Test
+    void refusesSymbolsAndNamesThatCopyAnotherUnit() {
+        assertThatThrownBy(() -> units.add("thing " + unique(), "meter", null)).hasMessageContaining("already");
+        assertThatThrownBy(() -> units.add("thing " + unique(), "man-hour", null)).hasMessageContaining("already");
+        String symbol = unique();
+        units.add("name " + symbol, symbol, null);
+        assertThatThrownBy(() -> units.add(symbol, unique(), null)).hasMessageContaining("already");
+        String named = unique();
+        units.add(named + "name", named, null);
+        assertThatThrownBy(() -> units.add("other " + unique(), named + "name", null))
+                .hasMessageContaining("already");
     }
 
     @Test

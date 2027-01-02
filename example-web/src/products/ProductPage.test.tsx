@@ -130,7 +130,7 @@ describe("ProductPage", () => {
       measure: { preferred: unit("m", "meter"), possible: [unit("cm", "centimetre"), unit("ft", "foot")] },
     };
     renderPage(cable);
-    expect(await screen.findByText("Sold by m, also in cm, ft")).toBeInTheDocument();
+    expect(await screen.findByText("Sold by the meter, also in cm, ft")).toBeInTheDocument();
     expect(screen.getByText("£3.00 per m")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Quote by measure" })).toBeInTheDocument();
   });

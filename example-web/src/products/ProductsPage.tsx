@@ -60,7 +60,7 @@ export function ProductsPage() {
                   </Anchor>
                   {p.measure && (
                     <Badge variant="light" ml="xs">
-                      by {p.measure.preferred.symbol}
+                      by the {p.measure.preferred.name}
                     </Badge>
                   )}
                 </Table.Td>
