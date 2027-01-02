@@ -16,12 +16,12 @@ class KitchenSchemaTest {
     JdbcTemplate jdbc;
 
     @Test
-    void theKitchenHistoryAppliedItsOneMigrationOnABaselineAtZero() {
+    void theKitchenHistoryAppliedItsMigrationsOnABaselineAtZero() {
         assertThat(jdbc.queryForList(
                         "select \"version\" || ' ' || \"description\" from \"kitchen_schema_history\""
                                 + " where \"type\" = 'SQL' and \"success\" order by \"installed_rank\"",
                         String.class))
-                .containsExactly("1 kitchen");
+                .containsExactly("1 kitchen", "2 kitchen types");
         assertThat(jdbc.queryForList(
                         "select \"version\" from \"kitchen_schema_history\" where \"type\" = 'BASELINE'",
                         String.class))

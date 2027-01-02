@@ -52,9 +52,9 @@ public class CustomerServiceRunner implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        define(CrmRoleTypes.CUSTOMER);
-        define(CrmRoleTypes.CUSTOMER_AGENT);
-        define(CrmRoleTypes.CUSTOMER_SERVICE_REPRESENTATIVE);
+        // The types are the shop's migrations' (db/shop V11), found by name.
+        PartyRoleType customer = roleType(CrmRoleTypes.CUSTOMER_NAME);
+        PartyRoleType representative = roleType(CrmRoleTypes.CUSTOMER_SERVICE_REPRESENTATIVE_NAME);
 
         Party bob = parties.findPartiesByName("Bob Jones").getFirst();
         Party alice = parties.findPartiesByName("Alice Smith").getFirst();
@@ -66,9 +66,9 @@ public class CustomerServiceRunner implements CommandLineRunner {
         TelecomAddress alicePhone = phone("0161", "4960555");
         parties.addAddress(alice.id(), new AddressProperties(alicePhone, Set.of("work")));
 
-        PartyRole bobAsCustomer = roles.assignRole(bob.id(), CrmRoleTypes.CUSTOMER);
-        PartyRole aliceAsRepresentative = roles.assignRole(alice.id(), CrmRoleTypes.CUSTOMER_SERVICE_REPRESENTATIVE);
-        roles.assignRole(carol.id(), CrmRoleTypes.CUSTOMER_SERVICE_REPRESENTATIVE);
+        PartyRole bobAsCustomer = roles.assignRole(bob.id(), customer);
+        PartyRole aliceAsRepresentative = roles.assignRole(alice.id(), representative);
+        roles.assignRole(carol.id(), representative);
 
         Address bobPhone = bob.addresses().stream().map(AddressProperties::address)
                 .filter(TelecomAddress.class::isInstance).findFirst().orElseThrow();
@@ -86,8 +86,8 @@ public class CustomerServiceRunner implements CommandLineRunner {
         crm.addAction(opened.id(), reply.id(), Action.pending("Check the despatch date", rang.plusSeconds(600)));
     }
 
-    private void define(PartyRoleType type) {
-        roles.findRoleType(type.name()).orElseGet(() -> roles.defineRoleType(type));
+    private PartyRoleType roleType(String name) {
+        return roles.findRoleType(name).orElseThrow(() -> EmploymentRunner.notSeeded("role", name));
     }
 
     private static TelecomAddress phone(String area, String number) {

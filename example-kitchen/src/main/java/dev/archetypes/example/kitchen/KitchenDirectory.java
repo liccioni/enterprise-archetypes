@@ -6,24 +6,18 @@ import dev.archetypes.example.kitchen.web.SiteSummaryView;
 import dev.archetypes.example.kitchen.web.StaffView;
 import dev.archetypes.party.Party;
 import dev.archetypes.party.PartyIdentifier;
-import dev.archetypes.party.PartyKind;
 import dev.archetypes.party.PartyManager;
 import dev.archetypes.partyrelationship.PartyRelationship;
-import dev.archetypes.partyrelationship.PartyRelationshipConstraint;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRelationshipType;
 import dev.archetypes.partyrelationship.PartyRole;
-import dev.archetypes.partyrelationship.PartyRoleConstraint;
 import dev.archetypes.partyrelationship.PartyRoleType;
 import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,19 +38,6 @@ public class KitchenDirectory {
     public static final String SITE_OF = "Site of";
     public static final String WORKS_AT = "Works at";
 
-    static final PartyRoleType BUSINESS_TYPE = new PartyRoleType(KITCHEN_BUSINESS, "runs kitchen sites",
-            Set.of(new PartyRoleConstraint(PartyKind.ORGANIZATION)));
-    static final PartyRoleType SITE_TYPE = new PartyRoleType(KITCHEN_SITE,
-            "a kitchen whose staff run checklists", Set.of(new PartyRoleConstraint(PartyKind.ORGANIZATION)));
-    static final PartyRoleType STAFF_TYPE = new PartyRoleType(KITCHEN_STAFF, "works in a kitchen",
-            Set.of(new PartyRoleConstraint(PartyKind.PERSON)));
-    static final PartyRelationshipType SITE_OF_TYPE = new PartyRelationshipType(SITE_OF,
-            "a business runs a kitchen site",
-            Set.of(new PartyRelationshipConstraint(KITCHEN_BUSINESS, KITCHEN_SITE)));
-    static final PartyRelationshipType WORKS_AT_TYPE = new PartyRelationshipType(WORKS_AT,
-            "a person is employed at a kitchen site",
-            Set.of(new PartyRelationshipConstraint(KITCHEN_SITE, KITCHEN_STAFF)));
-
     private final PartyManager parties;
     private final PartyRelationshipManager manager;
     private final SiteRepository sites;
@@ -68,18 +49,18 @@ public class KitchenDirectory {
     }
 
     /**
-     * Defines the kitchen's role and relationship types, and the {@link KitchenRoleTypes#KITCHEN_MANAGER} type that
-     * sign-off reads; defining them again changes nothing. It runs once the app is ready, and again before anything
-     * that needs the types, in case something ran before that.
+     * The role type seeded under {@code name} by the kitchen's migrations (db/kitchen V2). A missing one means the
+     * migrations didn't run: a configuration error, not the caller's.
      */
-    @EventListener(ApplicationReadyEvent.class)
-    public void defineTypes() {
-        manager.defineRoleType(BUSINESS_TYPE);
-        manager.defineRoleType(SITE_TYPE);
-        manager.defineRoleType(STAFF_TYPE);
-        manager.defineRelationshipType(SITE_OF_TYPE);
-        manager.defineRelationshipType(WORKS_AT_TYPE);
-        manager.defineRoleType(KitchenRoleTypes.KITCHEN_MANAGER);
+    @Transactional(readOnly = true)
+    public PartyRoleType roleType(String name) {
+        return manager.findRoleType(name).orElseThrow(() -> notSeeded("role", name));
+    }
+
+    /** The relationship type seeded under {@code name}; as {@link #roleType(String)}. */
+    @Transactional(readOnly = true)
+    public PartyRelationshipType relationshipType(String name) {
+        return manager.findRelationshipType(name).orElseThrow(() -> notSeeded("relationship", name));
     }
 
     /**
@@ -95,12 +76,11 @@ public class KitchenDirectory {
         if (sites.findByPartyId(siteOrganization.identifier()).isPresent()) {
             throw alreadyASite(siteOrganization);
         }
-        defineTypes();
         PartyRole businessRole = roleOf(business, KITCHEN_BUSINESS)
-                .orElseGet(() -> manager.assignRole(business, BUSINESS_TYPE));
+                .orElseGet(() -> manager.assignRole(business, roleType(KITCHEN_BUSINESS)));
         PartyRole siteRole = roleOf(siteOrganization, KITCHEN_SITE)
-                .orElseGet(() -> manager.assignRole(siteOrganization, SITE_TYPE));
-        manager.formRelationship(businessRole.id(), siteRole.id(), SITE_OF_TYPE);
+                .orElseGet(() -> manager.assignRole(siteOrganization, roleType(KITCHEN_SITE)));
+        manager.formRelationship(businessRole.id(), siteRole.id(), relationshipType(SITE_OF));
         // The check above answers the usual case; the unique key decides a race for the same organization.
         try {
             return sites.saveAndFlush(new SiteEntity(UUID.randomUUID().toString(), siteOrganization.identifier(),
@@ -117,9 +97,9 @@ public class KitchenDirectory {
         if (worksAt(site, person)) {
             return;
         }
-        defineTypes();
-        PartyRole staffRole = roleOf(person, KITCHEN_STAFF).orElseGet(() -> manager.assignRole(person, STAFF_TYPE));
-        manager.formRelationship(siteRole(site).id(), staffRole.id(), WORKS_AT_TYPE);
+        PartyRole staffRole = roleOf(person, KITCHEN_STAFF)
+                .orElseGet(() -> manager.assignRole(person, roleType(KITCHEN_STAFF)));
+        manager.formRelationship(siteRole(site).id(), staffRole.id(), relationshipType(WORKS_AT));
     }
 
     /** Whether {@code person} is employed at the site: a {@code Works at} from its site role to their staff role. */
@@ -166,6 +146,11 @@ public class KitchenDirectory {
     public SiteSummaryView summary(SiteEntity site) {
         return new SiteSummaryView(site.id(), site.partyId(), nameOf(site.partyId()), site.businessPartyId(),
                 nameOf(site.businessPartyId()), site.timeZone());
+    }
+
+    private static IllegalStateException notSeeded(String kind, String name) {
+        return new IllegalStateException("no " + kind + " type named " + name
+                + ": the kitchen's migrations (db/kitchen) seed it");
     }
 
     private static KitchenConflictException alreadyASite(PartyIdentifier organization) {

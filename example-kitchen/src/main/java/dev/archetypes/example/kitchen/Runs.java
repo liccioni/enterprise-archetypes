@@ -126,7 +126,8 @@ public class Runs {
 
     /**
      * Signs the run off as of {@code at} (the demo's past week), checking in this order: {@code signer} meets the
-     * requirements of {@link KitchenRoleTypes#SIGN_OFF_LOG} by their capabilities (a
+     * requirements of the seeded {@code Kitchen manager} type's {@link KitchenRoleTypes#SIGN_OFF} by their
+     * capabilities (a
      * {@link RequirementNotMetException} with the library's explanation if not); they hold a role carrying it,
      * optional responsibilities included; and no one has signed the run off yet (a {@link KitchenConflictException}).
      * A run with failed checks may be signed off: the manager has reviewed it.
@@ -135,8 +136,8 @@ public class Runs {
         run(runId);
         Requests.required(signer, "party");
         party(signer);
-        // Every kitchen app defines the manager's type as KitchenRoleTypes has it, and the store refuses any other.
-        requireMet(signer, KitchenRoleTypes.SIGN_OFF_LOG.requirementsForResponsibility());
+        // Every kitchen app has the manager's type, seeded by its migrations, and the store refuses any other.
+        requireMet(signer, signOffRequirements());
         boolean carries = manager.rolesOf(signer).stream()
                 .flatMap(role -> manager.responsibilitiesOf(role.id()).stream())
                 .anyMatch(assigned -> assigned.name().equals(KitchenRoleTypes.SIGN_OFF));
@@ -219,6 +220,15 @@ public class Runs {
         }
         return new CheckResultEntity(UUID.randomUUID().toString(), run.id(), check.id(), passed,
                 Json.write(explanation));
+    }
+
+    /** The sign-off responsibility's requirements, as the seeded {@code Kitchen manager} type has them. */
+    private RuleSet signOffRequirements() {
+        PartyRoleType kitchenManager = directory.roleType(KitchenRoleTypes.KITCHEN_MANAGER_NAME);
+        return kitchenManager.findResponsibility(KitchenRoleTypes.SIGN_OFF)
+                .orElseThrow(() -> new IllegalStateException(kitchenManager.name() + " has no responsibility "
+                        + KitchenRoleTypes.SIGN_OFF))
+                .requirementsForResponsibility();
     }
 
     private void requireMet(PartyIdentifier signer, RuleSet requirements) {

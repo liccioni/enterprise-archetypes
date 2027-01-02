@@ -39,6 +39,12 @@ class SchemaMigrationTest {
     }
 
     @Test
+    void theRoleAndRelationshipTypesAreSeededLast() {
+        assertThat(appliedInOrder("shop_schema_history")).last().isEqualTo("11 role and relationship types");
+        assertThat(appliedInOrder("kitchen_schema_history")).last().isEqualTo("2 kitchen types");
+    }
+
+    @Test
     void sharedHistoryStartsWithParties() {
         assertThat(appliedInOrder("flyway_schema_history")).first().isEqualTo("1 parties");
     }

@@ -46,15 +46,24 @@ class KitchenDirectoryTest {
     }
 
     @Test
-    void defineTypesTwiceIsFine() {
-        directory.defineTypes();
-        directory.defineTypes();
+    void findsTheSeededTypesByName() {
+        assertThat(directory.roleType(KitchenDirectory.KITCHEN_BUSINESS).name())
+                .isEqualTo(KitchenDirectory.KITCHEN_BUSINESS);
+        assertThat(directory.roleType(KitchenDirectory.KITCHEN_SITE).name()).isEqualTo(KitchenDirectory.KITCHEN_SITE);
+        assertThat(directory.roleType(KitchenDirectory.KITCHEN_STAFF).name()).isEqualTo(KitchenDirectory.KITCHEN_STAFF);
+        assertThat(directory.relationshipType(KitchenDirectory.SITE_OF).name()).isEqualTo(KitchenDirectory.SITE_OF);
+        assertThat(directory.relationshipType(KitchenDirectory.WORKS_AT).name()).isEqualTo(KitchenDirectory.WORKS_AT);
+    }
 
-        assertThat(manager.findRoleType(KitchenDirectory.KITCHEN_BUSINESS)).isPresent();
-        assertThat(manager.findRoleType(KitchenDirectory.KITCHEN_SITE)).isPresent();
-        assertThat(manager.findRoleType(KitchenDirectory.KITCHEN_STAFF)).isPresent();
-        assertThat(manager.findRelationshipType(KitchenDirectory.SITE_OF)).isPresent();
-        assertThat(manager.findRelationshipType(KitchenDirectory.WORKS_AT)).isPresent();
+    @Test
+    void aTypeTheMigrationsDidNotSeedIsAConfigurationError() {
+        assertThatThrownBy(() -> directory.roleType("Sommelier " + fixtures.suffix))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("no role type named Sommelier")
+                .hasMessageContaining("db/kitchen");
+        assertThatThrownBy(() -> directory.relationshipType("Supplies " + fixtures.suffix))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("no relationship type named Supplies");
     }
 
     @Test

@@ -1,43 +1,36 @@
 Feature: Roles and responsibilities, over the API
   Acme employs Alice. The Employee role has requirements (§5.7) and comes with responsibilities (§5.8): keeping
   timesheets always, reviewing juniors only for those senior enough. Requirements are checked against the party's
-  recorded capabilities (§5.9); a responsibility is assessed against an outcome.
+  recorded capabilities (§5.9); a responsibility is assessed against an outcome. Employer, Employee and Employment
+  are reference data the shop's migrations seed.
 
   Background:
     Given the organization "Acme Ltd" with identifier "acme"
     And the person "Alice Smith" with identifier "alice"
-    When I POST to "/api/role-types" with:
-      """
-      {"name": "Employer", "description": "employs people", "playedBy": ["ORGANIZATION"]}
-      """
-    Then the response status is 201
-    When I POST to "/api/role-types" with:
-      """
-      {"name": "Employee", "description": "works for an employer", "playedBy": ["PERSON"],
-       "requirements": {"name": "adult", "condition": "age >= 18"},
-       "mandatory": [{"name": "Keep timesheets", "description": "fill in the week's timesheet by Friday",
-                      "conditions": {"name": "on time", "condition": "timesheetsLate = 0"}}],
-       "optional": [{"name": "Review juniors", "description": "review each junior's work twice a year",
-                     "conditions": {"name": "enough reviews", "condition": "reviewsDone >= 4"},
-                     "requirements": {"name": "senior", "condition": "seniority >= 3"}}]}
-      """
-    Then the response status is 201
-    When I POST to "/api/relationship-types" with:
-      """
-      {"name": "Employment", "description": "a person works for an organization",
-       "allowed": [{"client": "Employer", "supplier": "Employee"}]}
-      """
-    Then the response status is 201
 
-  Scenario: The role types are defined and stored
+  Scenario: The role types are seeded and stored
     When I GET "/api/role-types/Employee"
     Then the response JSON has:
       | /playedBy/0          | PERSON          |
       | /mandatory/0/name    | Keep timesheets |
       | /optional/0/name     | Review juniors  |
-    And the database has 2 rows in party_role_type_responsibility
+    And the database has 2 rows in party_role_type_responsibility where role_type_name is "Employee"
     When I GET "/api/relationship-types/Employment"
     Then the response JSON at "/allowed/0/supplier" is "Employee"
+
+  Scenario: A seeded type can't be defined again over the API
+    When I POST to "/api/role-types" with:
+      """
+      {"name": "Employee", "description": "works for us", "playedBy": ["PERSON"]}
+      """
+    Then the response is a problem with status 409 saying "role type Employee is already defined"
+    When I POST to "/api/relationship-types" with:
+      """
+      {"name": "Employment", "description": "a person works for an organization",
+       "allowed": [{"client": "Employer", "supplier": "Employee"}]}
+      """
+    Then the response is a problem with status 409 saying "relationship type Employment is already defined"
+    And the database has 2 rows in party_role_type_responsibility where role_type_name is "Employee"
 
   Scenario: Alice is given the Employee role with its mandatory responsibility
     When I PUT to "/api/parties/alice/capabilities" with:
