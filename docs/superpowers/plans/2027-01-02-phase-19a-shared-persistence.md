@@ -219,6 +219,11 @@ Migrations (`example-spring/src/main/resources/db/migration` → two locations):
 - Produces: `MoneyView`, `AddressView`, `Facts`, `NewRuleText` and `Requests` are `public`, since shop web classes use
   them.
 
+> **As built:** the `NewProduct.ruleSet(NewProduct.NewRule, …)` seam above was a plan defect. Only `NewRoleType` and
+> `NewRelationshipType` called `Requests.ruleSet`, so they now take `NewRuleText` (the same `{name, condition}` JSON)
+> and `Requests.ruleSet` takes `NewRuleText`; no `NewProduct.ruleSet` was added. The module compiles with
+> `-parameters`, and a kitchen-only app needs `spring.mvc.problemdetails.enabled=true` for problem+json bodies.
+
 - [ ] **Step 1: Write `ShopApiErrorsTest`.** `POST /api/orders` with an unknown party id is a 400 with
   `application/problem+json` (the status it gives today). `GET /api/parties/{id}/orders?role=BUYER` for the demo buyer
   lists its orders, the same as the existing assertion in `PartyControllerTest`; move that assertion here.

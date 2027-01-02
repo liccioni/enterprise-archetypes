@@ -8,8 +8,7 @@ Tick items off as they land, so this file shows where the project stands.
 ## Status
 
 - **Current phase:** 19 (#36). Design `docs/superpowers/specs/2027-01-02-kitchen-operations-design.md` approved
-  2027-01-02; 19a plan `docs/superpowers/plans/2027-01-02-phase-19a-shared-persistence.md` (#150–#153), then 19b
-  (#154); 19c deferred (#155). Phases 0–18 and every extra are done:
+  2027-01-02; 19a (shared persistence, #150–#153) is done, 19b (#154) is next; 19c deferred (#155). Phases 0–18 and every extra are done:
   Phases 0–6 and extras 7a–7y (2026-12-21/22), the demo page (8), end-to-end Cucumber (9) and the order flow
   (10) on 2026-12-22, roles and responsibilities (11, PR #27), addresses (12, PR #37) and the rule playground (13,
   PR #46) on 2026-12-23, the back-office UI (14, PR #57) and customer service cases (15, PR #67) on 2026-12-24,
@@ -539,6 +538,26 @@ events" (#25, tasks #80–#86).
       opened, with terms, the case line amended 1→2, a 10% loyal-customer discount and an invoice for what's due
 - [x] Checked by `OrderEventsApiTest`, `OrderCorrectionsApiTest`, `OrderStockApiTest` (both wirings),
       `OrderEventsRunnerTest`, the web tests and the e2e journey `journey/order-events.feature`
+
+## Phase 19a: Shared persistence (2027-01-02)
+
+The parties, roles, rules and money registry move out of the shop into a module of their own, `example-persistence`, so
+a second app (the kitchen, Phase 19b) can use them. A pure move: no behaviour changes. Spec
+`docs/superpowers/specs/2027-01-02-kitchen-operations-design.md`, plan
+`docs/superpowers/plans/2027-01-02-phase-19a-shared-persistence.md`; issues #150–#153.
+
+- [x] #150 Migrations per module: `ModuleMigrations` and `ModuleMigrator` (one Flyway history per module, Boot's own
+      Flyway off by default through `FlywayOffByDefault`); the shop registers `ModuleMigrations("shop",
+      "classpath:db/shop", "shop_schema_history", 100)`; checked by `ModuleMigrationsTest`
+- [x] #151 Storage: `JpaPartyManager`, `partyrelationship.*`, `rule.*`, `support.*` and `CurrencyRegistry` live in
+      `example-persistence`, wired by `SharedPersistenceAutoConfiguration`; checked by `JpaPartyManagerTest`,
+      `JpaPartyRelationshipManagerTest`, `SavedRuleSetsTest`, `CurrencyRegistryTest`
+- [x] #152 APIs: `PartyController`, the role and rule controllers and `ApiErrors` (`basePackages =
+      "dev.archetypes.example"`) moved too; the shop keeps `PartyOrdersController`; checked by `PartyControllerTest`,
+      `RolesApiTest`, `RuleApiTest`, `ApiErrorsScopeTest`, `ShopApiErrorsTest`
+- [x] #153 Stands alone: `SharedOnlyApplicationTest` starts the module with no shop (parties served, only the shared
+      Flyway history ran) and `NoShopDependencyTest` fails if any compiled main or test class mentions the shop's
+      packages
 
 ## Phase 18b: Quantity tools (2026-12-28)
 
