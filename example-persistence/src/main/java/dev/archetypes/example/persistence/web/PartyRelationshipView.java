@@ -18,8 +18,10 @@ record PartyRelationshipView(String id, String type, Side client, Side supplier,
     /** One side of the relationship; {@code partyName} is null if the party no longer exists. */
     record Side(String role, String roleType, String party, String partyName) {
 
-        static Side of(PartyRoleIdentifier id, PartyRelationshipManager manager, PartyManager parties) {
-            PartyRole role = manager.findRole(id).orElseThrow();
+        static Side of(String relationship, PartyRoleIdentifier id, PartyRelationshipManager manager,
+                PartyManager parties) {
+            PartyRole role = manager.findRole(id).orElseThrow(() -> new IllegalStateException(
+                    "relationship " + relationship + " names role " + id.identifier() + ", which doesn't exist"));
             return new Side(id.identifier(), role.type().name(), role.party().identifier(),
                     parties.findPartyByPartyIdentifier(role.party()).map(Party::name).orElse(null));
         }
@@ -28,8 +30,9 @@ record PartyRelationshipView(String id, String type, Side client, Side supplier,
     static PartyRelationshipView of(RecordedRelationship recorded, PartyRelationshipManager manager,
             PartyManager parties) {
         var relationship = recorded.relationship();
-        return new PartyRelationshipView(String.valueOf(recorded.seq()), relationship.type().name(),
-                Side.of(relationship.client(), manager, parties), Side.of(relationship.supplier(), manager, parties),
-                null, null);
+        String id = String.valueOf(recorded.seq());
+        return new PartyRelationshipView(id, relationship.type().name(),
+                Side.of(id, relationship.client(), manager, parties),
+                Side.of(id, relationship.supplier(), manager, parties), null, null);
     }
 }

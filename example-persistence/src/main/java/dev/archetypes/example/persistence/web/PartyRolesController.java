@@ -75,7 +75,7 @@ class PartyRolesController {
     /** Every relationship any of the party's roles is in, newest first, with both sides' roles and parties. */
     @GetMapping("/relationships")
     List<PartyRelationshipView> relationships(@PathVariable String id) {
-        return store.relationshipsOf(party(id)).stream()
+        return store.relationshipsOfParty(party(id)).stream()
                 .map(recorded -> PartyRelationshipView.of(recorded, manager, parties))
                 .toList();
     }
