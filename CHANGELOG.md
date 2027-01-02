@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.3](https://github.com/liccioni/enterprise-archetypes/compare/v0.12.2...v0.12.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* money tools follow-ups — rate races, identity conversion, ending a rate, card digit checks, page polish ([eb665cd](https://github.com/liccioni/enterprise-archetypes/commit/eb665cde2b0efd3066f67f0c592872da353d10f3)), refs [#114](https://github.com/liccioni/enterprise-archetypes/issues/114) [#115](https://github.com/liccioni/enterprise-archetypes/issues/115) [#116](https://github.com/liccioni/enterprise-archetypes/issues/116) [#117](https://github.com/liccioni/enterprise-archetypes/issues/117) [#118](https://github.com/liccioni/enterprise-archetypes/issues/118) [#119](https://github.com/liccioni/enterprise-archetypes/issues/119) [#120](https://github.com/liccioni/enterprise-archetypes/issues/120)
+* quantity tools follow-ups — unit reference checks, quote currency, small cost rates, units page polish ([8e94426](https://github.com/liccioni/enterprise-archetypes/commit/8e9442637619cc5d36cd513be5085d98a5c6de04)), refs [#132](https://github.com/liccioni/enterprise-archetypes/issues/132) [#133](https://github.com/liccioni/enterprise-archetypes/issues/133) [#134](https://github.com/liccioni/enterprise-archetypes/issues/134) [#135](https://github.com/liccioni/enterprise-archetypes/issues/135)
+
 ## [0.12.2](https://github.com/liccioni/enterprise-archetypes/compare/v0.12.1...v0.12.2) (2026-12-28)
 
 
