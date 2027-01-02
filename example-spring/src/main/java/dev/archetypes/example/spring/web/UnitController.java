@@ -13,6 +13,8 @@ import dev.archetypes.quantity.StandardConversion;
 import dev.archetypes.quantity.SystemOfUnits;
 import dev.archetypes.quantity.Unit;
 import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.net.URI;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -190,8 +192,18 @@ class UnitController {
         return new CostPerUnitView(MoneyView.of(cost.cost()), view(cost.unit()), text(cost, units));
     }
 
-    /** A cost per unit as people say it, e.g. "£3.00 per m". */
+    /**
+     * A cost per unit as people say it, e.g. "£3.00 per m". A rate that rounds to zero in the currency's minor unit
+     * but isn't zero shows two significant digits instead, e.g. "£0.0033 per kg".
+     */
     static String text(CostPerUnit cost, UnitRegistry units) {
-        return OrderHistory.money(cost.cost()) + " per " + units.referenceOf(cost.unit());
+        Money money = cost.cost();
+        String shown = OrderHistory.money(money);
+        int digits = String.valueOf(money.currency().ratioOfMinorUnitToMajorUnit()).length() - 1;
+        if (money.amount().signum() != 0 && money.amount().setScale(digits, RoundingMode.HALF_UP).signum() == 0) {
+            shown = money.currency().symbol()
+                    + money.amount().round(new MathContext(2, RoundingMode.HALF_UP)).stripTrailingZeros().toPlainString();
+        }
+        return shown + " per " + units.referenceOf(cost.unit());
     }
 }

@@ -6,6 +6,7 @@ import dev.archetypes.example.spring.product.JpaProductCatalog;
 import dev.archetypes.example.spring.product.ProductMeasures;
 import dev.archetypes.example.spring.quantity.JpaUnitConverter;
 import dev.archetypes.example.spring.quantity.UnitRegistry;
+import dev.archetypes.money.Currency;
 import dev.archetypes.money.Money;
 import dev.archetypes.product.MeasuredProductInstance;
 import dev.archetypes.product.MeasuredProductType;
@@ -123,13 +124,21 @@ class ProductController {
     /**
      * What {@code amount} of {@code unit} costs (Phase 18b, §7.24): the quantity converted to the product's preferred
      * unit along a stored conversion, at the cheapest price that applies at {@code at} (now if absent) to an order of
-     * one, as {@link #prices} chooses it.
+     * one, as {@link #prices} chooses it. A product type's prices are all in one currency (§7.22), its home currency,
+     * so the quote is in that one; a {@code currency} other than it is refused rather than converted.
      */
     @GetMapping("/{id}/measured-quote")
     MeasuredQuoteView measuredQuote(@PathVariable String id, @RequestParam BigDecimal amount,
-            @RequestParam String unit, @RequestParam(required = false) String at) {
+            @RequestParam String unit, @RequestParam(required = false) String at,
+            @RequestParam(required = false) String currency) {
         Requests.decimal(amount, "amount");
+        Currency asked = currency == null ? null : Requests.currency(currencies, currency);
         ProductType type = type(id);
+        Currency home = type.prices().getFirst().amount().currency();
+        if (asked != null && !asked.equals(home)) {
+            throw new IllegalArgumentException(id + " is priced in " + home.alphabeticCode() + ", not "
+                    + asked.alphabeticCode());
+        }
         MeasuredProductType measured = measures.of(type)
                 .orElseThrow(() -> new IllegalArgumentException("product type " + id + " isn't sold by measure"));
         Quantity quantity = new Quantity(amount, units.unit(unit));

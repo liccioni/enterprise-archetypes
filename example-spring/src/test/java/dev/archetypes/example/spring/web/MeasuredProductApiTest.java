@@ -59,6 +59,11 @@ class MeasuredProductApiTest {
                 .param("unit", unit).exchange(), status);
     }
 
+    JsonNode quoteIn(String currency, int status) throws Exception {
+        return UnitApiTest.status(mvc.get().uri("/api/products/{id}/measured-quote", id).param("amount", "1")
+                .param("unit", "m").param("currency", currency).exchange(), status);
+    }
+
     @Test
     void showsAMeasuredProduct() throws Exception {
         JsonNode cable = UnitApiTest.status(mvc.get().uri("/api/products/{id}", id).exchange(), 200);
@@ -120,6 +125,16 @@ class MeasuredProductApiTest {
         assertThat(problem.get("detail").stringValue()).contains("no price");
         UnitApiTest.status(mvc.get().uri("/api/products/{id}/measured-quote", other).param("amount", "1")
                 .param("unit", "m").param("at", "2030-06-01T00:00:00Z").exchange(), 200);
+    }
+
+    @Test
+    void quotesInTheProductsCurrencyAndRefusesAnother() throws Exception {
+        JsonNode pounds = quoteIn("GBP", 200);
+        assertThat(pounds.get("cost").get("currency").stringValue()).isEqualTo("GBP");
+        assertThat(pounds.get("cost").get("amount").stringValue()).isEqualTo("3");
+        JsonNode euros = quoteIn("EUR", 400);
+        assertThat(euros.get("detail").stringValue()).contains("priced in GBP").contains("EUR");
+        quoteIn("XYZ", 400);
     }
 
     @Test

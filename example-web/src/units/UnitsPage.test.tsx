@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { UnitView } from "../api/types";
 import { server } from "../test/server";
 import { UnitsPage } from "./UnitsPage";
@@ -28,9 +28,14 @@ const ROUNDED: Record<string, string> = {
   ROUND_TOWARDS_NEGATIVE: "31.72",
 };
 
-function renderPage(onUnit?: () => Response) {
+const currency = (code: string, symbol: string) => ({ code, name: code, symbol, minorUnitSymbol: null, ratio: "100" });
+
+function renderPage(onUnit?: () => Response, conversions = [{ source: cm, target: meter, factor: "0.01" }]) {
   const seen: { path: string; body?: unknown; search?: string }[] = [];
   server.use(
+    http.get("/api/currencies", () =>
+      HttpResponse.json([currency("EUR", "€"), currency("GBP", "£"), currency("JPY", "¥")]),
+    ),
     http.get("/api/units", () => HttpResponse.json([meter, unit("kg", "kilogram"), cm])),
     http.post("/api/units", async ({ request }) => {
       const body = await request.json();
@@ -47,7 +52,7 @@ function renderPage(onUnit?: () => Response) {
         system: "SI",
       });
     }),
-    http.get("/api/unit-conversions", () => HttpResponse.json([{ source: cm, target: meter, factor: "0.01" }])),
+    http.get("/api/unit-conversions", () => HttpResponse.json(conversions)),
     http.post("/api/unit-conversions", async ({ request }) => {
       const body = await request.json();
       seen.push({ path: "conversions", body });
@@ -65,6 +70,9 @@ function renderPage(onUnit?: () => Response) {
       const params = new URL(request.url).searchParams;
       const strategy = params.get("strategy")!;
       seen.push({ path: "rounding", search: params.toString() });
+      if (params.get("step") === "0") {
+        return HttpResponse.json({ detail: "a step must be positive" }, { status: 400 });
+      }
       return HttpResponse.json({ amount: params.get("amount"), strategy, rounded: ROUNDED[strategy] });
     }),
     http.get("/api/cost-per-unit", ({ request }) => {
@@ -170,7 +178,89 @@ describe("UnitsPage", () => {
     await userEvent.type(within(cost).getByLabelText("Quantity"), "1");
     await userEvent.type(within(cost).getByLabelText("Unit"), "man-hour");
     await userEvent.click(within(cost).getByRole("button", { name: "Divide" }));
-    expect(await within(cost).findByText("£18.37 per man-hour")).toBeInTheDocument();
+    expect(await within(cost).findByText("18.37 GBP ÷ 1 man-hour = £18.37 per man-hour")).toBeInTheDocument();
     expect(seen.find((s) => s.path === "cost")?.search).toBe("?amount=18.37&currency=GBP&quantity=1&unit=man-hour");
+    await userEvent.type(within(cost).getByLabelText("Quantity"), "0");
+    expect(within(cost).queryByText(/per man-hour/)).not.toBeInTheDocument();
+  });
+
+  it("offers the currencies the app knows for a cost per unit", async () => {
+    const seen = renderPage();
+    const cost = await region("Cost per unit");
+    await userEvent.type(within(cost).getByLabelText("Amount"), "500");
+    await choose(cost, "Currency", "JPY");
+    await userEvent.type(within(cost).getByLabelText("Quantity"), "2");
+    await userEvent.type(within(cost).getByLabelText("Unit"), "kg");
+    await userEvent.click(within(cost).getByRole("button", { name: "Divide" }));
+    await waitFor(() =>
+      expect(seen.find((s) => s.path === "cost")?.search).toBe("?amount=500&currency=JPY&quantity=2&unit=kg"),
+    );
+  });
+
+  it("converts between derived units typed as references", async () => {
+    const seen = renderPage();
+    const convert = await region("Convert");
+    await userEvent.type(within(convert).getByLabelText("Amount"), "1");
+    await userEvent.type(within(convert).getByRole("combobox", { name: "From" }), "m^2");
+    await userEvent.type(within(convert).getByRole("combobox", { name: "To" }), "cm^2");
+    await userEvent.click(within(convert).getByRole("button", { name: "Convert" }));
+    await waitFor(() => expect(seen.find((s) => s.path === "convert")?.search).toBe("?amount=1&from=m%5E2&to=cm%5E2"));
+  });
+
+  it("adds a conversion between typed derived units", async () => {
+    const seen = renderPage();
+    const conversions = await region("Conversions");
+    await userEvent.type(within(conversions).getByRole("combobox", { name: /^From/ }), "m^2");
+    await userEvent.type(within(conversions).getByRole("combobox", { name: /^To/ }), "cm^2");
+    await userEvent.type(within(conversions).getByLabelText(/^Factor/), "10000");
+    await userEvent.click(within(conversions).getByRole("button", { name: "Add conversion" }));
+    await waitFor(() =>
+      expect(seen).toContainEqual({ path: "conversions", body: { source: "m^2", target: "cm^2", factor: "10000" } }),
+    );
+  });
+
+  it("keeps conversions whose symbols contain a dash apart", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const a = unit("a-b", "ab", null);
+    const b = unit("a", "a", null);
+    const c = unit("b-c", "bc", null);
+    const d = unit("c", "c", null);
+    renderPage(undefined, [
+      { source: a, target: d, factor: "2" },
+      { source: b, target: c, factor: "3" },
+    ]);
+    const conversions = await region("Conversions");
+    expect(await within(conversions).findByText("2")).toBeInTheDocument();
+    expect(within(conversions).getByText("3")).toBeInTheDocument();
+    expect(error.mock.calls.flat().join(" ")).not.toMatch(/same key/);
+    error.mockRestore();
+  });
+
+  it("says why a strategy can't round", async () => {
+    renderPage();
+    const rounding = await region("Rounding");
+    const step = within(rounding).getByLabelText("Step");
+    await userEvent.clear(step);
+    await userEvent.type(step, "0");
+    const row = within(rounding).getByText("ROUND_UP_BY_STEP").closest("tr")!;
+    await waitFor(() => expect(row).toHaveTextContent("can't round: a step must be positive"));
+  });
+
+  it("waits for typing to stop before rounding", async () => {
+    const seen = renderPage();
+    const rounding = await region("Rounding");
+    await waitFor(() => expect(seen.filter((s) => s.path === "rounding")).toHaveLength(7));
+    const amount = within(rounding).getByLabelText("Amount to round");
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "12.5");
+    const row = within(rounding).getByText("ROUND_UP").closest("tr")!;
+    await waitFor(() =>
+      expect(seen.filter((s) => s.path === "rounding" && s.search?.includes("amount=12.5&"))).toHaveLength(7),
+    );
+    const amounts = new Set(
+      seen.filter((s) => s.path === "rounding").map((s) => new URLSearchParams(s.search).get("amount")),
+    );
+    expect([...amounts]).toEqual(["31.725", "12.5"]);
+    expect(row).toBeInTheDocument();
   });
 });

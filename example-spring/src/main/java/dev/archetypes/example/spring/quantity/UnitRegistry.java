@@ -5,6 +5,7 @@ import dev.archetypes.quantity.DerivedUnit;
 import dev.archetypes.quantity.DerivedUnitTerm;
 import dev.archetypes.quantity.Unit;
 import dev.archetypes.quantity.Units;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -60,7 +61,9 @@ public class UnitRegistry {
         if (sides.length > 2) {
             throw new IllegalArgumentException("a unit has at most one /: " + reference);
         }
-        List<DerivedUnitTerm> terms = new ArrayList<>(terms(sides[0], 1, reference));
+        // "1/s": a lone 1 over something is just the denominator's terms.
+        boolean oneOver = sides.length == 2 && sides[0].trim().equals("1");
+        List<DerivedUnitTerm> terms = new ArrayList<>(oneOver ? List.of() : terms(sides[0], 1, reference));
         if (sides.length == 2) {
             if (sides[1].isBlank()) {
                 throw new IllegalArgumentException("nothing after / in " + reference);
@@ -117,9 +120,11 @@ public class UnitRegistry {
             throw new IllegalArgumentException("a symbol has no spaces, *, / or ^, and isn't a number: " + symbol);
         }
         String trimmed = name.trim();
-        boolean taken = BUILT_IN.stream().anyMatch(unit -> trimmed.equals(unit.name())
+        // A reference is read as a symbol, so no symbol may copy another unit's name, nor a name another's symbol.
+        boolean taken = BUILT_IN.stream().anyMatch(unit -> trimmed.equals(unit.name()) || symbol.equals(unit.name())
                 || symbol.equals(referenceOf(unit)) || trimmed.equals(referenceOf(unit)))
-                || added.existsById(symbol) || added.existsByName(trimmed);
+                || added.existsById(symbol) || added.existsByName(trimmed)
+                || added.existsById(trimmed) || added.existsByName(symbol);
         if (taken) {
             throw new IllegalArgumentException("a unit named " + trimmed + " or with symbol " + symbol + " already exists");
         }
@@ -131,21 +136,35 @@ public class UnitRegistry {
 
     private List<DerivedUnitTerm> terms(String side, int sign, String reference) {
         List<DerivedUnitTerm> terms = new ArrayList<>();
-        for (String token : side.trim().split("[\\s*]+")) {
+        if (side.isBlank()) {
+            throw new IllegalArgumentException("a unit is required: " + reference);
+        }
+        for (String token : side.trim().split("[\\s*]+", -1)) {
             if (token.isEmpty()) {
-                throw new IllegalArgumentException("a unit is required: " + reference);
+                throw new IllegalArgumentException("a * needs a unit on both sides: " + reference);
             }
             Matcher term = TERM.matcher(token);
             if (!term.matches()) {
                 throw new IllegalArgumentException("can't read " + token + " in " + reference);
             }
-            int power = term.group(2) == null ? 1 : Integer.parseInt(term.group(2));
+            int power = term.group(2) == null ? 1 : power(term.group(2), token);
             if (power == 0) {
                 throw new IllegalArgumentException(token + ": a power can't be zero");
             }
             terms.add(new DerivedUnitTerm(base(term.group(1)), sign * power));
         }
         return terms;
+    }
+
+    /** The largest power a term may have either way, so powers stay readable and never overflow. */
+    static final int MAX_POWER = 99;
+
+    private static int power(String digits, String token) {
+        BigInteger power = new BigInteger(digits);
+        if (power.abs().compareTo(BigInteger.valueOf(MAX_POWER)) > 0) {
+            throw new IllegalArgumentException(token + ": a power is between -" + MAX_POWER + " and " + MAX_POWER);
+        }
+        return power.intValueExact();
     }
 
     private BaseUnit base(String symbol) {
