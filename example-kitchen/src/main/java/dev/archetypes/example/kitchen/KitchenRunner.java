@@ -13,6 +13,7 @@ import dev.archetypes.party.PersonName;
 import dev.archetypes.partyrelationship.Capabilities;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRole;
+import dev.archetypes.partyrelationship.PartyRoleType;
 import dev.archetypes.rule.RuleContext;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -67,13 +68,13 @@ public class KitchenRunner implements SmartLifecycle {
     private static final LocalTime CLOSING_ENDS = LocalTime.of(23, 0);
 
     private static final List<NewCheck> OPENING_CHECKS = List.of(
-            new NewCheck("Fridge at or below 5C", KitchenRoleTypes.CHECK_FRIDGE.name()),
-            new NewCheck("Freezer at or below -18C", KitchenRoleTypes.CHECK_FREEZER.name()),
-            new NewCheck("Hand-wash station stocked", KitchenRoleTypes.CHECK_HAND_WASH.name()));
+            new NewCheck("Fridge at or below 5C", KitchenRoleTypes.CHECK_FRIDGE),
+            new NewCheck("Freezer at or below -18C", KitchenRoleTypes.CHECK_FREEZER),
+            new NewCheck("Hand-wash station stocked", KitchenRoleTypes.CHECK_HAND_WASH));
     private static final List<NewCheck> CLOSING_CHECKS = List.of(
-            new NewCheck("Fridge at or below 5C", KitchenRoleTypes.CHECK_FRIDGE.name()),
-            new NewCheck("Surfaces sanitised", KitchenRoleTypes.CHECK_SURFACES.name()),
-            new NewCheck("Bins emptied", KitchenRoleTypes.CHECK_BINS.name()));
+            new NewCheck("Fridge at or below 5C", KitchenRoleTypes.CHECK_FRIDGE),
+            new NewCheck("Surfaces sanitised", KitchenRoleTypes.CHECK_SURFACES),
+            new NewCheck("Bins emptied", KitchenRoleTypes.CHECK_BINS));
 
     private final PartyManager parties;
     private final PartyRelationshipManager manager;
@@ -120,10 +121,10 @@ public class KitchenRunner implements SmartLifecycle {
         if (!directory.sites().isEmpty()) {
             return;
         }
-        // The seed runs before the app is ready, so the kitchen's types are defined here first.
-        directory.defineTypes();
-        manager.defineRoleType(KitchenRoleTypes.OPENING_CHEF);
-        manager.defineRoleType(KitchenRoleTypes.CLOSING_CHEF);
+        // The role types are the kitchen's migrations' (db/kitchen V2), found by name.
+        PartyRoleType openingChef = directory.roleType(KitchenRoleTypes.OPENING_CHEF_NAME);
+        PartyRoleType closingChef = directory.roleType(KitchenRoleTypes.CLOSING_CHEF_NAME);
+        PartyRoleType kitchenManager = directory.roleType(KitchenRoleTypes.KITCHEN_MANAGER_NAME);
 
         PartyIdentifier business = organization("Harbour Kitchens Ltd");
         String cafe = directory.addSite(business, organization("Harbour Café"), ZONE).id();
@@ -139,13 +140,13 @@ public class KitchenRunner implements SmartLifecycle {
             directory.employ(site, morgan);
         }
         directory.employ(cafe, jo);
-        manager.assignRole(sam, KitchenRoleTypes.OPENING_CHEF);
-        manager.assignRole(priya, KitchenRoleTypes.CLOSING_CHEF);
-        manager.assignRole(jo, KitchenRoleTypes.OPENING_CHEF);
+        manager.assignRole(sam, openingChef);
+        manager.assignRole(priya, closingChef);
+        manager.assignRole(jo, openingChef);
         // The sign-off responsibility needs its requirement met, so Morgan's level is recorded first.
         foodSafetyLevel(morgan, 3);
         foodSafetyLevel(jo, 1);
-        PartyRole managerRole = manager.assignRole(morgan, KitchenRoleTypes.KITCHEN_MANAGER);
+        PartyRole managerRole = manager.assignRole(morgan, kitchenManager);
         manager.assignResponsibility(managerRole.id(), KitchenRoleTypes.SIGN_OFF, ValidityPeriod.ALWAYS, null);
 
         LocalDate today = clock.today(ZONE);

@@ -1,20 +1,10 @@
 Feature: Customer service cases, over the API
   A customer raises a case with a customer service representative (§6.6): the case has threads of communications,
-  each from one party's address to the other's, and communications can have actions with outcomes (§6.7).
+  each from one party's address to the other's, and communications can have actions with outcomes (§6.7). The
+  Customer and Customer service representative role types are reference data the shop's migrations seed.
 
   Background:
     Given the widget sale has been recorded
-    When I POST to "/api/role-types" with:
-      """
-      {"name": "Customer", "description": "buys, or may buy, goods or services", "playedBy": ["PERSON", "ORGANIZATION"]}
-      """
-    Then the response status is 201
-    When I POST to "/api/role-types" with:
-      """
-      {"name": "Customer service representative", "description": "deals with customers for the business",
-       "playedBy": ["PERSON"]}
-      """
-    Then the response status is 201
     When I POST to "/api/parties" with:
       """
       {"id": "alice", "kind": "PERSON", "givenName": "Alice", "familyName": "Smith",

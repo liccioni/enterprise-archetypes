@@ -20,11 +20,6 @@ Feature: The lists behind the back office's tables
     And the response JSON at "/0/roles" has 0 items
 
   Scenario: A party's row names the roles it plays
-    When I POST to "/api/role-types" with:
-      """
-      {"name": "Customer", "description": "buys from us", "playedBy": ["PERSON"]}
-      """
-    Then the response status is 201
     When I POST to "/api/parties/bob/roles" with:
       """
       {"type": "Customer"}

@@ -66,14 +66,17 @@ class KitchenOnlyApplicationTest {
     }
 
     @Test
-    void definesTheKitchenTypesOnceReady() {
+    void hasTheKitchenTypesItsMigrationsSeed() {
         assertThat(manager.findRoleType("Kitchen business")).isPresent();
         assertThat(manager.findRoleType("Kitchen site")).isPresent();
         assertThat(manager.findRoleType("Kitchen staff")).isPresent();
         assertThat(manager.findRelationshipType("Site of")).isPresent();
         assertThat(manager.findRelationshipType("Works at")).isPresent();
-        // Sign-off reads it, so every kitchen app has it; the chefs' types are the demo's or the app's own.
         assertThat(manager.findRoleType("Kitchen manager")).isPresent();
-        assertThat(manager.findRoleType("Opening chef")).isEmpty();
+        // The chefs' types are reference data too, seeded whether or not the demo runs; nothing of the shop's is.
+        assertThat(manager.findRoleType("Opening chef")).isPresent();
+        assertThat(manager.findRoleType("Closing chef")).isPresent();
+        assertThat(manager.findRoleType("Employee")).isEmpty();
+        assertThat(manager.findRoleType("Customer")).isEmpty();
     }
 }

@@ -7,22 +7,16 @@ import dev.archetypes.party.GeographicAddress;
 import dev.archetypes.party.IsoGender;
 import dev.archetypes.party.Party;
 import dev.archetypes.party.PartyIdentifier;
-import dev.archetypes.party.PartyKind;
 import dev.archetypes.party.PartyManager;
 import dev.archetypes.party.PartySignature;
 import dev.archetypes.party.Person;
 import dev.archetypes.party.PersonName;
 import dev.archetypes.partyrelationship.Capabilities;
-import dev.archetypes.partyrelationship.PartyRelationshipConstraint;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRelationshipType;
 import dev.archetypes.partyrelationship.PartyRole;
-import dev.archetypes.partyrelationship.PartyRoleConstraint;
 import dev.archetypes.partyrelationship.PartyRoleType;
-import dev.archetypes.partyrelationship.Responsibility;
 import dev.archetypes.rule.RuleContext;
-import dev.archetypes.rule.RuleParser;
-import dev.archetypes.rule.RuleSet;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -34,7 +28,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Seeds the demo's roles and responsibilities (§5.8–5.9) after the widget sale: Acme employs Alice Smith, whose
- * Employee role comes with keeping timesheets and who, being senior enough, is also given reviewing juniors.
+ * Employee role comes with keeping timesheets and who, being senior enough, is also given reviewing juniors. The
+ * Employer, Employee and Employment types are reference data the shop's migrations seed; this runner only uses them.
  *
  * <p>Runs with {@link WidgetSaleRunner}, under the same property.
  */
@@ -53,16 +48,11 @@ public class EmploymentRunner implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        PartyRoleType employer = manager.defineRoleType(new PartyRoleType("Employer", "employs people",
-                Set.of(new PartyRoleConstraint(PartyKind.ORGANIZATION))));
-        PartyRoleType employee = manager.defineRoleType(new PartyRoleType("Employee", "works for an employer",
-                Set.of(new PartyRoleConstraint(PartyKind.PERSON)), rules("adult", "age >= 18"),
-                Set.of(new Responsibility("Keep timesheets", "fill in the week's timesheet by Friday",
-                        rules("on time", "timesheetsLate = 0"), null)),
-                Set.of(new Responsibility("Review juniors", "review each junior's work twice a year",
-                        rules("enough reviews", "reviewsDone >= 4"), rules("senior", "seniority >= 3")))));
-        PartyRelationshipType employment = manager.defineRelationshipType(new PartyRelationshipType("Employment",
-                "a person works for an organization", Set.of(new PartyRelationshipConstraint("Employer", "Employee"))));
+        // The types are the shop's migrations' (db/shop V11), found by name.
+        PartyRoleType employer = roleType("Employer");
+        PartyRoleType employee = roleType("Employee");
+        PartyRelationshipType employment = manager.findRelationshipType("Employment")
+                .orElseThrow(() -> notSeeded("relationship", "Employment"));
 
         Party acme = parties.findPartiesByName("Acme Ltd").getFirst();
         Person alice = new Person(PartyIdentifier.random(), PersonName.of("Alice", "Smith"), List.of(),
@@ -81,7 +71,12 @@ public class EmploymentRunner implements CommandLineRunner {
                 new PartySignature(acme.id(), Instant.now(), "annual review", null));
     }
 
-    private static RuleSet rules(String name, String condition) {
-        return RuleSet.of(name, RuleParser.parse(name, condition));
+    private PartyRoleType roleType(String name) {
+        return manager.findRoleType(name).orElseThrow(() -> notSeeded("role", name));
+    }
+
+    static IllegalStateException notSeeded(String kind, String name) {
+        return new IllegalStateException(
+                "no " + kind + " type named " + name + ": the shop's migrations (db/shop) seed it");
     }
 }

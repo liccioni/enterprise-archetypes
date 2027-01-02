@@ -68,12 +68,9 @@ public final class KitchenFixtures {
                         rules("trained", "juniorsTrained >= 1"), null))));
     }
 
-    /**
-     * The kitchen manager's role type, from {@link KitchenRoleTypes}: the one definition every kitchen app has (it is
-     * defined once the app is ready), so defining it again here changes nothing.
-     */
+    /** The kitchen manager's role type, as the kitchen's migrations seed it in every kitchen app. */
     public PartyRoleType kitchenManager() {
-        return manager.defineRoleType(KitchenRoleTypes.KITCHEN_MANAGER);
+        return manager.findRoleType(KitchenRoleTypes.KITCHEN_MANAGER_NAME).orElseThrow();
     }
 
     /** Records {@code person}'s food-safety level as their capabilities. */
