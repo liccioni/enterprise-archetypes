@@ -69,15 +69,11 @@ public final class KitchenFixtures {
     }
 
     /**
-     * The kitchen manager's role type, as the demo defines it: no checks of its own, and the optional {@code Sign off
-     * food-safety log}, which needs {@code foodSafetyLevel >= 2}. Its name is fixed, as {@link Runs} looks for it, so
-     * every test defines it the same way.
+     * The kitchen manager's role type, from {@link KitchenRoleTypes}: the one definition every kitchen app has (it is
+     * defined once the app is ready), so defining it again here changes nothing.
      */
     public PartyRoleType kitchenManager() {
-        return manager.defineRoleType(new PartyRoleType(Runs.KITCHEN_MANAGER, "runs the kitchen and signs off its logs",
-                Set.of(new PartyRoleConstraint(PartyKind.PERSON)), null, Set.of(),
-                Set.of(new Responsibility(Runs.SIGN_OFF, "reviews and signs a run", null,
-                        rules("food safety trained", "foodSafetyLevel >= 2")))));
+        return manager.defineRoleType(KitchenRoleTypes.KITCHEN_MANAGER);
     }
 
     /** Records {@code person}'s food-safety level as their capabilities. */
@@ -91,7 +87,7 @@ public final class KitchenFixtures {
         PartyIdentifier person = person("Morgan", "Lee");
         foodSafetyLevel(person, 3);
         PartyRole role = manager.assignRole(person, kitchenManager());
-        manager.assignResponsibility(role.id(), Runs.SIGN_OFF, ValidityPeriod.ALWAYS, null);
+        manager.assignResponsibility(role.id(), KitchenRoleTypes.SIGN_OFF, ValidityPeriod.ALWAYS, null);
         return person;
     }
 

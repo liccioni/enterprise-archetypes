@@ -51,10 +51,6 @@ import tools.jackson.databind.node.ObjectNode;
 @Transactional
 public class Runs {
 
-    /** The role type whose optional responsibility lets someone sign a run off (Call 2). */
-    public static final String KITCHEN_MANAGER = "Kitchen manager";
-    public static final String SIGN_OFF = "Sign off food-safety log";
-
     private final Checklists checklists;
     private final KitchenDirectory directory;
     private final PartyManager parties;
@@ -123,30 +119,33 @@ public class Runs {
         return run;
     }
 
-    /**
-     * Signs the run off, checking in this order: {@code signer} meets the requirements of {@link #SIGN_OFF} by their
-     * capabilities (a {@link RequirementNotMetException} with the library's explanation if not); they hold a role
-     * carrying it, optional responsibilities included; and no one has signed the run off yet (a
-     * {@link KitchenConflictException}). A run with failed checks may be signed off: the manager has reviewed it.
-     */
+    /** Signs the run off, now. */
     public RunEntity signOff(String runId, PartyIdentifier signer) {
+        return signOff(runId, signer, clock.now());
+    }
+
+    /**
+     * Signs the run off as of {@code at} (the demo's past week), checking in this order: {@code signer} meets the
+     * requirements of {@link KitchenRoleTypes#SIGN_OFF_LOG} by their capabilities (a
+     * {@link RequirementNotMetException} with the library's explanation if not); they hold a role carrying it,
+     * optional responsibilities included; and no one has signed the run off yet (a {@link KitchenConflictException}).
+     * A run with failed checks may be signed off: the manager has reviewed it.
+     */
+    public RunEntity signOff(String runId, PartyIdentifier signer, Instant at) {
         run(runId);
         Requests.required(signer, "party");
         party(signer);
-        Responsibility signOff = manager.findRoleType(KITCHEN_MANAGER)
-                .flatMap(type -> type.findResponsibility(SIGN_OFF))
-                .orElseThrow(() -> new IllegalArgumentException("no role type " + KITCHEN_MANAGER + " with " + SIGN_OFF
-                        + " is defined, so no one can sign off"));
-        requireMet(signer, signOff.requirementsForResponsibility());
+        // Every kitchen app defines the manager's type as KitchenRoleTypes has it, and the store refuses any other.
+        requireMet(signer, KitchenRoleTypes.SIGN_OFF_LOG.requirementsForResponsibility());
         boolean carries = manager.rolesOf(signer).stream()
                 .flatMap(role -> manager.responsibilitiesOf(role.id()).stream())
-                .anyMatch(assigned -> assigned.name().equals(SIGN_OFF));
+                .anyMatch(assigned -> assigned.name().equals(KitchenRoleTypes.SIGN_OFF));
         if (!carries) {
             throw new IllegalArgumentException(signer.identifier() + " holds no role with the responsibility "
-                    + SIGN_OFF);
+                    + KitchenRoleTypes.SIGN_OFF);
         }
         // A conditional update, not a read-then-write: the database decides which of two racing sign-offs wins.
-        if (runs.signOff(runId, signer.identifier(), clock.now()) == 0) {
+        if (runs.signOff(runId, signer.identifier(), at) == 0) {
             throw new KitchenConflictException("run " + runId + " is already signed off");
         }
         return run(runId);
@@ -223,20 +222,17 @@ public class Runs {
     }
 
     private void requireMet(PartyIdentifier signer, RuleSet requirements) {
-        // A responsibility with no requirements asks nothing of the signer's capabilities.
-        Stream.ofNullable(requirements).forEach(rules -> {
-            RuleSetExplanation explained;
-            try {
-                explained = rules.explain(manager.capabilitiesOf(signer).facts());
-            } catch (MissingFactException e) {
-                throw new RequirementNotMetException(signer.identifier() + " has no " + e.factName()
-                        + " among their capabilities, which " + SIGN_OFF + " requires", missing(e));
-            }
-            if (!explained.result().value()) {
-                throw new RequirementNotMetException(signer.identifier() + " doesn't meet the requirements to "
-                        + SIGN_OFF + ": " + failedRules(explained), RuleEvaluation.of(explained));
-            }
-        });
+        RuleSetExplanation explained;
+        try {
+            explained = requirements.explain(manager.capabilitiesOf(signer).facts());
+        } catch (MissingFactException e) {
+            throw new RequirementNotMetException(signer.identifier() + " has no " + e.factName()
+                    + " among their capabilities, which " + KitchenRoleTypes.SIGN_OFF + " requires", missing(e));
+        }
+        if (!explained.result().value()) {
+            throw new RequirementNotMetException(signer.identifier() + " doesn't meet the requirements to "
+                    + KitchenRoleTypes.SIGN_OFF + ": " + failedRules(explained), RuleEvaluation.of(explained));
+        }
     }
 
     /** Each failed rule with the facts it read, e.g. {@code food safety trained (foodSafetyLevel)}. */

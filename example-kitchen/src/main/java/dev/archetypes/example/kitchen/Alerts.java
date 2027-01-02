@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -65,6 +67,7 @@ public class Alerts implements KitchenEvents {
     private final RunRepository runs;
     private final CheckResultRepository results;
     private final TransactionTemplate separately;
+    private final TransactionTemplate reading;
 
     Alerts(KitchenDirectory directory, Checklists checklists, PartyManager parties, KitchenClock clock,
             AlertRepository alerts, ChecklistRepository checklistRows, RunRepository runs,
@@ -79,6 +82,8 @@ public class Alerts implements KitchenEvents {
         this.results = results;
         this.separately = new TransactionTemplate(transactions);
         this.separately.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.reading = new TransactionTemplate(transactions);
+        this.reading.setReadOnly(true);
     }
 
     /** A run was stored with a failed check: it raises the run's alert, in the recording's transaction. */
@@ -102,6 +107,7 @@ public class Alerts implements KitchenEvents {
     }
 
     /** Raises the site's missed windows up to now. */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void raiseMissed(String siteId) {
         raiseMissed(siteId, clock.now());
     }
@@ -115,10 +121,21 @@ public class Alerts implements KitchenEvents {
      * transaction of its own, and the one that breaks {@code uq_kitchen_alert} counts the alert as already raised, so
      * the reader's request carries on, and its own transaction isn't spoilt by the failed insert. Because the insert
      * commits on its own, the checklist must already be committed: don't call this in a transaction that created it.
+     *
+     * <p>It runs outside any transaction, and a reader calls it before its own read, not inside it: an insert in a
+     * transaction of its own, started while the reader's held a pooled connection, would take a second one, and
+     * readers looking at once could starve the pool.
      */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void raiseMissed(String siteId, Instant asOf) {
-        SiteEntity site = directory.site(siteId);
+        // What's missing is found in a read-only transaction that ends, and gives its connection back, first.
+        List<AlertEntity> missed = reading.execute(status -> missedWindows(directory.site(siteId), asOf));
+        missed.forEach(this::insertMissed);
+    }
+
+    private List<AlertEntity> missedWindows(SiteEntity site, Instant asOf) {
         LocalDateTime local = LocalDateTime.ofInstant(asOf, ZoneId.of(site.timeZone()));
+        List<AlertEntity> missed = new ArrayList<>();
         for (ChecklistEntity checklist : checklistRows.findBySiteIdOrderByName(site.id())) {
             Set<LocalDate> ran = runs.findByChecklistIdOrderByBusinessDateDesc(checklist.id()).stream()
                     .map(RunEntity::businessDate).collect(Collectors.toSet());
@@ -129,15 +146,16 @@ public class Alerts implements KitchenEvents {
                     : local.toLocalDate().minusDays(1);
             for (LocalDate date = checklist.createdOn(); !date.isAfter(lastEnded); date = date.plusDays(1)) {
                 if (!ran.contains(date) && !raised.contains(date)) {
-                    insertMissed(checklist, date, asOf);
+                    missed.add(new AlertEntity(UUID.randomUUID().toString(), checklist.siteId(), MISSED_WINDOW,
+                            checklist.id(), date, null, asOf,
+                            "No run of " + checklist.name() + " by " + checklist.windowEnd()));
                 }
             }
         }
+        return missed;
     }
 
-    private void insertMissed(ChecklistEntity checklist, LocalDate date, Instant asOf) {
-        AlertEntity alert = new AlertEntity(UUID.randomUUID().toString(), checklist.siteId(), MISSED_WINDOW,
-                checklist.id(), date, null, asOf, "No run of " + checklist.name() + " by " + checklist.windowEnd());
+    private void insertMissed(AlertEntity alert) {
         try {
             separately.executeWithoutResult(status -> alerts.saveAndFlush(alert));
         } catch (DataIntegrityViolationException e) {
@@ -154,6 +172,11 @@ public class Alerts implements KitchenEvents {
      * of two racing resolutions one wins.
      */
     public AlertEntity resolve(String alertId, PartyIdentifier by, String note) {
+        return resolve(alertId, by, note, clock.now());
+    }
+
+    /** As {@link #resolve(String, PartyIdentifier, String)}, resolved as of {@code at} (the demo's past week). */
+    public AlertEntity resolve(String alertId, PartyIdentifier by, String note, Instant at) {
         alert(alertId);
         party(Requests.required(by, "party"));
         if (note == null || note.isBlank()) {
@@ -162,7 +185,7 @@ public class Alerts implements KitchenEvents {
         if (note.length() > NOTE_LENGTH) {
             throw new IllegalArgumentException("note is longer than " + NOTE_LENGTH + " characters");
         }
-        if (alerts.resolve(alertId, by.identifier(), clock.now(), note) == 0) {
+        if (alerts.resolve(alertId, by.identifier(), at, note) == 0) {
             throw new KitchenConflictException("alert " + alertId + " is already resolved");
         }
         return alert(alertId);
@@ -170,18 +193,22 @@ public class Alerts implements KitchenEvents {
 
     /**
      * The alerts of a site (or every site, if null), open or resolved only if {@code open} says which: open first,
-     * then the newest business date first. Looking raises the missed windows first.
+     * then the newest business date first. Looking raises the missed windows first, before the read's transaction.
      */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public List<AlertView> list(String siteId, Boolean open) {
         List<SiteEntity> sites = siteId == null ? directory.sites() : List.of(directory.site(siteId));
         sites.forEach(site -> raiseMissed(site.id()));
-        List<AlertEntity> found = siteId == null ? alerts.findAll() : alerts.findBySiteId(siteId);
-        Map<String, SiteEntity> byId = sites.stream().collect(Collectors.toMap(SiteEntity::id, Function.identity()));
-        return found.stream()
-                .filter(alert -> open == null || open == (alert.resolvedAt() == null))
-                .sorted(OPEN_FIRST_THEN_NEWEST)
-                .map(alert -> view(alert, byId.get(alert.siteId())))
-                .toList();
+        return reading.execute(status -> {
+            List<AlertEntity> found = siteId == null ? alerts.findAll() : alerts.findBySiteId(siteId);
+            Map<String, SiteEntity> byId = sites.stream()
+                    .collect(Collectors.toMap(SiteEntity::id, Function.identity()));
+            return found.stream()
+                    .filter(alert -> open == null || open == (alert.resolvedAt() == null))
+                    .sorted(OPEN_FIRST_THEN_NEWEST)
+                    .map(alert -> view(alert, byId.get(alert.siteId())))
+                    .toList();
+        });
     }
 
     /** How many of the site's alerts are open. */

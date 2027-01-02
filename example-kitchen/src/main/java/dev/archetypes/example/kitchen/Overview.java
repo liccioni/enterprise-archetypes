@@ -22,7 +22,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Oversight across sites: each site's checklists today with their status, its open alerts, and one reading over time.
@@ -41,31 +44,37 @@ public class Overview {
     private final ChecklistRepository checklists;
     private final RunRepository runs;
     private final CheckResultRepository results;
+    private final TransactionTemplate reading;
 
     Overview(KitchenDirectory directory, Alerts alerts, KitchenClock clock, ChecklistRepository checklists,
-            RunRepository runs, CheckResultRepository results) {
+            RunRepository runs, CheckResultRepository results, PlatformTransactionManager transactions) {
         this.directory = directory;
         this.alerts = alerts;
         this.clock = clock;
         this.checklists = checklists;
         this.runs = runs;
         this.results = results;
+        this.reading = new TransactionTemplate(transactions);
+        this.reading.setReadOnly(true);
     }
 
     /**
      * Every site by name, each with today's checklists (today in the site's time zone) and its open alert count.
-     * Looking raises the missed windows first, so reading it is a write, but reading it twice changes nothing.
+     * Looking raises the missed windows first, so reading it is a write, but reading it twice changes nothing. They are
+     * raised before the read's transaction starts, not inside it (see {@link Alerts#raiseMissed(String, Instant)}).
      */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public OverviewView overview() {
         Instant now = clock.now();
-        return new OverviewView(directory.sites().stream()
+        List<SiteEntity> sites = directory.sites();
+        sites.forEach(site -> alerts.raiseMissed(site.id(), now));
+        return reading.execute(status -> new OverviewView(sites.stream()
                 .map(site -> site(site, now))
                 .sorted(Comparator.comparing(SiteOverview::name))
-                .toList());
+                .toList()));
     }
 
     private SiteOverview site(SiteEntity site, Instant now) {
-        alerts.raiseMissed(site.id(), now);
         ZoneId zone = ZoneId.of(site.timeZone());
         LocalDateTime local = LocalDateTime.ofInstant(now, zone);
         SiteSummaryView summary = directory.summary(site);

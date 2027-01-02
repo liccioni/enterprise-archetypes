@@ -261,7 +261,7 @@ class RunsTest {
 
         assertThatThrownBy(() -> runs.signOff(run.id(), trainee))
                 .isInstanceOfSatisfying(RequirementNotMetException.class, e -> {
-                    assertThat(e.getMessage()).contains("foodSafetyLevel").contains(Runs.SIGN_OFF);
+                    assertThat(e.getMessage()).contains("foodSafetyLevel").contains(KitchenRoleTypes.SIGN_OFF);
                     assertThat(e.explanation().get("result").asBoolean()).isFalse();
                 });
         assertThat(runs.view(run.id()).signedOffBy()).isNull();
@@ -290,7 +290,7 @@ class RunsTest {
         assertThatThrownBy(() -> runs.signOff(run.id(), qualified))
                 .isInstanceOf(IllegalArgumentException.class)
                 .isNotInstanceOf(RequirementNotMetException.class)
-                .hasMessageContaining(qualified.identifier()).hasMessageContaining(Runs.SIGN_OFF);
+                .hasMessageContaining(qualified.identifier()).hasMessageContaining(KitchenRoleTypes.SIGN_OFF);
     }
 
     @Test
