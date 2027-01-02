@@ -3,6 +3,15 @@
 A Java implementation of the archetype patterns from *Enterprise Patterns and MDA* by Jim Arlow and Ila Neustadt.
 See `ROADMAP.md` for where the project stands.
 
+## Modules
+
+- `archetypes`: the library
+- `example-persistence`: storage and APIs the example apps share (parties, roles, rules, money)
+- `example-terminal`: a console demo
+- `example-spring`: the Spring shop, which also serves the back office
+- `example-web`: the back office (React)
+- `example-e2e`: end-to-end Cucumber journeys
+
 ## Running the back office
 
 The back office is a React app in `example-web/`, served by the Spring example.
