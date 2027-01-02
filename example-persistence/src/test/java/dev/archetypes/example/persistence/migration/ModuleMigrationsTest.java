@@ -79,9 +79,20 @@ class ModuleMigrationsTest {
     }
 
     @Test
-    void anEmptySharedLocationGetsAHistoryTableWithNoMigrations() {
-        assertThat(jdbc.queryForList("select \"type\" from \"flyway_schema_history\"", String.class))
-                .containsExactly("TABLE"); // Flyway's own marker row, no migration
+    void sharedHistoryHasTheFourSharedMigrations() {
+        assertThat(jdbc.queryForList(
+                        "select \"version\" || ' ' || \"description\" from \"flyway_schema_history\""
+                                + " where \"type\" = 'SQL' and \"success\" order by \"installed_rank\"",
+                        String.class))
+                .containsExactly("1 parties", "2 party relationship", "3 responsibilities and capabilities",
+                        "4 saved rule sets");
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from \"flyway_schema_history\" where \"type\" = 'SQL' and not \"success\"",
+                        Integer.class))
+                .isZero();
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from \"flyway_schema_history\" where \"type\" = 'BASELINE'", Integer.class))
+                .isZero();
     }
 
     @Test

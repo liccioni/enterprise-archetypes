@@ -13,8 +13,8 @@ import static dev.archetypes.example.spring.inventory.InventoryFixtures.stock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.archetypes.example.spring.Reloading;
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.testing.Reloading;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.inventory.Inventory;
 import dev.archetypes.inventory.InventoryEntry;
 import dev.archetypes.inventory.ReservationIdentifier;

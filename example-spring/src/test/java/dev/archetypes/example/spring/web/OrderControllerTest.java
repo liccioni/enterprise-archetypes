@@ -2,7 +2,7 @@ package dev.archetypes.example.spring.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.money.Money;
 import dev.archetypes.money.Payment;
 import dev.archetypes.money.PaymentCard;

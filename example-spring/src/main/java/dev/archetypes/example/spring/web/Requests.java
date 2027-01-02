@@ -1,6 +1,6 @@
 package dev.archetypes.example.spring.web;
 
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.money.Currency;
 import dev.archetypes.rule.RuleParser;
 import dev.archetypes.rule.RuleSet;

@@ -1,12 +1,12 @@
 package dev.archetypes.example.spring.product;
 
-import static dev.archetypes.example.spring.FieldByField.assertSameFields;
+import static dev.archetypes.example.persistence.testing.FieldByField.assertSameFields;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.archetypes.example.spring.money.CurrencyRegistry;
-import dev.archetypes.example.spring.party.AppAuthentication.PasswordCheck;
-import dev.archetypes.example.spring.persistence.Json;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.party.AppAuthentication.PasswordCheck;
+import dev.archetypes.example.persistence.support.Json;
 import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartySignature;

@@ -5,7 +5,7 @@ import dev.archetypes.example.spring.inventory.CapacityManagers;
 import dev.archetypes.example.spring.inventory.OrderStock;
 import dev.archetypes.example.spring.inventory.OrderStockTrigger;
 import dev.archetypes.example.spring.inventory.TwoWeeksAhead;
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.inventory.Inventory;
 import dev.archetypes.inventory.ServiceInventoryEntry;
 import dev.archetypes.money.Money;

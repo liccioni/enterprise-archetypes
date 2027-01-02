@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.archetypes.common.ValidityPeriod;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.money.Currency;
 import dev.archetypes.money.ExchangeRate;
 import dev.archetypes.money.ExchangeRateType;

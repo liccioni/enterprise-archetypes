@@ -1,7 +1,7 @@
 package dev.archetypes.example.spring.product;
 
 import dev.archetypes.common.ValidityPeriod;
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.money.Currency;
 import dev.archetypes.money.Money;
 import dev.archetypes.product.Price;

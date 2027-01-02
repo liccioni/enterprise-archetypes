@@ -1,6 +1,6 @@
 package dev.archetypes.example.spring.order;
 
-import static dev.archetypes.example.spring.FieldByField.assertSameFields;
+import static dev.archetypes.example.persistence.testing.FieldByField.assertSameFields;
 import static dev.archetypes.example.spring.order.OrderFixtures.ACME;
 import static dev.archetypes.example.spring.order.OrderFixtures.BOB;
 import static dev.archetypes.example.spring.order.OrderFixtures.CAROL;
@@ -18,9 +18,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.archetypes.common.RuleViolationException;
 import dev.archetypes.common.ValidityPeriod;
-import dev.archetypes.example.spring.money.CurrencyRegistry;
-import dev.archetypes.example.spring.party.AppAuthentication.CertificateCheck;
-import dev.archetypes.example.spring.party.AppAuthentication.PasswordCheck;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.party.AppAuthentication.CertificateCheck;
+import dev.archetypes.example.persistence.party.AppAuthentication.PasswordCheck;
 import dev.archetypes.money.Payment;
 import dev.archetypes.order.AcceptPaymentEvent;
 import dev.archetypes.order.AmendOrderLineEvent;

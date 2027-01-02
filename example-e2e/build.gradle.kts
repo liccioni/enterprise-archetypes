@@ -17,6 +17,7 @@ repositories {
 
 dependencies {
     testImplementation(project(":example-spring"))
+    testImplementation(project(":example-persistence"))
     testImplementation(project(":archetypes"))
     testImplementation(platform(libs.spring.boot.bom))
     testImplementation("org.springframework.boot:spring-boot-starter-test")
@@ -37,16 +38,16 @@ tasks.test {
 
 // What the scenarios are measured against: every main class of the library and the app, but for the in-memory
 // managers. Any other exclusion goes in the Phase 9 plan with its reason.
-val measured = listOf(project(":archetypes"), project(":example-spring")).map { measuredProject ->
+val measured = listOf(project(":archetypes"), project(":example-persistence"), project(":example-spring")).map { measuredProject ->
     measuredProject.layout.buildDirectory.dir("classes/java/main").map { dir ->
         fileTree(dir) { exclude("**/InMemory*") }
     }
 }
-val measuredSources = files(listOf(":archetypes", ":example-spring").map { project(it).file("src/main/java") })
+val measuredSources = files(listOf(":archetypes", ":example-persistence", ":example-spring").map { project(it).file("src/main/java") })
 
 listOf("jacocoTestReport", "jacocoTestCoverageVerification").forEach { name ->
     tasks.named<JacocoReportBase>(name) {
-        dependsOn(":archetypes:classes", ":example-spring:classes")
+        dependsOn(":archetypes:classes", ":example-persistence:classes", ":example-spring:classes")
         classDirectories.setFrom(measured)
         sourceDirectories.setFrom(measuredSources)
     }

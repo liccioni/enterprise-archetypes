@@ -3,7 +3,7 @@ package dev.archetypes.example.spring.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.archetypes.common.ValidityPeriod;
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.money.Money;
 import dev.archetypes.product.Price;
 import dev.archetypes.product.ProductCatalog;

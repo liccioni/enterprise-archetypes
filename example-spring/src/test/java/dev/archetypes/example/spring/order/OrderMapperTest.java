@@ -1,6 +1,6 @@
 package dev.archetypes.example.spring.order;
 
-import static dev.archetypes.example.spring.FieldByField.assertSameFields;
+import static dev.archetypes.example.persistence.testing.FieldByField.assertSameFields;
 import static dev.archetypes.example.spring.order.OrderFixtures.CURRENCIES;
 import static dev.archetypes.example.spring.order.OrderFixtures.id;
 import static org.assertj.core.api.Assertions.assertThat;

@@ -4,7 +4,7 @@ import dev.archetypes.common.ValidityPeriod;
 import dev.archetypes.party.PartyIdentifier;
 import dev.archetypes.party.PartyManager;
 import dev.archetypes.party.PartySignature;
-import dev.archetypes.example.spring.partyrelationship.JpaPartyRelationshipManager;
+import dev.archetypes.example.persistence.partyrelationship.JpaPartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRoleIdentifier;
 import java.time.Instant;

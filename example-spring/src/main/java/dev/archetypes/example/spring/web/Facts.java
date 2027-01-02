@@ -1,6 +1,6 @@
 package dev.archetypes.example.spring.web;
 
-import dev.archetypes.example.spring.persistence.Json;
+import dev.archetypes.example.persistence.support.Json;
 import dev.archetypes.rule.DateVariable;
 import dev.archetypes.rule.NumberVariable;
 import dev.archetypes.rule.Proposition;

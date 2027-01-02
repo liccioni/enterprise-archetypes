@@ -1,10 +1,10 @@
 package dev.archetypes.example.spring.crm;
 
-import static dev.archetypes.example.spring.FieldByField.assertSameFields;
+import static dev.archetypes.example.persistence.testing.FieldByField.assertSameFields;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.archetypes.crm.CustomerServiceCase;
-import dev.archetypes.example.spring.persistence.Json;
+import dev.archetypes.example.persistence.support.Json;
 import dev.archetypes.partyrelationship.PartyRoleIdentifier;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

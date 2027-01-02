@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.archetypes.crm.Communication;
 import dev.archetypes.example.spring.crm.JpaCustomerCommunicationManager;
-import dev.archetypes.example.spring.partyrelationship.JpaPartyRelationshipManager;
+import dev.archetypes.example.persistence.partyrelationship.JpaPartyRelationshipManager;
 import dev.archetypes.party.Party;
 import dev.archetypes.party.PartyManager;
 import dev.archetypes.partyrelationship.PartyRole;

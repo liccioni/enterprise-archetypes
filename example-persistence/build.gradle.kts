@@ -34,6 +34,10 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    // Helpers the shop's tests use too: fixtures, field-by-field comparison and reloading through TestEntityManager.
+    testFixturesImplementation("org.assertj:assertj-core")
+    testFixturesImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
 }
 
 tasks.test {

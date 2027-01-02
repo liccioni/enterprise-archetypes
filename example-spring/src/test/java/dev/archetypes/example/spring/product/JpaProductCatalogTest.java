@@ -1,13 +1,13 @@
 package dev.archetypes.example.spring.product;
 
-import static dev.archetypes.example.spring.FieldByField.assertSameFields;
+import static dev.archetypes.example.persistence.testing.FieldByField.assertSameFields;
 import static dev.archetypes.example.spring.product.ProductFixtures.gbp;
 import static dev.archetypes.example.spring.product.ProductFixtures.type;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.archetypes.common.ValidityPeriod;
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.money.Currency;
 import dev.archetypes.money.Money;
 import dev.archetypes.product.CatalogEntry;

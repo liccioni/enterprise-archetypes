@@ -1,6 +1,6 @@
 package dev.archetypes.example.spring.product;
 
-import dev.archetypes.example.spring.persistence.StringListConverter;
+import dev.archetypes.example.persistence.support.StringListConverter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Embeddable;

@@ -1,9 +1,9 @@
 package dev.archetypes.example.spring.web;
 
-import dev.archetypes.example.spring.persistence.Json;
-import dev.archetypes.example.spring.rule.RuleSetJson;
-import dev.archetypes.example.spring.rule.SavedRuleSets;
-import dev.archetypes.example.spring.rule.SavedRuleSets.Saved;
+import dev.archetypes.example.persistence.support.Json;
+import dev.archetypes.example.persistence.rule.RuleSetJson;
+import dev.archetypes.example.persistence.rule.SavedRuleSets;
+import dev.archetypes.example.persistence.rule.SavedRuleSets.Saved;
 import dev.archetypes.rule.RuleSet;
 import java.net.URI;
 import java.util.List;

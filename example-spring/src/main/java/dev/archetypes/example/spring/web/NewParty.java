@@ -2,7 +2,7 @@ package dev.archetypes.example.spring.web;
 
 import dev.archetypes.common.IsoCountryCode;
 import dev.archetypes.common.ValidityPeriod;
-import dev.archetypes.example.spring.party.Things;
+import dev.archetypes.example.persistence.party.Things;
 import dev.archetypes.party.Address;
 import dev.archetypes.party.AddressProperties;
 import dev.archetypes.party.EmailAddress;

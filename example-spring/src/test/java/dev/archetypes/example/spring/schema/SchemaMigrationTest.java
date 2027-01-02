@@ -5,16 +5,25 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.archetypes.example.spring.ArchetypesApplication;
 import org.hibernate.tool.schema.spi.SchemaManagementException;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContextInitializer;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** The schema comes from Flyway's migrations, and Hibernate only checks the entities against it. */
+/**
+ * The schema comes from Flyway's migrations, one history per module (shared, then shop), and Hibernate only checks the
+ * entities against it.
+ */
 @SpringBootTest
 class SchemaMigrationTest {
 
@@ -26,23 +35,31 @@ class SchemaMigrationTest {
 
     @Test
     void flywayAppliedTheBaseline() {
-        var applied = jdbc.queryForList(
-                "select \"version\" || ' ' || \"description\" from \"flyway_schema_history\""
-                        + " where \"success\" and \"version\" is not null order by \"installed_rank\"",
-                String.class);
-
-        assertThat(applied).first().isEqualTo("1 baseline");
+        assertThat(appliedInOrder("shop_schema_history")).first().isEqualTo("1 baseline");
     }
 
     @Test
-    void flywayAppliedEveryMigrationAndNoneFailed() throws Exception {
+    void sharedHistoryStartsWithParties() {
+        assertThat(appliedInOrder("flyway_schema_history")).first().isEqualTo("1 parties");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"db/shared, flyway_schema_history", "db/shop, shop_schema_history"})
+    void flywayAppliedEveryMigrationAndNoneFailed(String location, String historyTable) throws Exception {
         var migrations = new PathMatchingResourcePatternResolver()
-                .getResources("classpath:db/migration/V*__*.sql").length;
+                .getResources("classpath:" + location + "/V*__*.sql").length;
         var applied = jdbc.queryForList(
-                "select \"success\" from \"flyway_schema_history\" where \"version\" is not null", Boolean.class);
+                "select \"success\" from \"" + historyTable + "\" where \"type\" = 'SQL'", Boolean.class);
 
         assertThat(migrations).isPositive();
         assertThat(applied).hasSize(migrations).containsOnly(true);
+    }
+
+    private List<String> appliedInOrder(String historyTable) {
+        return jdbc.queryForList(
+                "select \"version\" || ' ' || \"description\" from \"" + historyTable + "\""
+                        + " where \"success\" and \"type\" = 'SQL' order by \"installed_rank\"",
+                String.class);
     }
 
     @Test
@@ -59,7 +76,7 @@ class SchemaMigrationTest {
                 String.class);
 
         assertThat(tables).containsExactlyInAnyOrder(
-                "flyway_schema_history",
+                "flyway_schema_history", "shop_schema_history",
                 "party", "party_person_name", "party_organization_name", "party_known_name", "party_address",
                 "party_registered_identifier", "retired_party_identifier",
                 "product_type", "product_type_mandatory_feature", "product_type_optional_feature",
@@ -78,9 +95,13 @@ class SchemaMigrationTest {
 
     @Test
     void anEntityWithoutItsTableStopsTheAppFromStarting() {
+        // Every module's migrations run through the one ModuleMigrator bean; without it, none run.
+        ApplicationContextInitializer<ConfigurableApplicationContext> noMigrator = context ->
+                context.addBeanFactoryPostProcessor(
+                        beans -> ((BeanDefinitionRegistry) beans).removeBeanDefinition("moduleMigrator"));
         var withoutMigrations = new SpringApplicationBuilder(ArchetypesApplication.class)
                 .web(WebApplicationType.NONE)
-                .properties("spring.flyway.enabled=false");
+                .initializers(noMigrator);
 
         assertThatThrownBy(() -> withoutMigrations.run().close())
                 .rootCause()

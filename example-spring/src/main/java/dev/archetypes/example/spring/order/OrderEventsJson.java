@@ -1,8 +1,8 @@
 package dev.archetypes.example.spring.order;
 
-import dev.archetypes.example.spring.money.CurrencyRegistry;
-import dev.archetypes.example.spring.persistence.Json;
-import dev.archetypes.example.spring.persistence.LibraryJson;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.support.Json;
+import dev.archetypes.example.persistence.support.LibraryJson;
 import dev.archetypes.money.CardAccount;
 import dev.archetypes.money.Cash;
 import dev.archetypes.money.Check;

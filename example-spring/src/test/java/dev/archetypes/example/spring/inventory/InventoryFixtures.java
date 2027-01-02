@@ -1,6 +1,6 @@
 package dev.archetypes.example.spring.inventory;
 
-import dev.archetypes.example.spring.money.CurrencyRegistry;
+import dev.archetypes.example.persistence.money.CurrencyRegistry;
 import dev.archetypes.inventory.Inventory;
 import dev.archetypes.money.Currency;
 import dev.archetypes.money.Money;

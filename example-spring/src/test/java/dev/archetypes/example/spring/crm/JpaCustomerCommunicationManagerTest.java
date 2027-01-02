@@ -1,6 +1,6 @@
 package dev.archetypes.example.spring.crm;
 
-import static dev.archetypes.example.spring.FieldByField.assertSameFields;
+import static dev.archetypes.example.persistence.testing.FieldByField.assertSameFields;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -16,9 +16,9 @@ import dev.archetypes.crm.CustomerServiceCase;
 import dev.archetypes.crm.CustomerServiceCaseIdentifier;
 import dev.archetypes.crm.Outcome;
 import dev.archetypes.crm.Routing;
-import dev.archetypes.example.spring.Reloading;
-import dev.archetypes.example.spring.party.JpaPartyManager;
-import dev.archetypes.example.spring.partyrelationship.JpaPartyRelationshipManager;
+import dev.archetypes.example.persistence.testing.Reloading;
+import dev.archetypes.example.persistence.party.JpaPartyManager;
+import dev.archetypes.example.persistence.partyrelationship.JpaPartyRelationshipManager;
 import dev.archetypes.party.Address;
 import dev.archetypes.party.EmailAddress;
 import dev.archetypes.party.PartyAuthentication;
