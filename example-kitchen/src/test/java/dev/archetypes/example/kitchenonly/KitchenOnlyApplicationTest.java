@@ -72,5 +72,8 @@ class KitchenOnlyApplicationTest {
         assertThat(manager.findRoleType("Kitchen staff")).isPresent();
         assertThat(manager.findRelationshipType("Site of")).isPresent();
         assertThat(manager.findRelationshipType("Works at")).isPresent();
+        // Sign-off reads it, so every kitchen app has it; the chefs' types are the demo's or the app's own.
+        assertThat(manager.findRoleType("Kitchen manager")).isPresent();
+        assertThat(manager.findRoleType("Opening chef")).isEmpty();
     }
 }

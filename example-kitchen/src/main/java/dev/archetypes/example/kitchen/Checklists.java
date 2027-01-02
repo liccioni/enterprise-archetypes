@@ -11,6 +11,7 @@ import dev.archetypes.example.persistence.web.Requests;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
 import dev.archetypes.partyrelationship.PartyRoleType;
 import dev.archetypes.partyrelationship.Responsibility;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -55,6 +56,16 @@ public class Checklists {
      */
     public ChecklistEntity create(String siteId, String name, LocalTime windowStart, LocalTime windowEnd,
             String roleType, List<NewCheck> newChecks) {
+        return create(siteId, name, windowStart, windowEnd, roleType, newChecks, null);
+    }
+
+    /**
+     * As {@link #create(String, String, LocalTime, LocalTime, String, List)}, but created on {@code createdOn} (today
+     * at the site if null): the demo's checklists date from the start of its past week, so a window missed then can be
+     * raised.
+     */
+    public ChecklistEntity create(String siteId, String name, LocalTime windowStart, LocalTime windowEnd,
+            String roleType, List<NewCheck> newChecks, LocalDate createdOn) {
         SiteEntity site = directory.site(Requests.required(siteId, "site"));
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("name is required");
@@ -79,7 +90,8 @@ public class Checklists {
         ChecklistEntity checklist;
         try {
             checklist = checklists.saveAndFlush(new ChecklistEntity(UUID.randomUUID().toString(), site.id(), name,
-                    windowStart, windowEnd, type.name(), clock.today(ZoneId.of(site.timeZone()))));
+                    windowStart, windowEnd, type.name(),
+                    createdOn != null ? createdOn : clock.today(ZoneId.of(site.timeZone()))));
         } catch (DataIntegrityViolationException e) {
             throw UniqueKeys.conflictIf(e, "uq_kitchen_checklist",
                     () -> new KitchenConflictException("the site already has a checklist named " + name));

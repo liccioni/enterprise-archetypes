@@ -66,14 +66,16 @@ tasks.test {
 // Boot's executable jar is the artifact to run. The plain jar (classifier "plain") stays enabled because
 // example-e2e depends on this project, and a project dependency is resolved to it.
 
-// bootRun tells the widget sale on startup; tests and other runs leave the runner off.
+// bootRun tells the widget sale and seeds the kitchen demo on startup; tests and other runs leave the runners off.
 tasks.bootRun {
     systemProperty("archetypes.widget-sale.enabled", "true")
+    systemProperty("archetypes.kitchen-demo.enabled", "true")
 }
 
 // The container image: the JRE the app is built for, the app in layers (dependencies apart from classes, so a code
 // change pushes only a small layer), run as an unprivileged user. The widget sale is recorded on start, as under
-// bootRun, so a fresh container opens with something to show; its H2 database is in memory and starts empty.
+// bootRun, and the kitchen demo seeded, so a fresh container opens with something to show; its H2 database is in
+// memory and starts empty.
 jib {
     from {
         image = "eclipse-temurin:25-jre"
@@ -89,7 +91,11 @@ jib {
     container {
         ports = listOf("8080")
         user = "1000:1000"
-        jvmFlags = listOf("-XX:MaxRAMPercentage=75", "-Darchetypes.widget-sale.enabled=true")
+        jvmFlags = listOf(
+            "-XX:MaxRAMPercentage=75",
+            "-Darchetypes.widget-sale.enabled=true",
+            "-Darchetypes.kitchen-demo.enabled=true",
+        )
         creationTime = "USE_CURRENT_TIMESTAMP"
     }
 }

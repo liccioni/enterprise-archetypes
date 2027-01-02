@@ -68,8 +68,9 @@ public class KitchenDirectory {
     }
 
     /**
-     * Defines the kitchen's role and relationship types; defining them again changes nothing. It runs once the app
-     * is ready, and again before anything that needs the types, in case something ran before that.
+     * Defines the kitchen's role and relationship types, and the {@link KitchenRoleTypes#KITCHEN_MANAGER} type that
+     * sign-off reads; defining them again changes nothing. It runs once the app is ready, and again before anything
+     * that needs the types, in case something ran before that.
      */
     @EventListener(ApplicationReadyEvent.class)
     public void defineTypes() {
@@ -78,6 +79,7 @@ public class KitchenDirectory {
         manager.defineRoleType(STAFF_TYPE);
         manager.defineRelationshipType(SITE_OF_TYPE);
         manager.defineRelationshipType(WORKS_AT_TYPE);
+        manager.defineRoleType(KitchenRoleTypes.KITCHEN_MANAGER);
     }
 
     /**
