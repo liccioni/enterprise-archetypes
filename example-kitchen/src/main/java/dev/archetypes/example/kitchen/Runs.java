@@ -187,7 +187,15 @@ public class Runs {
 
     /** Whether the run was recorded after its checklist's window ended, by the site's clock. */
     private boolean late(RunEntity run, ChecklistEntity checklist) {
-        return LocalTime.ofInstant(run.recordedAt(), zoneOf(checklist)).isAfter(checklist.windowEnd());
+        return afterWindow(LocalTime.ofInstant(run.recordedAt(), zoneOf(checklist)), checklist);
+    }
+
+    /**
+     * Whether {@code time}, at the site, is after the checklist's window ended: a run recorded then is late, and a
+     * day that reaches it with no run has missed the window. At the end time itself the window is still open.
+     */
+    static boolean afterWindow(LocalTime time, ChecklistEntity checklist) {
+        return time.isAfter(checklist.windowEnd());
     }
 
     private ZoneId zoneOf(ChecklistEntity checklist) {

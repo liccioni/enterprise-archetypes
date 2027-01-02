@@ -101,7 +101,7 @@ class KitchenStoreTest {
 
     @Test
     void anAlertComesBack() {
-        AlertEntity alert = alerts.save(new AlertEntity("a1", "s1", "MISSED", "c1", DAY, null, AT));
+        AlertEntity alert = alerts.save(new AlertEntity("a1", "s1", "MISSED", "c1", DAY, null, AT, null));
 
         AlertEntity found = reloaded(AlertEntity.class, "a1");
         assertSameFields(found, alert);
@@ -124,9 +124,9 @@ class KitchenStoreTest {
 
     @Test
     void aChecklistHasOneAlertOfAKindPerBusinessDate() {
-        alerts.saveAndFlush(new AlertEntity("a1", "s1", "MISSED", "c1", DAY, null, AT));
+        alerts.saveAndFlush(new AlertEntity("a1", "s1", "MISSED", "c1", DAY, null, AT, null));
 
-        assertThatThrownBy(() -> alerts.saveAndFlush(new AlertEntity("a2", "s1", "MISSED", "c1", DAY, null, AT)))
+        assertThatThrownBy(() -> alerts.saveAndFlush(new AlertEntity("a2", "s1", "MISSED", "c1", DAY, null, AT, null)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
