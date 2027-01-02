@@ -65,7 +65,8 @@ create table kitchen_check_result (
     explanation clob        not null,
     constraint pk_kitchen_check_result primary key (id),
     constraint fk_kitchen_check_result_run foreign key (run_id) references kitchen_run (id),
-    constraint fk_kitchen_check_result_check foreign key (check_id) references kitchen_check (id)
+    constraint fk_kitchen_check_result_check foreign key (check_id) references kitchen_check (id),
+    constraint uq_kitchen_check_result unique (run_id, check_id)
 );
 
 create table kitchen_alert (

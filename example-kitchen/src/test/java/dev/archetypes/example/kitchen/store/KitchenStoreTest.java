@@ -129,4 +129,14 @@ class KitchenStoreTest {
         assertThatThrownBy(() -> alerts.saveAndFlush(new AlertEntity("a2", "s1", "MISSED", "c1", DAY, null, AT)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
+
+    @Test
+    void aRunHasOneResultPerCheck() {
+        checks.save(new CheckEntity("k1", "c1", 1, "Fridge at or below 5C", "Check fridge"));
+        runs.save(new RunEntity("r1", "c1", DAY, CHEF, AT, "{}"));
+        checkResults.saveAndFlush(new CheckResultEntity("x1", "r1", "k1", true, "{}"));
+
+        assertThatThrownBy(() -> checkResults.saveAndFlush(new CheckResultEntity("x2", "r1", "k1", false, "{}")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
 }

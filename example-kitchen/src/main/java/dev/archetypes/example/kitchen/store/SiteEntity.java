@@ -25,10 +25,26 @@ public class SiteEntity {
 
     protected SiteEntity() {}
 
-    SiteEntity(String id, String partyId, String businessPartyId, String timeZone) {
+    public SiteEntity(String id, String partyId, String businessPartyId, String timeZone) {
         this.id = id;
         this.partyId = partyId;
         this.businessPartyId = businessPartyId;
         this.timeZone = timeZone;
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public String partyId() {
+        return partyId;
+    }
+
+    public String businessPartyId() {
+        return businessPartyId;
+    }
+
+    public String timeZone() {
+        return timeZone;
     }
 }
