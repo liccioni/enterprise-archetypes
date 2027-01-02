@@ -93,6 +93,12 @@ class ChecklistApiTest {
     }
 
     @Test
+    void anOverLongNameIsABadRequestNotAConflict() {
+        assertThat(create("x".repeat(201), "Check freezer")).hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().extractingPath("$.detail").isEqualTo("name is longer than 200 characters");
+    }
+
+    @Test
     void anUnknownSiteOrChecklistIsNotFound() {
         site = "nowhere";
         assertThat(create("Opening checks", "Check freezer")).hasStatus(HttpStatus.NOT_FOUND)

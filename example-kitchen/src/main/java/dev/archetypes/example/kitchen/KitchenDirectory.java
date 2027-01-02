@@ -104,7 +104,7 @@ public class KitchenDirectory {
             return sites.saveAndFlush(new SiteEntity(UUID.randomUUID().toString(), siteOrganization.identifier(),
                     business.identifier(), zone.getId()));
         } catch (DataIntegrityViolationException e) {
-            throw alreadyASite(siteOrganization);
+            throw UniqueKeys.conflictIf(e, "uq_kitchen_site", () -> alreadyASite(siteOrganization));
         }
     }
 
