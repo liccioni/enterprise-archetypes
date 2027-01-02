@@ -23,8 +23,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
+import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
@@ -41,10 +42,14 @@ import tools.jackson.databind.node.JsonNodeFactory;
  * and one missed opening window. Morgan signed off every run but yesterday's, the morning after.
  *
  * <p>It seeds nothing if the app already has a site, so a database that outlives the app isn't seeded twice.
+ *
+ * <p>It seeds while the context starts, in a lifecycle phase just before the web server's, so the port opens only
+ * once the demo is complete. Looking raises missed-window alerts, so a look at a half-written week would raise one
+ * for every day whose runs weren't written yet (#180); a {@code CommandLineRunner} runs after the port is open.
  */
 @Component
 @ConditionalOnProperty(name = KitchenRunner.ENABLED, havingValue = "true")
-public class KitchenRunner implements CommandLineRunner {
+public class KitchenRunner implements SmartLifecycle {
 
     public static final String ENABLED = "archetypes.kitchen-demo.enabled";
 
@@ -52,6 +57,9 @@ public class KitchenRunner implements CommandLineRunner {
     static final int DAYS = 7;
     static final String OPENING = "Opening checks";
     static final String CLOSING = "Closing checks";
+
+    /** Just before the web server starts, so nobody can look at the kitchen until the demo is seeded. */
+    static final int PHASE = WebServerApplicationContext.START_STOP_LIFECYCLE_PHASE - 1;
 
     private static final LocalTime OPENS = LocalTime.of(7, 0);
     private static final LocalTime OPENING_ENDS = LocalTime.of(9, 0);
@@ -74,6 +82,7 @@ public class KitchenRunner implements CommandLineRunner {
     private final Runs runs;
     private final Alerts alerts;
     private final KitchenClock clock;
+    private volatile boolean running;
 
     KitchenRunner(PartyManager parties, PartyRelationshipManager manager, KitchenDirectory directory,
             Checklists checklists, Runs runs, Alerts alerts, KitchenClock clock) {
@@ -87,11 +96,31 @@ public class KitchenRunner implements CommandLineRunner {
     }
 
     @Override
-    public void run(String... args) {
+    public void start() {
+        seed();
+        running = true;
+    }
+
+    @Override
+    public void stop() {
+        running = false;
+    }
+
+    @Override
+    public boolean isRunning() {
+        return running;
+    }
+
+    @Override
+    public int getPhase() {
+        return PHASE;
+    }
+
+    void seed() {
         if (!directory.sites().isEmpty()) {
             return;
         }
-        // Runners start before the app is ready, so the kitchen's types are defined here first.
+        // The seed runs before the app is ready, so the kitchen's types are defined here first.
         directory.defineTypes();
         manager.defineRoleType(KitchenRoleTypes.OPENING_CHEF);
         manager.defineRoleType(KitchenRoleTypes.CLOSING_CHEF);

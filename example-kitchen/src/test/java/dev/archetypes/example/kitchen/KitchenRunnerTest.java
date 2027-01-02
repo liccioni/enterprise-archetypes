@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.annotation.Bean;
 
 /**
@@ -200,9 +201,22 @@ class KitchenRunnerTest {
     }
 
     @Test
-    void runningAgainSeedsNothingMore() throws Exception {
-        runner.run();
+    void runningAgainSeedsNothingMore() {
+        runner.seed();
 
+        assertThat(directory.sites()).hasSize(2);
+    }
+
+    @Test
+    void itSeedsBeforeTheWebServerStarts() {
+        assertThat(runner.getPhase()).isLessThan(WebServerApplicationContext.START_STOP_LIFECYCLE_PHASE);
+        assertThat(runner.isRunning()).isTrue();
+
+        runner.stop();
+        assertThat(runner.isRunning()).isFalse();
+        runner.start();
+
+        assertThat(runner.isRunning()).isTrue();
         assertThat(directory.sites()).hasSize(2);
     }
 
