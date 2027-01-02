@@ -62,6 +62,7 @@ tasks.test {
     // DemoPageTest reads the clients' API paths from example-web; rerun it when a client changes.
     inputs.dir(layout.projectDirectory.dir("../example-web/src/api"))
     inputs.dir(layout.projectDirectory.dir("../example-web/src/kitchen"))
+    inputs.dir(layout.projectDirectory.dir("../example-web/src/roles"))
 }
 
 // Boot's executable jar is the artifact to run. The plain jar (classifier "plain") stays enabled because

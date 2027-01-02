@@ -54,6 +54,7 @@ function renderPage(setup: Setup = {}) {
     http.get("/api/parties/missing", () => HttpResponse.json({ title: "Not found" }, { status: 404 })),
     http.get("/api/parties/p1/capabilities", () => HttpResponse.json(facts)),
     http.get("/api/parties/p1/roles", () => HttpResponse.json(setup.roles ?? [employee])),
+    http.get("/api/parties/p1/relationships", () => HttpResponse.json([])),
     http.get("/api/role-types/:name", () =>
       HttpResponse.json({
         name: "Employee",
@@ -115,6 +116,12 @@ function renderMissing() {
 }
 
 describe("PartyPage", () => {
+  it("has a card for the party's relationships", async () => {
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "Relationships" })).toBeInTheDocument();
+    expect(await screen.findByText("In no relationships.")).toBeInTheDocument();
+  });
+
   it("shows the party, identifiers and addresses", async () => {
     renderPage();
     expect(await screen.findByRole("heading", { name: /Ada Lovelace/ })).toBeInTheDocument();

@@ -6,6 +6,7 @@ import {
   IconLayoutDashboard,
   IconListCheck,
   IconMoon,
+  IconNetwork,
   IconReceipt,
   IconRuler,
   IconSun,
@@ -20,6 +21,7 @@ import classes from "./Shell.module.css";
 const sections = [
   { to: "/", label: "Overview", icon: IconLayoutDashboard },
   { to: "/parties", label: "Parties", icon: IconUsers },
+  { to: "/roles", label: "Roles", icon: IconNetwork },
   { to: "/products", label: "Products & prices", icon: IconTag },
   { to: "/orders", label: "Orders", icon: IconReceipt },
   { to: "/cases", label: "Customer service", icon: IconHeadset },

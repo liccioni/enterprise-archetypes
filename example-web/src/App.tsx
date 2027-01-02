@@ -17,6 +17,7 @@ import { ProductsPage } from "./products/ProductsPage";
 import { PlaygroundProvider } from "./rules/PlaygroundProvider";
 import { ExchangeRatesPage } from "./money/ExchangeRatesPage";
 import { RulesPage } from "./rules/RulesPage";
+import { RolesPage } from "./roles/RolesPage";
 import { UnitsPage } from "./units/UnitsPage";
 import { KitchenOverviewPage } from "./kitchen/KitchenOverviewPage";
 import { SitePage } from "./kitchen/SitePage";
@@ -35,6 +36,7 @@ export default function App() {
             <Route index element={<OverviewPage />} />
             <Route path="parties" element={<PartiesPage />} />
             <Route path="parties/:id" element={<PartyPage />} />
+            <Route path="roles" element={<RolesPage />} />
             <Route path="products" element={<ProductsPage />} />
             <Route path="products/:id" element={<ProductPage />} />
             <Route path="orders" element={<OrdersPage />} />
