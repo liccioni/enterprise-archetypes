@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.4](https://github.com/liccioni/enterprise-archetypes/compare/v0.12.3...v0.12.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* a line amended to another product keeps only its receiver ([a31dbe4](https://github.com/liccioni/enterprise-archetypes/commit/a31dbe4f7fdb5b556d4149f85bc49b7fb57511fe)), refs [#139](https://github.com/liccioni/enterprise-archetypes/issues/139)
+* serve each product's waiting list on its own and lock stocked slots ([ad52e01](https://github.com/liccioni/enterprise-archetypes/commit/ad52e01cbdad6a7f2fd84746e87d6bbca1e05363)), refs [#138](https://github.com/liccioni/enterprise-archetypes/issues/138)
+
 ## [0.12.3](https://github.com/liccioni/enterprise-archetypes/compare/v0.12.2...v0.12.3) (2027-01-02)
 
 
