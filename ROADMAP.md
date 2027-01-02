@@ -7,8 +7,7 @@ Tick items off as they land, so this file shows where the project stands.
 
 ## Status
 
-- **Current phase:** finishing the Phase 18 follow-ups (#114–#120, #132–#135; the GitHub milestone "Phase 18:
-  Quantity and money tools" stays open until they close), then Phase 19 (#36). Phases 0–18 and every extra are built:
+- **Current phase:** 19 (#36), being scoped. Phases 0–18 and every extra are done:
   Phases 0–6 and extras 7a–7y (2026-12-21/22), the demo page (8), end-to-end Cucumber (9) and the order flow
   (10) on 2026-12-22, roles and responsibilities (11, PR #27), addresses (12, PR #37) and the rule playground (13,
   PR #46) on 2026-12-23, the back-office UI (14, PR #57) and customer service cases (15, PR #67) on 2026-12-24,
@@ -16,14 +15,14 @@ Tick items off as they land, so this file shows where the project stands.
   2026-12-28) with its follow-ups (PR #76), service inventory (16b, PR #78, 2026-12-28), the rest of the order
   events (17, 2026-12-28), the money tools (18a, PR #113, 2026-12-28), the quantity tools (18b, PR #136, 2026-12-28) and the bug-fix batch
   for the Phase 16b/17 follow-ups (#87, #90, #92–#100, 2026-12-28), released as v0.12.1, and serving the waiting list
-  on demand instead of on a timer (v0.12.2, 2026-12-28)
-- **Released:** v0.12.2 (2026-12-28, the waiting list served on demand); v0.12.1 (2026-12-28, the Phase 16b/17 follow-ups); v0.12.0 (2026-12-28, Phase 18b); v0.11.0 (2026-12-28, Phase 18a); v0.10.1 and v0.10.0 (2026-12-28, Phase 17); v0.9.0 (2026-12-28, Phase 16b); v0.8.1 (2026-12-28, Phase 16 follow-ups); v0.8.0 (2026-12-28, Phase 16); v0.7.0 (2026-12-24, the refresh and Overview); v0.6.0 (2026-12-24, Phase 15); v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
+  on demand instead of on a timer (v0.12.2, 2026-12-28), and the Phase 18 follow-ups (#114–#120, PR #147;
+  #132–#135, PR #146; 2027-01-02), which closed the Phase 18 milestone
+- **Released:** v0.12.3 (2027-01-02, the Phase 18 follow-ups); v0.12.2 (2026-12-28, the waiting list served on demand); v0.12.1 (2026-12-28, the Phase 16b/17 follow-ups); v0.12.0 (2026-12-28, Phase 18b); v0.11.0 (2026-12-28, Phase 18a); v0.10.1 and v0.10.0 (2026-12-28, Phase 17); v0.9.0 (2026-12-28, Phase 16b); v0.8.1 (2026-12-28, Phase 16 follow-ups); v0.8.0 (2026-12-28, Phase 16); v0.7.0 (2026-12-24, the refresh and Overview); v0.6.0 (2026-12-24, Phase 15); v0.5.0 (2026-12-24, Phase 14); v0.4.0 (2026-12-23, Phase 13); v0.3.0 (2026-12-23, Phase 12); v0.2.0 (2026-12-23, Phase 11); v0.1.1 (2026-12-22) was the first release. Releases are cut by release-please (see "Releases")
 - **Running at:** https://archetypes-example-latest.onrender.com/ (Render Free, from the GHCR image; every push to
   `main` redeploys it). The page's footer shows the running version and commit, from `GET /api/about`
 - **Dependencies:** versions live in `gradle/libs.versions.toml`; Dependabot opens weekly grouped PRs for them and
   for the GitHub Actions
-- **Next:** the Phase 18 follow-ups (#114–#120, #132–#135), then Phase 19 (GitHub milestone: a second example app for
-  kitchen operations), shown through the Spring app. Open issues outside the phases: #59 (the 404 route and product
+- **Next:** Phase 19 (GitHub milestone: a second example app for kitchen operations), shown through the Spring app. Open issues outside the phases: #59 (the 404 route and product
   search beyond names), #60 (customer profiles), Phase 18's deferred features (#122–#125), and the service-inventory
   follow-ups #138 (waiting-list isolation and slot locking), #139 (a line amended to another product keeps the old
   line's expected date and comment) and #144 (a configurable slot sale horizon). Open idea: a real database instead of in-memory H2 on Render. `v0.1.0` tags main
