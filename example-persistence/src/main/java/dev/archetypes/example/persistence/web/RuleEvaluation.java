@@ -15,11 +15,11 @@ import tools.jackson.databind.node.ObjectNode;
  * and who raised it) or the value each of its terms left, by position. A proposition's value is true or false, a
  * number's a string that keeps its scale, a date's an ISO-8601 instant.
  */
-final class RuleEvaluation {
+public final class RuleEvaluation {
 
     private RuleEvaluation() {}
 
-    static ObjectNode of(RuleSetExplanation explanation) {
+    public static ObjectNode of(RuleSetExplanation explanation) {
         ObjectNode node = Json.object();
         node.put("result", explanation.result().value());
         node.set("rules", Json.array(explanation.outcomes(), RuleEvaluation::outcome));

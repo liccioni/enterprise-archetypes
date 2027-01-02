@@ -7,12 +7,17 @@ import dev.archetypes.party.PartyKind;
 import dev.archetypes.party.PartyManager;
 import dev.archetypes.party.Person;
 import dev.archetypes.party.PersonName;
+import dev.archetypes.common.ValidityPeriod;
+import dev.archetypes.partyrelationship.Capabilities;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
+import dev.archetypes.partyrelationship.PartyRole;
 import dev.archetypes.partyrelationship.PartyRoleConstraint;
 import dev.archetypes.partyrelationship.PartyRoleType;
 import dev.archetypes.partyrelationship.Responsibility;
+import dev.archetypes.rule.RuleContext;
 import dev.archetypes.rule.RuleParser;
 import dev.archetypes.rule.RuleSet;
+import java.math.BigDecimal;
 import java.util.Set;
 import java.util.UUID;
 
@@ -59,6 +64,33 @@ public final class KitchenFixtures {
                         new Responsibility("Greet suppliers", "say hello")),
                 Set.of(new Responsibility("Train juniors", "shows a junior the opening checks",
                         rules("trained", "juniorsTrained >= 1"), null))));
+    }
+
+    /**
+     * The kitchen manager's role type, as the demo defines it: no checks of its own, and the optional {@code Sign off
+     * food-safety log}, which needs {@code foodSafetyLevel >= 2}. Its name is fixed, as {@link Runs} looks for it, so
+     * every test defines it the same way.
+     */
+    public PartyRoleType kitchenManager() {
+        return manager.defineRoleType(new PartyRoleType(Runs.KITCHEN_MANAGER, "runs the kitchen and signs off its logs",
+                Set.of(new PartyRoleConstraint(PartyKind.PERSON)), null, Set.of(),
+                Set.of(new Responsibility(Runs.SIGN_OFF, "reviews and signs a run", null,
+                        rules("food safety trained", "foodSafetyLevel >= 2")))));
+    }
+
+    /** Records {@code person}'s food-safety level as their capabilities. */
+    public void foodSafetyLevel(PartyIdentifier person, int level) {
+        manager.recordCapabilities(new Capabilities(person,
+                RuleContext.named("training").withVariable("foodSafetyLevel", BigDecimal.valueOf(level))));
+    }
+
+    /** A kitchen manager who may sign off: level 3, the role, and the sign-off responsibility. */
+    public PartyIdentifier qualifiedManager() {
+        PartyIdentifier person = person("Morgan", "Lee");
+        foodSafetyLevel(person, 3);
+        PartyRole role = manager.assignRole(person, kitchenManager());
+        manager.assignResponsibility(role.id(), Runs.SIGN_OFF, ValidityPeriod.ALWAYS, null);
+        return person;
     }
 
     public static RuleSet rules(String name, String condition) {
