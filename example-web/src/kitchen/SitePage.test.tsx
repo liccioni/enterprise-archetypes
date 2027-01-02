@@ -217,4 +217,13 @@ describe("SitePage", () => {
     );
     expect((await screen.findAllByRole("alert"))[0]).toHaveTextContent("no site nope");
   });
+
+  it("shows what went wrong when the overview fails", async () => {
+    given();
+    server.use(
+      http.get("/api/kitchen/overview", () => HttpResponse.json({ detail: "overview down" }, { status: 500 })),
+    );
+    expect(await screen.findByRole("heading", { name: "Harbour Café" })).toBeInTheDocument();
+    expect(await screen.findByText("overview down")).toBeInTheDocument();
+  });
 });

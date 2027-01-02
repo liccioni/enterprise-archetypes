@@ -104,6 +104,11 @@ describe("KitchenOverviewPage", () => {
     expect(await screen.findByText("site page")).toBeInTheDocument();
   });
 
+  it("linksToTheAlerts", async () => {
+    given();
+    expect(await screen.findByRole("link", { name: "Alerts" })).toHaveAttribute("href", "/kitchen/alerts");
+  });
+
   it("shows what went wrong when the overview fails", async () => {
     server.use(http.get("/api/kitchen/overview", () => HttpResponse.json({ detail: "boom" }, { status: 500 })));
     render(

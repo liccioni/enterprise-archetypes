@@ -63,7 +63,15 @@ export function KitchenOverviewPage() {
   const sites = overview.data?.sites;
   return (
     <>
-      <PageHeader title="Kitchen" subtitle="Food-safety checklists at each site, today" />
+      <PageHeader
+        title="Kitchen"
+        subtitle="Food-safety checklists at each site, today"
+        actions={
+          <Anchor component={Link} to="/kitchen/alerts" size="sm">
+            Alerts
+          </Anchor>
+        }
+      />
       <ProblemAlert error={overview.error} />
       {sites?.length === 0 && <Text c="dimmed">No kitchen sites yet</Text>}
       {sites && sites.length > 0 && (
