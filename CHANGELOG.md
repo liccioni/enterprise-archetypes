@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.15.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.14.0...v0.15.0) (2027-01-02)
+
+
+### Features
+
+* kitchen alerts, overview and readings over time ([818c614](https://github.com/liccioni/enterprise-archetypes/commit/818c6145d6f6b343533daacff4b15c8a8cf320a6))
+* record kitchen checklist runs and sign them off ([4bd8842](https://github.com/liccioni/enterprise-archetypes/commit/4bd884289c8d95488b9667ceb2f2676cd9b2e0bc))
+* seed the kitchen demo ([49d433a](https://github.com/liccioni/enterprise-archetypes/commit/49d433a9d9987ff8ba258b6c71f0fbfe33df1a34))
+
 ## [0.14.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.13.0...v0.14.0) (2027-01-02)
 
 
