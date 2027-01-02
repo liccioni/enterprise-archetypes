@@ -289,6 +289,7 @@ export function SitePage() {
         }
       />
       <ProblemAlert error={site.error} />
+      <ProblemAlert error={overview.error} />
       {s && (
         <>
           <StaffCard site={s} />

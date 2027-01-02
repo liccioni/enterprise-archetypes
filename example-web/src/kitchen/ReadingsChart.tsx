@@ -112,9 +112,9 @@ export function ReadingsChart({
           </>
         )}
         <path d={line} fill="none" stroke={FINE} strokeWidth={1.5} />
-        {points.map((p) => (
+        {points.map((p, i) => (
           <circle
-            key={p.date}
+            key={`${p.date}-${i}`}
             cx={x(p.date)}
             cy={y(p.value)}
             r={4}
@@ -136,8 +136,8 @@ export function ReadingsChart({
             </tr>
           </thead>
           <tbody>
-            {points.map((p) => (
-              <tr key={p.date}>
+            {points.map((p, i) => (
+              <tr key={`${p.date}-${i}`}>
                 <td>{day(p.date)}</td>
                 <td>{p.value}</td>
                 {limit !== undefined && <td>{above(p.value) ? "above the limit" : "within the limit"}</td>}

@@ -20,6 +20,8 @@ import { RulesPage } from "./rules/RulesPage";
 import { UnitsPage } from "./units/UnitsPage";
 import { KitchenOverviewPage } from "./kitchen/KitchenOverviewPage";
 import { SitePage } from "./kitchen/SitePage";
+import { ChecklistPage } from "./kitchen/ChecklistPage";
+import { AlertsPage } from "./kitchen/AlertsPage";
 import { theme } from "./theme";
 
 /** The back office: the routes inside the shell. The router itself comes from the caller (main.tsx, or a test). */
@@ -44,6 +46,8 @@ export default function App() {
             <Route path="units" element={<UnitsPage />} />
             <Route path="kitchen" element={<KitchenOverviewPage />} />
             <Route path="kitchen/sites/:id" element={<SitePage />} />
+            <Route path="kitchen/checklists/:id" element={<ChecklistPage />} />
+            <Route path="kitchen/alerts" element={<AlertsPage />} />
           </Route>
         </Routes>
       </PlaygroundProvider>

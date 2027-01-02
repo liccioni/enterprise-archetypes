@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ReadingsChart } from "./ReadingsChart";
 
 const points = [
@@ -60,5 +60,17 @@ describe("ReadingsChart", () => {
     draw({ points: [], label: "freezerTemp readings" });
     expect(screen.getByText("No freezerTemp readings yet")).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("keeps two readings on one day apart", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      draw({ points: [points[0]!, { date: "2027-01-01", value: -17 }], limit: -18, label: "freezerTemp readings" });
+      expect(screen.getByRole("img", { name: "freezerTemp readings" }).querySelectorAll("circle")).toHaveLength(2);
+      expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(3);
+      expect(errors.mock.calls.flat().join(" ")).not.toMatch(/same key/);
+    } finally {
+      errors.mockRestore();
+    }
   });
 });
