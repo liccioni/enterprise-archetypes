@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.17.0](https://github.com/liccioni/enterprise-archetypes/compare/v0.16.1...v0.17.0) (2027-01-02)
+
+
+### Features
+
+* back office page for role and relationship types ([fa0e6ee](https://github.com/liccioni/enterprise-archetypes/commit/fa0e6ee53f753c994d7bccde265daa69d739ee38))
+* list role types, relationship types and a party's relationships ([aa7f8c1](https://github.com/liccioni/enterprise-archetypes/commit/aa7f8c1ee4bde5eac94657213ed3436ea27a7a62))
+
+
+### Bug Fixes
+
+* tidy the roles page follow-ups ([5026779](https://github.com/liccioni/enterprise-archetypes/commit/50267790538b946944296833955461466448de47))
+
 ## [0.16.1](https://github.com/liccioni/enterprise-archetypes/compare/v0.16.0...v0.16.1) (2027-01-02)
 
 
