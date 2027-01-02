@@ -2,6 +2,7 @@ package dev.archetypes.example.spring;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.archetypes.crm.CrmRoleTypes;
 import dev.archetypes.party.PartyKind;
 import dev.archetypes.partyrelationship.PartyRelationshipConstraint;
 import dev.archetypes.partyrelationship.PartyRelationshipManager;
@@ -34,10 +35,9 @@ class SeededTypesTest {
                             rules("on time", "timesheetsLate = 0"), null)),
                     Set.of(new Responsibility("Review juniors", "review each junior's work twice a year",
                             rules("enough reviews", "reviewsDone >= 4"), rules("senior", "seniority >= 3")))),
-            new PartyRoleType("Customer", "buys, or may buy, goods or services", Set.of(PERSON, ORGANIZATION)),
-            new PartyRoleType("Customer agent", "acts on behalf of a customer", Set.of(PERSON, ORGANIZATION)),
-            new PartyRoleType("Customer service representative", "deals with customers for the business",
-                    Set.of(PERSON)));
+            CrmRoleTypes.CUSTOMER,
+            CrmRoleTypes.CUSTOMER_AGENT,
+            CrmRoleTypes.CUSTOMER_SERVICE_REPRESENTATIVE);
 
     static final List<PartyRelationshipType> RELATIONSHIP_TYPES = List.of(
             new PartyRelationshipType("Employment", "a person works for an organization",

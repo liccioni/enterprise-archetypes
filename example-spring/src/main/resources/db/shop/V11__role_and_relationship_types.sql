@@ -3,6 +3,8 @@
 --
 -- Rule sets are the JSON RuleSetJson.toJson writes; SeededTypesTest reads every type back through the manager and
 -- compares it with its definition, so an edit here that changes a type fails the build.
+--
+-- Never edit this file once it has shipped: change the types with a new V<n>__<what>.sql beside it.
 
 -- Employment (§5.8-5.9): an organization employs a person.
 insert into party_role_type (name, description, requirements) values
