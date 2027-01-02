@@ -9,6 +9,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,12 +33,25 @@ class WaitingListOnDemandApiTest {
     /** Releases slots only once the test opens the gate, as time passing would. */
     static final AtomicBoolean GATE = new AtomicBoolean();
 
+    /** Makes the {@code broken} capacity manager throw once the test sets it. */
+    static final AtomicBoolean BREAK = new AtomicBoolean();
+
     @TestConfiguration
     static class Managers {
 
         @Bean
         CapacityManager gate() {
             return (slot, at) -> GATE.get();
+        }
+
+        @Bean
+        CapacityManager broken() {
+            return (slot, at) -> {
+                if (BREAK.get()) {
+                    throw new IllegalStateException("capacity manager down");
+                }
+                return GATE.get();
+            };
         }
     }
 
@@ -62,6 +76,7 @@ class WaitingListOnDemandApiTest {
     @BeforeEach
     void aGatedServiceAndParties() throws Exception {
         GATE.set(false);
+        BREAK.set(false);
         ok(send("POST", "/api/products", """
                 {"id": "%s", "name": "Gated fitting", "prices": [{"amount": "50.00", "currency": "GBP"}]}"""
                 .formatted(service)), 201);
@@ -97,5 +112,31 @@ class WaitingListOnDemandApiTest {
         ok(mvc.get().uri(path).exchange(), 200);
         JsonNode stock = ok(mvc.get().uri("/api/orders/" + order).exchange(), 200).get("stock").get(0);
         assertThat(stock.get("state").stringValue()).isEqualTo("RESERVED");
+    }
+
+    @Test
+    void oneProductsBrokenCapacityManagerDoesNotFailOthersOrTheRequest() throws Exception {
+        String brokenService = "BRK-" + suffix;
+        ok(send("POST", "/api/products", """
+                {"id": "%s", "name": "Broken fitting", "prices": [{"amount": "50.00", "currency": "GBP"}]}"""
+                .formatted(brokenService)), 201);
+        ok(send("PUT", "/api/products/" + brokenService + "/service-inventory", "{\"capacityManager\": \"broken\"}"),
+                201);
+        Instant start = Instant.now().truncatedTo(ChronoUnit.HOURS).plus(Duration.ofDays(1));
+        ok(send("POST", "/api/products/" + brokenService + "/slots",
+                "{\"start\": \"%s\", \"minutes\": 60, \"count\": 1}".formatted(start)), 200);
+        String order = ok(send("POST", "/api/orders", """
+                {"kind": "SALES", "parties": {"VENDOR": "%s", "PAYMENT_RECEIVER": "%s", "ORDER_INITIATOR": "%s",
+                 "PURCHASER": "%s"}, "orderReceiver": "%s", "lines": [{"productType": "%s", "quantity": 1,
+                 "taxes": [{"type": "VAT", "rate": "0"}]}, {"productType": "%s", "quantity": 1,
+                 "taxes": [{"type": "VAT", "rate": "0"}]}]}""".formatted(acme, acme, bob, bob, bob, brokenService,
+                service)), 201).get("id").stringValue();
+        ok(send("POST", "/api/orders/" + order + "/events", "{\"type\": \"OPEN\"}"), 200);
+        GATE.set(true);
+        BREAK.set(true);
+        ok(mvc.get().uri("/api/products/" + service + "/slots").exchange(), 200);
+        ok(mvc.get().uri("/api/products/" + service + "/stock").exchange(), 200);
+        JsonNode stock = ok(mvc.get().uri("/api/orders/" + order).exchange(), 200).get("stock");
+        assertThat(stock).anySatisfy(line -> assertThat(line.get("state").stringValue()).isEqualTo("RESERVED"));
     }
 }

@@ -68,7 +68,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>an instance whose sale price is an {@code ArbitraryPrice}, or whose batch, is signed with a
  *       {@link dev.archetypes.party.PartyAuthentication} other than the app's own {@code AppAuthentication} is
  *       refused with {@link IllegalArgumentException}, as {@link LibraryJson#signature} refuses it;
- *   <li>the {@code seq} counters are read and incremented without locking, so like it this assumes one writer;
+ *   <li>the {@code seq} counters are read and incremented without locking, so like it this assumes one writer (the
+ *       instances a reservation claims are locked, so claims are safe);
  *   <li>{@code findReservations} loads every current reservation and filters in Java, and so do the service
  *       queries and {@code numberAvailable} for a service with the entry's deliveries;
  *   <li>an update of a delivery keeps the product instance it was stocked with, so a copy whose product type differs
@@ -79,6 +80,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class JpaInventory implements Inventory {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(JpaInventory.class);
     private static final RuleContext NO_FACTS = RuleContext.named("no facts");
 
     private final InventoryEntryRepository entries;
@@ -210,7 +212,7 @@ public class JpaInventory implements Inventory {
         Objects.requireNonNull(product, "product");
         Optional<InventoryEntryEntity> entry = entries.findById(product.identifier());
         if (entry.isPresent() && isService(entry.get())) {
-            return available(entry.get(), null).size();
+            return available(entry.get(), null, false).size();
         }
         return stock.countByProductIdAndReservedByIsNull(product.identifier());
     }
@@ -602,7 +604,8 @@ public class JpaInventory implements Inventory {
     /**
      * Serves the waiting list of {@code product} at {@code at} (#95): the library re-runs its capacity check only when
      * stock is added or freed, so slots a capacity manager releases as time passes are given out when someone next
-     * looks at the product or an order waiting for it.
+     * looks at the product or an order waiting for it. A failure serving this product is logged, not thrown, so it
+     * never fails the caller or other products' lists.
      *
      * @return the requests served, in the order they were waiting
      */
@@ -614,7 +617,13 @@ public class JpaInventory implements Inventory {
         if (waiting.isEmpty()) {
             return List.of();
         }
-        serveWaitingList(product.identifier(), at);
+        try {
+            serveWaitingList(product.identifier(), at);
+        } catch (RuntimeException broken) {
+            // One product's broken capacity manager (or a bean no longer registered) must not fail the request that
+            // happened to look at it, nor the other products: its list stays as it was (#138).
+            LOG.warn("couldn't serve the waiting list of {}", product.identifier(), broken);
+        }
         return waiting.stream().filter(request -> request.status == Status.RESERVED)
                 .map(request -> new ReservationIdentifier(request.id)).toList();
     }
@@ -632,7 +641,7 @@ public class JpaInventory implements Inventory {
             // Calls may arrive out of time order; a reservation is never actioned before its request was received,
             // and the capacity manager is asked about the time it is actioned.
             Instant actioned = at.isBefore(request.dateReceived) ? request.dateReceived : at;
-            List<StockedInstanceEntity> free = available(entry, actioned);
+            List<StockedInstanceEntity> free = available(entry, actioned, true);
             if (free.size() < request.numberRequested) {
                 return;
             }
@@ -647,11 +656,13 @@ public class JpaInventory implements Inventory {
 
     /**
      * The unreserved instances of {@code entry} that can be reserved, in stock order: for a service, SCHEDULED
-     * deliveries its capacity manager releases at {@code at}, or all SCHEDULED ones if {@code at} is null.
+     * deliveries its capacity manager releases at {@code at}, or all SCHEDULED ones if {@code at} is null. With
+     * {@code forClaiming} the rows are locked for the rest of the transaction (#138), so two requests never claim one.
      */
-    private List<StockedInstanceEntity> available(InventoryEntryEntity entry, Instant at) {
-        List<StockedInstanceEntity> free =
-                stock.findByProductIdAndReservedByIsNullOrderByArrivedAscSeqAsc(entry.productId);
+    private List<StockedInstanceEntity> available(InventoryEntryEntity entry, Instant at, boolean forClaiming) {
+        List<StockedInstanceEntity> free = forClaiming
+                ? stock.findForUpdateByProductIdAndReservedByIsNullOrderByArrivedAscSeqAsc(entry.productId)
+                : stock.findByProductIdAndReservedByIsNullOrderByArrivedAscSeqAsc(entry.productId);
         if (!isService(entry)) {
             return free;
         }
