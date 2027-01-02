@@ -1,5 +1,6 @@
 package dev.archetypes.example.kitchen.web;
 
+import dev.archetypes.example.kitchen.Alerts;
 import dev.archetypes.example.kitchen.Checklists;
 import dev.archetypes.example.kitchen.KitchenDirectory;
 import dev.archetypes.example.kitchen.store.SiteEntity;
@@ -25,10 +26,12 @@ class SiteController {
 
     private final KitchenDirectory directory;
     private final Checklists checklists;
+    private final Alerts alerts;
 
-    SiteController(KitchenDirectory directory, Checklists checklists) {
+    SiteController(KitchenDirectory directory, Checklists checklists, Alerts alerts) {
         this.directory = directory;
         this.checklists = checklists;
+        this.alerts = alerts;
     }
 
     @PostMapping
@@ -48,8 +51,10 @@ class SiteController {
                 .toList();
     }
 
+    /** The site; reading it raises its missed-window alerts, once. */
     @GetMapping("/{id}")
     SiteView find(@PathVariable String id) {
+        alerts.raiseMissed(id);
         return view(directory.site(id));
     }
 

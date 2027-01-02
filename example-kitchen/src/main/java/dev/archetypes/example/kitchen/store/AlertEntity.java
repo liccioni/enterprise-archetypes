@@ -48,8 +48,8 @@ public class AlertEntity {
 
     protected AlertEntity() {}
 
-    AlertEntity(String id, String siteId, String kind, String checklistId, LocalDate businessDate, String runId,
-            Instant raisedAt) {
+    public AlertEntity(String id, String siteId, String kind, String checklistId, LocalDate businessDate,
+            String runId, Instant raisedAt, String note) {
         this.id = id;
         this.siteId = siteId;
         this.kind = kind;
@@ -57,5 +57,49 @@ public class AlertEntity {
         this.businessDate = businessDate;
         this.runId = runId;
         this.raisedAt = raisedAt;
+        this.note = note;
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public String siteId() {
+        return siteId;
+    }
+
+    public String kind() {
+        return kind;
+    }
+
+    public String checklistId() {
+        return checklistId;
+    }
+
+    public LocalDate businessDate() {
+        return businessDate;
+    }
+
+    /** The run that raised it (a failed check), or null for a missed window. */
+    public String runId() {
+        return runId;
+    }
+
+    public Instant raisedAt() {
+        return raisedAt;
+    }
+
+    /** When it was resolved, or null while it's open. */
+    public Instant resolvedAt() {
+        return resolvedAt;
+    }
+
+    public String resolvedBy() {
+        return resolvedBy;
+    }
+
+    /** What the alert says when raised, and once resolved, the resolver's note instead. */
+    public String note() {
+        return note;
     }
 }

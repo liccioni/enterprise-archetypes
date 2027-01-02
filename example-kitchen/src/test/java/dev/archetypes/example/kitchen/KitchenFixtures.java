@@ -18,8 +18,10 @@ import dev.archetypes.rule.RuleContext;
 import dev.archetypes.rule.RuleParser;
 import dev.archetypes.rule.RuleSet;
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Parties and role types for the kitchen's tests. Tests in one Spring context share its database, so every name made
@@ -91,6 +93,11 @@ public final class KitchenFixtures {
         PartyRole role = manager.assignRole(person, kitchenManager());
         manager.assignResponsibility(role.id(), Runs.SIGN_OFF, ValidityPeriod.ALWAYS, null);
         return person;
+    }
+
+    /** Readings as a run's request carries them: names and values in turn, a boolean or a number each. */
+    public static Map<String, JsonNode> readings(Object... nameAndValue) {
+        return RunsTest.readings(nameAndValue);
     }
 
     public static RuleSet rules(String name, String condition) {
